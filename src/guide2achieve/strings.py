@@ -39,3 +39,8 @@ DEMO_PLATINUM_GAME = "Guide2Achieve"
 DEMO_PLATINUM_DETAIL = "42/42 conquistas · Você está entre os 4,1% que completaram"
 
 ALREADY_RUNNING = "O Guide2Achieve já está rodando. Procure o ícone de troféu na bandeja do sistema."
+
+FILTER_LABELS = {"ALL": "Todas", "PENDING": "Pendentes", "UNLOCKED": "Obtidas", "HIDDEN": "Secretas"}
+SORT_LABELS = {"DEFAULT": "Padrão", "RARITY": "Raridade", "DATE": "Data", "NAME": "Nome"}
+UNLOCKED_ON = "Obtida em {date}"
+UNLOCKED_NO_DATE = "Obtida"

@@ -1,0 +1,150 @@
+"""Modelo puro do painel: linhas, estatísticas e itens de lista (spec §5.5)."""
+
+from __future__ import annotations
+
+import unicodedata
+from dataclasses import dataclass
+from datetime import datetime
+from enum import Enum
+from typing import Literal
+
+from guide2achieve import strings
+from guide2achieve.core.tiers import RarityBand, Tier, band_for, tier_for
+from guide2achieve.steam.schema import AchievementDef
+from guide2achieve.steam.userstats import Unlocks
+
+SECTION_ORDER = (Tier.GOLD, Tier.SILVER, Tier.BRONZE)
+
+
+@dataclass(frozen=True)
+class AchievementRow:
+    api_name: str
+    name: str
+    desc: str
+    hidden: bool
+    unlocked_at: int | None
+    percent: float | None
+    tier: Tier
+    band: RarityBand | None
+    icon: str
+    icon_gray: str
+
+
+@dataclass(frozen=True)
+class PanelStats:
+    unlocked: int
+    total: int
+    percent: int
+    by_tier: dict[Tier, tuple[int, int]]
+
+
+class Filter(Enum):
+    ALL = "all"
+    PENDING = "pending"
+    UNLOCKED = "unlocked"
+    HIDDEN = "hidden"
+
+    @property
+    def label(self) -> str:
+        return strings.FILTER_LABELS[self.name]
+
+
+class Sort(Enum):
+    DEFAULT = "default"
+    RARITY = "rarity"
+    DATE = "date"
+    NAME = "name"
+
+    @property
+    def label(self) -> str:
+        return strings.SORT_LABELS[self.name]
+
+
+@dataclass(frozen=True)
+class ViewItem:
+    kind: Literal["section", "row"]
+    tier: Tier
+    row: AchievementRow | None = None
+    count: tuple[int, int] | None = None
+    collapsed: bool = False
+
+
+def build_rows(defs: list[AchievementDef], unlocks: Unlocks,
+               percentages: dict[str, float], lang: str) -> list[AchievementRow]:
+    rows = []
+    for d in defs:
+        pct = percentages.get(d.api_name)
+        rows.append(AchievementRow(
+            api_name=d.api_name, name=d.name(lang), desc=d.desc(lang), hidden=d.hidden,
+            unlocked_at=unlocks.get((d.stat_id, d.bit)), percent=pct,
+            tier=tier_for(pct), band=band_for(pct), icon=d.icon, icon_gray=d.icon_gray,
+        ))
+    return rows
+
+
+def panel_stats(rows: list[AchievementRow]) -> PanelStats:
+    unlocked = sum(r.unlocked_at is not None for r in rows)
+    by_tier = {t: (sum(r.unlocked_at is not None for r in rows if r.tier is t),
+                   sum(r.tier is t for r in rows)) for t in SECTION_ORDER}
+    pct = unlocked * 100 // len(rows) if rows else 0
+    return PanelStats(unlocked, len(rows), pct, by_tier)
+
+
+def _fold(text: str) -> str:
+    norm = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(c for c in norm if not unicodedata.combining(c)).strip()
+
+
+def is_desc_visible(row: AchievementRow, revealed: set[str], reveal_all: bool) -> bool:
+    return (not row.hidden) or row.unlocked_at is not None or reveal_all or row.api_name in revealed
+
+
+def _matches(row: AchievementRow, q: str, revealed: set[str], reveal_all: bool) -> bool:
+    if not q:
+        return True
+    hay = _fold(row.name)
+    if is_desc_visible(row, revealed, reveal_all):
+        hay += " " + _fold(row.desc)
+    return q in hay
+
+
+def _passes(row: AchievementRow, filt: Filter) -> bool:
+    done = row.unlocked_at is not None
+    return {Filter.ALL: True, Filter.PENDING: not done,
+            Filter.UNLOCKED: done, Filter.HIDDEN: row.hidden}[filt]
+
+
+def _sort_key(sort: Sort):
+    def pct_desc(r):  # pendentes: mais fácil (maior %) primeiro; sem % no fim
+        return -(r.percent if r.percent is not None else -1.0)
+
+    if sort is Sort.RARITY:
+        return lambda r: (r.percent is None, r.percent or 0.0)
+    if sort is Sort.DATE:
+        return lambda r: (r.unlocked_at is None, -(r.unlocked_at or 0), pct_desc(r))
+    if sort is Sort.NAME:
+        return lambda r: _fold(r.name)
+    return lambda r: (r.unlocked_at is not None, pct_desc(r))
+
+
+def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
+               collapsed: set[Tier], revealed: set[str], reveal_all: bool) -> list[ViewItem]:
+    q = _fold(query)
+    kept = [r for r in rows if _passes(r, filt) and _matches(r, q, revealed, reveal_all)]
+    items: list[ViewItem] = []
+    for tier in SECTION_ORDER:
+        group = sorted((r for r in kept if r.tier is tier), key=_sort_key(sort))
+        if not group:
+            continue
+        count = (sum(r.unlocked_at is not None for r in group), len(group))
+        is_collapsed = tier in collapsed
+        items.append(ViewItem("section", tier, count=count, collapsed=is_collapsed))
+        if not is_collapsed:
+            items.extend(ViewItem("row", tier, row=r) for r in group)
+    return items
+
+
+def format_unlock_date(ts: int) -> str:
+    if not ts:
+        return strings.UNLOCKED_NO_DATE
+    return strings.UNLOCKED_ON.format(date=datetime.fromtimestamp(ts).strftime("%d/%m/%Y"))

@@ -1,0 +1,100 @@
+from datetime import datetime
+
+from guide2achieve.core.panel_model import (
+    Filter, Sort, build_rows, format_unlock_date, is_desc_visible, panel_stats, view_items,
+)
+from guide2achieve.core.tiers import Tier
+from tests.helpers import d, rows3
+
+
+def names(items, tier=None):
+    return [i.row.api_name for i in items if i.row and (tier is None or i.tier is tier)]
+
+
+def test_build_rows_tiers_and_unlock():
+    r = {x.api_name: x for x in rows3()}
+    assert r["G"].tier is Tier.GOLD and r["G"].unlocked_at == 100
+    assert r["S"].tier is Tier.SILVER and r["S"].unlocked_at is None
+    assert r["B"].unlocked_at == 0 and r["H"].hidden
+
+
+def test_stats():
+    s = panel_stats(rows3())
+    assert (s.unlocked, s.total, s.percent) == (2, 4, 50)
+    assert s.by_tier[Tier.GOLD] == (1, 1) and s.by_tier[Tier.BRONZE] == (1, 2) and s.by_tier[Tier.SILVER] == (0, 1)
+
+
+def test_stats_empty():
+    s = panel_stats([])
+    assert (s.unlocked, s.total, s.percent) == (0, 0, 0)
+
+
+def test_sections_order_and_default_sort():
+    items = view_items(rows3(), Filter.ALL, Sort.DEFAULT, "", set(), set(), False)
+    assert [(i.kind, i.tier, i.row.api_name if i.row else None) for i in items] == [
+        ("section", Tier.GOLD, None), ("row", Tier.GOLD, "G"),
+        ("section", Tier.SILVER, None), ("row", Tier.SILVER, "S"),
+        ("section", Tier.BRONZE, None), ("row", Tier.BRONZE, "H"), ("row", Tier.BRONZE, "B")]
+    assert items[4].count == (1, 2)
+
+
+def test_filters():
+    def n(f):
+        return names(view_items(rows3(), f, Sort.DEFAULT, "", set(), set(), False))
+    assert n(Filter.PENDING) == ["S", "H"]
+    assert n(Filter.UNLOCKED) == ["G", "B"]
+    assert n(Filter.HIDDEN) == ["H"]
+
+
+def test_collapsed_section_shows_header_only():
+    items = view_items(rows3(), Filter.ALL, Sort.DEFAULT, "", {Tier.BRONZE}, set(), False)
+    assert items[-1].kind == "section" and items[-1].collapsed and items[-1].count == (1, 2)
+
+
+def test_rows_without_percent_sort_last_in_rarity():
+    rows = build_rows([d("A", 0, "A"), d("B", 1, "B")], {}, {"A": 40.0}, "english")
+    items = view_items(rows, Filter.ALL, Sort.RARITY, "", set(), set(), False)
+    assert names(items) == ["A", "B"]
+    assert all(i.tier is Tier.BRONZE for i in items)
+
+
+def test_date_sort():
+    rows = build_rows([d("A", 0, "A"), d("B", 1, "B"), d("C", 2, "C")], {(1, 0): 10, (1, 1): 50}, {}, "english")
+    assert names(view_items(rows, Filter.ALL, Sort.DATE, "", set(), set(), False)) == ["B", "A", "C"]
+    assert names(view_items(rows3(), Filter.ALL, Sort.DATE, "", set(), set(), False), Tier.BRONZE) == ["B", "H"]
+
+
+def test_name_sort_accent_insensitive():
+    rows = build_rows([d("A", 0, "Ébano"), d("B", 1, "abacate"), d("C", 2, "Zeta")], {}, {}, "english")
+    assert names(view_items(rows, Filter.ALL, Sort.NAME, "", set(), set(), False)) == ["B", "A", "C"]
+
+
+def test_search_accent_and_case_insensitive():
+    rows = build_rows([d("A", 0, "Coração da padaria")], {}, {}, "english")
+    for q in ("CORACAO", "padaria", "coração", "  Padaria "):
+        assert names(view_items(rows, Filter.ALL, Sort.DEFAULT, q, set(), set(), False)) == ["A"]
+    assert names(view_items(rows, Filter.ALL, Sort.DEFAULT, "xyz", set(), set(), False)) == []
+
+
+def test_hidden_desc_not_searchable_until_revealed():
+    def q(revealed, all_):
+        return names(view_items(rows3(), Filter.ALL, Sort.DEFAULT, "spoiler", set(), revealed, all_))
+    assert q(set(), False) == []
+    assert q({"H"}, False) == ["H"] and q(set(), True) == ["H"]
+
+
+def test_is_desc_visible():
+    r = {x.api_name: x for x in rows3()}
+    assert is_desc_visible(r["S"], set(), False)
+    assert not is_desc_visible(r["H"], set(), False)
+    assert is_desc_visible(r["H"], {"H"}, False) and is_desc_visible(r["H"], set(), True)
+
+
+def test_format_unlock_date():
+    assert format_unlock_date(0) == "Obtida"
+    assert format_unlock_date(int(datetime(2026, 11, 11, 12).timestamp())) == "Obtida em 11/11/2026"
+
+
+def test_labels():
+    assert [f.label for f in Filter] == ["Todas", "Pendentes", "Obtidas", "Secretas"]
+    assert [s.label for s in Sort] == ["Padrão", "Raridade", "Data", "Nome"]
