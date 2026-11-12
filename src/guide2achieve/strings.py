@@ -61,3 +61,7 @@ COMBO_DONE = "Atalho gravado"
 COMBO_TIMEOUT = "Nenhuma combinação detectada"
 
 DEMO_TROPHY_DESC = "Assim aparece a descrição curta da conquista."
+
+SORT_ASC = "Crescente"
+SORT_DESC = "Decrescente"
+PANEL_FOOTER_2 = "Start Inverter ordem   ·   F2 inverte no teclado"

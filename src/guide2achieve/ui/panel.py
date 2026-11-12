@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 
 from guide2achieve import strings
 from guide2achieve.core.panel_model import (
-    Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, panel_stats, view_items,
+    Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, is_descending, panel_stats, view_items,
 )
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
@@ -37,6 +37,16 @@ def _font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
     f.setPixelSize(px)
     f.setWeight(weight)
     return f
+
+
+def section_text(it: ViewItem) -> str:
+    got, total = it.count or (0, 0)
+    pct = got * 100 // total if total else 0
+    arrow = "★" if it.tier is Tier.PLATINUM else ("▸" if it.collapsed else "▾")
+    return f"{arrow}  {it.tier.label}  {got}/{total} ({pct}%)"
+
+
+_LINK = "color:#eef0f6; text-decoration:none;"
 
 
 class _Model(QAbstractListModel):
@@ -90,12 +100,9 @@ class _Delegate(QStyledItemDelegate):
 
     def _paint_section(self, p: QPainter, r: QRect, it: ViewItem) -> None:
         p.drawPixmap(QRect(r.left() + 10, r.center().y() - 12, 24, 24), trophy_pixmap(it.tier, 48))
-        arrow = "★" if it.tier is Tier.PLATINUM else ("▸" if it.collapsed else "▾")
-        got, total = it.count or (0, 0)
         p.setPen(TEXT)
         p.setFont(_font(14, QFont.DemiBold))
-        p.drawText(r.adjusted(38, 0, -16, 0), Qt.AlignVCenter | Qt.AlignLeft,
-                   f"{arrow}  {it.tier.label}  {got}/{total}")
+        p.drawText(r.adjusted(38, 0, -16, 0), Qt.AlignVCenter | Qt.AlignLeft, section_text(it))
 
     def _paint_row(self, p: QPainter, r: QRect, it: ViewItem) -> None:
         row = it.row
@@ -158,6 +165,7 @@ class PanelWindow(QWidget):
         self.collapsed: set[Tier] = set()
         self.revealed: set[str] = set()
         self.reveal_all = reveal_all
+        self.reverse = False
         self._index = 0
         self._header = ""
         self._build_ui()
@@ -189,7 +197,12 @@ class PanelWindow(QWidget):
         self._list.setModel(self._model)
         self._list.setItemDelegate(_Delegate(self))
         self._list.clicked.connect(self._on_click)
-        self._footer = QLabel(strings.PANEL_FOOTER)
+        for lbl in (self._tabs, self._sort):
+            lbl.setTextFormat(Qt.RichText)
+            lbl.setTextInteractionFlags(Qt.LinksAccessibleByMouse)
+            lbl.setFocusPolicy(Qt.NoFocus)
+            lbl.linkActivated.connect(self._on_link)
+        self._footer = QLabel(strings.PANEL_FOOTER + "\n" + strings.PANEL_FOOTER_2)
         self._footer.setFont(_font(11))
         for wdg in (self._title, self._progress_text, self._progress, self._tiers, self._tabs,
                     self._sort, self._search, self._list, self._footer):
@@ -216,7 +229,7 @@ class PanelWindow(QWidget):
     # ---------- dados ----------
     def show_data(self, data) -> None:
         self._data = data
-        self.filter, self.sort, self.query = Filter.ALL, Sort.DEFAULT, ""
+        self.filter, self.sort, self.query, self.reverse = Filter.ALL, Sort.DEFAULT, "", False
         self.collapsed, self.revealed = set(), set()
         self._index = 0
         self._search.setText("")
@@ -255,12 +268,38 @@ class PanelWindow(QWidget):
         if self._data is None:
             return
         items = view_items(self._data.rows, self.filter, self.sort, self.query,
-                           self.collapsed, self.revealed, self.reveal_all)
+                           self.collapsed, self.revealed, self.reveal_all, self.reverse)
         self._model.set_items(items)
         self._index = max(0, min(self._index, len(items) - 1))
-        self._tabs.setText("   ".join(f"<b>[{f.label}]</b>" if f is self.filter else f.label for f in _FILTERS))
-        self._sort.setText(strings.PANEL_SORT.format(label=self.sort.label))
+        self._tabs.setText("&nbsp;&nbsp;&nbsp;".join(
+            f'<a href="filter:{f.name}" style="{_LINK}">{"<b>[" + f.label + "]</b>" if f is self.filter else f.label}</a>'
+            for f in _FILTERS))
+        arrow = "↓" if is_descending(self.sort, self.reverse) else "↑"
+        self._sort.setText(
+            f'<a href="sort" style="{_LINK}">{strings.PANEL_SORT.format(label=self.sort.label)}</a>'
+            f'&nbsp;&nbsp;<a href="dir" style="{_LINK}">{arrow} {self._direction_word()}</a>')
         self._scroll()
+
+    def _direction_word(self) -> str:
+        return strings.SORT_DESC if is_descending(self.sort, self.reverse) else strings.SORT_ASC
+
+    def sort_text(self) -> str:
+        return f"{strings.PANEL_SORT.format(label=self.sort.label)} {self._direction_word()}"
+
+    def _on_link(self, href: str) -> None:
+        if href.startswith("filter:"):
+            self.filter = Filter[href.split(":", 1)[1]]
+            self._index = 0
+            self._rebuild()
+        elif href == "sort":
+            self._cycle_sort()
+        elif href == "dir":
+            self._toggle_reverse()
+        self.setFocus()
+
+    def _toggle_reverse(self) -> None:
+        self.reverse = not self.reverse
+        self._rebuild()
 
     def _scroll(self) -> None:
         if self._index == 0:
@@ -363,6 +402,7 @@ class PanelWindow(QWidget):
             NavAction.BACK: self.close_panel,
             NavAction.SORT: self._cycle_sort,
             NavAction.REVEAL_ALL: self._toggle_reveal_all,
+            NavAction.REVERSE: self._toggle_reverse,
         }[action]()
 
     def _set_query(self, q: str) -> None:
@@ -377,7 +417,7 @@ class PanelWindow(QWidget):
             Qt.Key_Up: NavAction.UP, Qt.Key_Down: NavAction.DOWN,
             Qt.Key_Return: NavAction.CONFIRM, Qt.Key_Enter: NavAction.CONFIRM,
             Qt.Key_Tab: NavAction.NEXT_TAB, Qt.Key_Backtab: NavAction.PREV_TAB,
-            Qt.Key_F3: NavAction.SORT, Qt.Key_F4: NavAction.REVEAL_ALL,
+            Qt.Key_F2: NavAction.REVERSE, Qt.Key_F3: NavAction.SORT, Qt.Key_F4: NavAction.REVEAL_ALL,
         }
         if key in keymap:
             self.handle_nav(keymap[key])

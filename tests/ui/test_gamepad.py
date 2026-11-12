@@ -141,3 +141,7 @@ def test_watcher_repeats_held_direction(qtbot):
     assert n >= 3 and set(got) == {NavAction.DOWN}
     qtbot.wait(150)
     assert len(got) == n  # parou ao soltar
+
+
+def test_start_button_maps_to_reverse():
+    assert NavMapper().feed(ev("button", 7, 1)) == [NavAction.REVERSE]

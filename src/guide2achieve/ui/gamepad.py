@@ -73,10 +73,12 @@ class NavAction(Enum):
     NEXT_TAB = "next_tab"
     SORT = "sort"
     REVEAL_ALL = "reveal_all"
+    REVERSE = "reverse"
 
 
 _BUTTON_ACTIONS = {0: NavAction.CONFIRM, 1: NavAction.BACK, 2: NavAction.SORT,
-                   3: NavAction.REVEAL_ALL, 4: NavAction.PREV_TAB, 5: NavAction.NEXT_TAB}
+                   3: NavAction.REVEAL_ALL, 4: NavAction.PREV_TAB, 5: NavAction.NEXT_TAB,
+                   7: NavAction.REVERSE}
 # eixo → (ação negativa, ação positiva)
 _AXIS_ACTIONS = {6: (NavAction.LEFT, NavAction.RIGHT), 0: (NavAction.LEFT, NavAction.RIGHT),
                  7: (NavAction.UP, NavAction.DOWN), 1: (NavAction.UP, NavAction.DOWN)}

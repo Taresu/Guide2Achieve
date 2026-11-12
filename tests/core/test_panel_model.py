@@ -106,3 +106,23 @@ def test_format_unlock_date():
 def test_labels():
     assert [f.label for f in Filter] == ["Todas", "Pendentes", "Obtidas", "Secretas"]
     assert [s.label for s in Sort] == ["Padrão", "Raridade", "Data", "Nome"]
+
+
+def test_section_count_uses_tier_totals_even_when_filtered():
+    for f in (Filter.PENDING, Filter.UNLOCKED, Filter.HIDDEN):
+        items = view_items(rows3(), f, Sort.DEFAULT, "", set(), set(), False)
+        bronze = next(i for i in items if i.kind == "section" and i.tier is Tier.BRONZE)
+        assert bronze.count == (1, 2)
+
+
+def test_reverse_order():
+    rows = build_rows([d("A", 0, "A"), d("B", 1, "B"), d("C", 2, "C")], {}, {"A": 40.0, "B": 45.0, "C": 35.0}, "english")
+    assert names(view_items(rows, Filter.ALL, Sort.DEFAULT, "", set(), set(), False)) == ["B", "A", "C"]
+    assert names(view_items(rows, Filter.ALL, Sort.DEFAULT, "", set(), set(), False, reverse=True)) == ["C", "A", "B"]
+
+
+def test_sort_natural_direction():
+    from guide2achieve.core.panel_model import is_descending
+
+    assert is_descending(Sort.DEFAULT, False) and not is_descending(Sort.DEFAULT, True)
+    assert not is_descending(Sort.RARITY, False) and is_descending(Sort.DATE, False) and not is_descending(Sort.NAME, False)

@@ -167,3 +167,30 @@ def test_mouse_click_toggles_section_and_selects_row(qtbot):
     second = lst.visualRect(w._model.index(1)).center()
     qtbot.mouseClick(lst.viewport(), Qt.LeftButton, pos=second)
     assert w.current_index() == 1 and w.items()[1].kind == "row"
+
+
+def test_section_label_shows_totals_and_percent(qtbot):
+    from guide2achieve.ui.panel import section_text
+
+    w = make(qtbot)
+    assert section_text(w.items()[0]) == "▾  Bronze  1/2 (50%)"
+
+
+def test_click_links_change_filter_sort_and_direction(qtbot):
+    w = make(qtbot)
+    w._on_link("filter:UNLOCKED")
+    assert w.filter is Filter.UNLOCKED
+    w._on_link("sort")
+    assert w.sort is Sort.RARITY
+    assert "Crescente" in w.sort_text()
+    w._on_link("dir")
+    assert w.reverse and "Decrescente" in w.sort_text()
+
+
+def test_reverse_by_key_and_gamepad(qtbot):
+    w = make(qtbot)
+    w.open()
+    qtbot.keyClick(w, Qt.Key_F2)
+    assert w.reverse
+    w.handle_nav(NavAction.REVERSE)
+    assert not w.reverse

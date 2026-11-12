@@ -127,8 +127,17 @@ def _sort_key(sort: Sort):
     return pct_desc  # padrão: % global decrescente, obtidas e pendentes juntas (spec §10)
 
 
+_NATURAL_DESC = {Sort.DEFAULT: True, Sort.RARITY: False, Sort.DATE: True, Sort.NAME: False}
+
+
+def is_descending(sort: Sort, reverse: bool) -> bool:
+    """Direção efetiva da ordenação (cada modo tem uma direção natural)."""
+    return _NATURAL_DESC[sort] != reverse
+
+
 def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
-               collapsed: set[Tier], revealed: set[str], reveal_all: bool) -> list[ViewItem]:
+               collapsed: set[Tier], revealed: set[str], reveal_all: bool,
+               reverse: bool = False) -> list[ViewItem]:
     q = _fold(query)
     kept = [r for r in rows if _passes(r, filt) and _matches(r, q, revealed, reveal_all)]
     items: list[ViewItem] = []
@@ -136,7 +145,10 @@ def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
         group = sorted((r for r in kept if r.tier is tier), key=_sort_key(sort))
         if not group:
             continue
-        count = (sum(r.unlocked_at is not None for r in group), len(group))
+        if reverse:
+            group.reverse()
+        tier_rows = [r for r in rows if r.tier is tier]  # contagem sempre sobre o total do tipo
+        count = (sum(r.unlocked_at is not None for r in tier_rows), len(tier_rows))
         is_collapsed = tier in collapsed
         items.append(ViewItem("section", tier, count=count, collapsed=is_collapsed))
         if not is_collapsed:

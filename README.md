@@ -33,8 +33,9 @@ Abra por cima do jogo com **Ctrl+Shift+A**, com a combinação do controle (padr
 | Mover | ↑ ↓ | D-pad / analógico |
 | Confirmar (recolher seção / revelar secreta) | Enter | ▼ botão de baixo |
 | Fechar | Esc | ▶ botão da direita |
-| Trocar filtro | Tab / Shift+Tab | LB / RB (ou ◀ ▶ no D-pad) |
-| Ordenar | F3 | ◀ botão da esquerda |
+| Trocar filtro (ou clique na aba) | Tab / Shift+Tab | LB / RB (ou ◀ ▶ no D-pad) |
+| Ordenar (ou clique em "Ordenar") | F3 | ◀ botão da esquerda |
+| Inverter crescente/decrescente | F2 | Start |
 | Revelar todas as secretas | F4 | ▲ botão de cima |
 | Buscar | digite | — |
 
