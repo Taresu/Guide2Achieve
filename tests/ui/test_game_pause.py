@@ -36,3 +36,31 @@ def test_send_failure_is_swallowed():
     p = GamePauser("esc", send=boom)
     p.pause()
     assert not p.paused
+
+
+class FakeKeyboard:
+    def __init__(self):
+        self.events = []
+
+    def press(self, k):
+        import time
+        self.events.append(("press", k, time.monotonic()))
+
+    def release(self, k):
+        import time
+        self.events.append(("release", k, time.monotonic()))
+
+
+def test_default_sender_holds_key_long_enough_for_games():
+    from pynput.keyboard import Key
+
+    from guide2achieve.ui.game_pause import tap_key
+
+    kb = FakeKeyboard()
+    tap_key("esc", hold_ms=120, keyboard=kb)
+    (p, kp, t0), (r, kr, t1) = kb.events
+    assert (p, r, kp, kr) == ("press", "release", Key.esc, Key.esc)
+    assert (t1 - t0) * 1000 >= 110  # um toque instantâneo some entre dois quadros do jogo
+    kb2 = FakeKeyboard()
+    tap_key("p", hold_ms=0, keyboard=kb2)
+    assert [e[1] for e in kb2.events] == ["p", "p"]

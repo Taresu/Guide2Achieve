@@ -14,7 +14,7 @@ class PanelController(QObject):
     _loaded = Signal(object)
 
     def __init__(self, panel, loader: Callable[[], object], watcher, pauser=None,
-                 focus_delay_ms: int = 150) -> None:
+                 focus_delay_ms: int = 300) -> None:
         super().__init__()
         self._pauser = pauser
         self._paused_by_us = False
