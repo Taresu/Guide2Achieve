@@ -1,0 +1,20 @@
+from PySide6.QtWidgets import QSystemTrayIcon
+
+from guide2achieve.app.settings import Settings
+from guide2achieve.app.tray import Tray
+
+
+class _Stub:
+    def __getattr__(self, name):
+        return lambda *a, **k: None
+
+
+def test_left_click_opens_menu(qtbot, monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub())
+    opened = []
+    monkeypatch.setattr(tray._menu, "popup", lambda pos: opened.append(pos))
+    tray.icon.activated.emit(QSystemTrayIcon.Trigger)
+    assert len(opened) == 1
+    tray.icon.activated.emit(QSystemTrayIcon.Context)  # botão direito: o próprio Qt abre o menu
+    assert len(opened) == 1

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QAction, QBrush, QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QAction, QBrush, QColor, QCursor, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from guide2achieve import strings
@@ -58,6 +58,12 @@ class Tray:
         menu.addSeparator()
         menu.addAction(strings.MENU_QUIT).triggered.connect(QApplication.quit)
         self.icon.setContextMenu(menu)
+        self.icon.activated.connect(self._on_activated)
+
+    def _on_activated(self, reason) -> None:
+        # botão esquerdo também abre o menu (o direito o Qt já trata via setContextMenu)
+        if reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick):
+            self._menu.popup(QCursor.pos())
 
     @staticmethod
     def _check(menu: QMenu, label: str, value: bool, slot) -> QAction:
