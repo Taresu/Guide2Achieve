@@ -28,6 +28,7 @@ from guide2achieve.ui.sala.next_view import NextView
 from guide2achieve.ui.sala.overview import OverviewView
 
 SYNC_EVERY_S = 6 * 3600
+CARD_W = 620
 
 
 @dataclass
@@ -57,15 +58,20 @@ class _KeyCard(QFrame):
                            " rgba(255,255,255,0.2); border-radius: 6px; padding: 8px; }"
                            "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.1); border-radius: 8px;"
                            " padding: 8px 14px; }")
-        self.setMaximumWidth(640)
+        self.setFixedWidth(CARD_W)
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(28, 24, 28, 24)
-        lay.setSpacing(12)
-        title = QLabel(f"<h2>{strings.KEY_TITLE}</h2>")
+        lay.setContentsMargins(32, 28, 32, 28)
+        lay.setSpacing(16)
+        title = QLabel(f"<h2 style='margin:0'>{strings.KEY_TITLE}</h2>")
         steps = QLabel(strings.KEY_STEPS)
         steps.setWordWrap(True)
         steps.setTextFormat(Qt.RichText)
         steps.setOpenExternalLinks(True)
+        steps.setStyleSheet("font-size: 14px;")
+        inner = CARD_W - 64
+        steps.setFixedWidth(inner)
+        steps.setMinimumHeight(steps.heightForWidth(inner))  # altura pela largura: nenhuma linha cortada
+        self.steps = steps
         self.field = QLineEdit()
         self.field.setPlaceholderText(strings.KEY_PLACEHOLDER)
         self.field.setEchoMode(QLineEdit.Password)
@@ -81,6 +87,7 @@ class _KeyCard(QFrame):
         row.addWidget(self.remove)
         for w in (title, steps, self.field, self.message):
             lay.addWidget(w)
+        lay.addSpacing(4)
         lay.addLayout(row)
 
 

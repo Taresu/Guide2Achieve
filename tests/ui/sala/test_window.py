@@ -130,3 +130,17 @@ def test_open_game_from_missing_jumps_to_games(qtbot, tmp_path):
     qtbot.waitUntil(lambda: w.game_count() == 1, timeout=3000)
     w.open_game(10)
     assert w.section() == 3 and w.games.showing_game()
+
+
+def test_key_card_text_is_not_clipped(qtbot, tmp_path):
+    c, _ = ctx(tmp_path)
+    w = SalaWindow(c)
+    qtbot.addWidget(w)
+    w.resize(1280, 800)
+    w.open()
+    w.resize(1280, 800)
+    qtbot.wait(50)
+    steps = w._key.steps
+    assert w._key.width() >= 600
+    assert steps.height() >= steps.heightForWidth(steps.width())  # nenhuma linha cortada
+    assert "3." in steps.text()
