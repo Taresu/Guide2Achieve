@@ -162,3 +162,15 @@ def format_unlock_date(ts: int) -> str:
     if not ts:
         return strings.UNLOCKED_NO_DATE
     return strings.UNLOCKED_ON.format(date=datetime.fromtimestamp(ts).strftime("%d/%m/%Y"))
+
+
+def tier_segments(stats: PanelStats) -> list[tuple[Tier, float, float]]:
+    """(tipo, fatia do total, fração obtida no tipo) — para a barra segmentada (spec §10)."""
+    if not stats.total:
+        return []
+    out = []
+    for tier in SECTION_ORDER:
+        got, total = stats.by_tier.get(tier, (0, 0))
+        if total:
+            out.append((tier, total / stats.total, got / total))
+    return out

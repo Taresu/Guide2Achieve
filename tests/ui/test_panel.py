@@ -226,3 +226,19 @@ def test_reveal_all_resets_on_each_open(qtbot):
     qtbot.addWidget(w)
     w.show_data(data())
     assert w.reveal_all is False  # secretas sempre começam ocultas
+
+
+def test_header_uses_tier_bar_and_section_colors(qtbot):
+    from PySide6.QtWidgets import QProgressBar
+
+    from guide2achieve.ui.panel import selection_color
+
+    w = make(qtbot)
+    assert w._tier_bar.legend()[0][1] == "1/2"
+    assert not w.findChildren(QProgressBar)  # a barra azul saiu
+    assert selection_color(w.items()[0], selected=True) != selection_color(w.items()[0], selected=False)
+    bronze_sel = selection_color(w.items()[0], selected=True)
+    gold_sec = next(i for i in w.items() if i.kind == "section" and i.tier.name == "GOLD")
+    assert selection_color(gold_sec, selected=True) != bronze_sel  # cor da medalha, não azul fixo
+    w.show_message("x")
+    assert not w._tier_bar.isVisible()

@@ -9,7 +9,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QLabel, QLineEdit, QListView, QProgressBar, QStyledItemDelegate, QVBoxLayout, QWidget,
+    QLabel, QLineEdit, QListView, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
 
 from guide2achieve import strings
@@ -19,13 +19,13 @@ from guide2achieve.core.panel_model import (
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
+from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 from guide2achieve.ui.trophies import trophy_pixmap
 
 WIDTH = 560
 ROW_H = 68
 SECTION_H = 40
 BG = QColor(10, 18, 40, 240)
-SELECTED = QColor(61, 123, 255, 90)
 TEXT = QColor(238, 240, 246)
 MUTED = QColor(255, 255, 255, 150)
 _FILTERS = list(Filter)
@@ -47,6 +47,18 @@ def section_text(it: ViewItem) -> str:
 
 
 _LINK = "color:#eef0f6; text-decoration:none;"
+
+
+def selection_color(it: ViewItem, selected: bool) -> QColor:
+    """Fundo da linha na cor da medalha: discreto nas seções, mais forte quando selecionada."""
+    light_a, light_b, dark = TIER_COLORS[it.tier]
+    if it.kind == "section":
+        c = QColor(light_b if selected else dark)
+        c.setAlpha(150 if selected else 170)
+    else:
+        c = QColor(light_b)
+        c.setAlpha(70 if selected else 0)
+    return c
 
 
 class _Model(QAbstractListModel):
@@ -88,10 +100,15 @@ class _Delegate(QStyledItemDelegate):
         r: QRect = option.rect
         p.save()
         p.setRenderHint(QPainter.Antialiasing)
-        if index.row() == self._panel.current_index():
+        selected = index.row() == self._panel.current_index()
+        bg = selection_color(it, selected)
+        if bg.alpha():
             p.setPen(Qt.NoPen)
-            p.setBrush(SELECTED)
+            p.setBrush(bg)
             p.drawRoundedRect(r.adjusted(4, 2, -4, -2), 8, 8)
+        if selected and it.kind == "row":  # realce lateral na cor da medalha
+            p.setBrush(QColor(TIER_COLORS[it.tier][0]))
+            p.drawRoundedRect(QRect(r.left() + 4, r.top() + 8, 3, r.height() - 16), 1, 1)
         if it.kind == "section":
             self._paint_section(p, r, it)
         else:
@@ -103,6 +120,16 @@ class _Delegate(QStyledItemDelegate):
         p.setPen(TEXT)
         p.setFont(_font(14, QFont.DemiBold))
         p.drawText(r.adjusted(38, 0, -16, 0), Qt.AlignVCenter | Qt.AlignLeft, section_text(it))
+        got, total = it.count or (0, 0)
+        if total and it.tier is not Tier.PLATINUM:  # linha fina de progresso do grupo
+            light_a, light_b, dark = TIER_COLORS[it.tier]
+            track = QRect(r.left() + 38, r.bottom() - 6, r.width() - 60, 3)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(dark).lighter(140))
+            p.drawRoundedRect(track, 1, 1)
+            if got:
+                p.setBrush(QColor(light_a))
+                p.drawRoundedRect(QRect(track.left(), track.top(), max(3, track.width() * got // total), 3), 1, 1)
 
     def _paint_row(self, p: QPainter, r: QRect, it: ViewItem) -> None:
         row = it.row
@@ -180,10 +207,7 @@ class PanelWindow(QWidget):
         self._title = QLabel()
         self._title.setFont(_font(20, QFont.Bold))
         self._progress_text = QLabel()
-        self._progress = QProgressBar()
-        self._progress.setTextVisible(False)
-        self._progress.setFixedHeight(6)
-        self._tiers = QLabel()
+        self._tier_bar = TierBar()
         self._tabs = QLabel()
         self._sort = QLabel()
         self._search = QLineEdit()
@@ -205,7 +229,7 @@ class PanelWindow(QWidget):
             lbl.linkActivated.connect(self._on_link)
         self._footer = QLabel(strings.PANEL_FOOTER + "\n" + strings.PANEL_FOOTER_2)
         self._footer.setFont(_font(11))
-        for wdg in (self._title, self._progress_text, self._progress, self._tiers, self._tabs,
+        for wdg in (self._title, self._progress_text, self._tier_bar, self._tabs,
                     self._sort, self._search, self._list, self._footer):
             lay.addWidget(wdg)
         self.setStyleSheet(
@@ -213,8 +237,6 @@ class PanelWindow(QWidget):
             "QLineEdit { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);"
             " border-radius: 6px; padding: 6px 8px; font-size: 13px; }"
             "QListView { background: transparent; border: none; }"
-            "QProgressBar { background: rgba(255,255,255,0.12); border: none; border-radius: 3px; }"
-            "QProgressBar::chunk { background: #9fb4ff; border-radius: 3px; }"
         )
 
     def _place(self) -> None:
@@ -241,19 +263,17 @@ class PanelWindow(QWidget):
         self._header = f"{title}\n{progress}"
         self._title.setText(title)
         self._progress_text.setText(progress)
-        self._progress.setRange(0, max(stats.total, 1))
-        self._progress.setValue(stats.unlocked)
-        self._progress.show()
-        self._tiers.setText("   ".join(f"{t.label} {got}/{tot}" for t, (got, tot) in stats.by_tier.items()))
+        self._tier_bar.set_stats(stats)
+        self._tier_bar.show()
         self._rebuild()
 
     def show_message(self, text: str) -> None:
         self._data = None
         self._header = text
         self._title.setText(text)
-        for wdg in (self._progress_text, self._tiers, self._tabs, self._sort):
+        for wdg in (self._progress_text, self._tabs, self._sort):
             wdg.setText("")
-        self._progress.hide()
+        self._tier_bar.hide()
         self._model.set_items([])
         self._index = 0
 

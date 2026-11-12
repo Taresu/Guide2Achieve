@@ -69,3 +69,5 @@ PANEL_FOOTER_2 = "Start Inverter ordem   ·   F2 inverte no teclado"
 MENU_PAUSE_GAME = "Pausar o jogo ao abrir o painel"
 
 MENU_RESTART = "Reiniciar"
+
+BAR_TOOLTIP = "{tier}: {got} de {total} ({pct}%)"

@@ -126,3 +126,14 @@ def test_sort_natural_direction():
 
     assert is_descending(Sort.DEFAULT, False) and not is_descending(Sort.DEFAULT, True)
     assert not is_descending(Sort.RARITY, False) and is_descending(Sort.DATE, False) and not is_descending(Sort.NAME, False)
+
+
+def test_tier_segments_proportional_and_skip_empty():
+    from guide2achieve.core.panel_model import tier_segments
+
+    segs = tier_segments(panel_stats(rows3()))  # bronze 1/2, prata 0/1, ouro 1/1
+    assert [(t, round(share, 2), round(done, 2)) for t, share, done in segs] == [
+        (Tier.BRONZE, 0.5, 0.5), (Tier.SILVER, 0.25, 0.0), (Tier.GOLD, 0.25, 1.0)]
+    rows = build_rows([d("A", 0, "A")], {}, {"A": 80.0}, "english")  # só bronze
+    assert [t for t, _, _ in tier_segments(panel_stats(rows))] == [Tier.BRONZE]
+    assert tier_segments(panel_stats([])) == []
