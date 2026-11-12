@@ -8,3 +8,32 @@ PLATINUM_TITLE = "PLATINA"
 PLATINUM_COUNT = "{n}/{n} conquistas"
 PLATINUM_RARITY = "Você está entre os {pct} que completaram"
 DETAIL_SEP = " · "
+
+APP_NAME = "Guide2Achieve"
+MENU_NOTIFICATIONS = "Notificações ativas"
+MENU_SOUND = "Som"
+MENU_TEST = "Testar notificação"
+MENU_TEST_PLATINUM = "Testar Platina"
+MENU_AUTOSTART = "Iniciar com o sistema"
+MENU_QUIT = "Sair"
+TRAY_TOOLTIP = "Guide2Achieve — acompanhando suas conquistas"
+
+STEAM_NOT_FOUND_TITLE = "Steam não encontrada"
+STEAM_NOT_FOUND = (
+    "Não encontrei a instalação da Steam ou um usuário logado neste computador.\n"
+    "Abra a Steam, faça login uma vez e tente de novo."
+)
+
+FIRST_RUN_TITLE = "Bem-vindo ao Guide2Achieve"
+FIRST_RUN = (
+    "O Guide2Achieve mostra seus troféus por cima do jogo quando ele roda em "
+    "tela cheia sem bordas ou em janela. Em tela cheia exclusiva, as notificações não aparecem.\n\n"
+    "Para não ver duas notificações por conquista, você pode desativar o aviso de conquistas "
+    "da Steam nas configurações de notificação dela.\n\n"
+    "O app fica no ícone da bandeja do sistema."
+)
+
+DEMO_TROPHY_TITLE = "Primeiro troféu"
+DEMO_TROPHY_DETAIL = "Ouro · Ultra raro · 0,8%"
+DEMO_PLATINUM_GAME = "Guide2Achieve"
+DEMO_PLATINUM_DETAIL = "42/42 conquistas · Você está entre os 4,1% que completaram"
