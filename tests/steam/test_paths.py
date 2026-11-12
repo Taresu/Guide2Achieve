@@ -20,3 +20,16 @@ def test_none_when_absent(tmp_path):
 
 def test_stats_dir(tmp_path):
     assert stats_dir(tmp_path) == tmp_path / "appcache" / "stats"
+
+
+def test_game_name_from_manifest(tmp_path):
+    from guide2achieve.steam.paths import game_name
+
+    lib = tmp_path / "lib2"
+    (lib / "steamapps").mkdir(parents=True)
+    (tmp_path / "steamapps").mkdir()
+    (tmp_path / "steamapps/libraryfolders.vdf").write_text(
+        f'"libraryfolders"\n{{\n\t"0"\n\t{{\n\t\t"path"\t\t"{tmp_path}"\n\t}}\n\t"1"\n\t{{\n\t\t"path"\t\t"{lib}"\n\t}}\n}}\n')
+    (lib / "steamapps/appmanifest_10.acf").write_text('"AppState"\n{\n\t"appid"\t\t"10"\n\t"name"\t\t"Elden Ring"\n}\n')
+    assert game_name(tmp_path, 10) == "Elden Ring"
+    assert game_name(tmp_path, 99) == "App 99"

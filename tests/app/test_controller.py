@@ -1,0 +1,56 @@
+from guide2achieve.app.controller import Controller
+from guide2achieve.core.detector import PlatinumEvent, UnlockEvent
+from guide2achieve.core.tiers import Tier
+
+
+class FakeQueue:
+    def __init__(self):
+        self.items = []
+
+    def enqueue(self, n):
+        self.items.append(n)
+
+
+class FakeRarity:
+    def __init__(self, data):
+        self.data = data
+
+    def percentages(self, appid):
+        return self.data
+
+
+class FakeIcons:
+    def path_for(self, appid, icon):
+        return None
+
+
+def test_controller_preserves_order_and_enqueues(qtbot, defA):
+    q = FakeQueue()
+    c = Controller(q, FakeRarity({"A": 4.0}), FakeIcons(), "english", name_for=lambda a: "Jogo")
+    c.handle([UnlockEvent(10, defA, "A", 1), PlatinumEvent(10, 1)])
+    qtbot.waitUntil(lambda: [x.kind for x in q.items] == ["trophy", "platinum"], timeout=2000)
+    assert q.items[0].tier is Tier.GOLD and q.items[0].title == "Elden Lord"
+    assert q.items[1].headline == "Jogo"
+
+
+def test_controller_disabled_drops(qtbot, defA):
+    q = FakeQueue()
+    c = Controller(q, FakeRarity({}), FakeIcons(), "english", enabled=False)
+    c.handle([UnlockEvent(10, defA, "A", 1)])
+    qtbot.wait(200)
+    assert q.items == []
+    c.set_enabled(True)
+    c.handle([UnlockEvent(10, defA, "A", 1)])
+    qtbot.waitUntil(lambda: len(q.items) == 1, timeout=2000)
+
+
+def test_controller_survives_rarity_failure(qtbot, defA):
+    class Boom:
+        def percentages(self, appid):
+            raise RuntimeError("x")
+
+    q = FakeQueue()
+    c = Controller(q, Boom(), FakeIcons(), "english")
+    c.handle([UnlockEvent(10, defA, "A", 1)])
+    qtbot.waitUntil(lambda: len(q.items) == 1, timeout=2000)
+    assert q.items[0].tier is Tier.BRONZE
