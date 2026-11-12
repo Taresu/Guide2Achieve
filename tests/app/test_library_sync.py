@@ -129,3 +129,16 @@ def test_worker_emits_finished(qtbot, tmp_path):
     with qtbot.waitSignal(w.finished, timeout=3000) as sig:
         w.start()
     assert sig.args[0].synced == 1
+
+
+def test_local_only_uses_schema_game_name(tmp_path):
+    import vdf
+
+    (tmp_path / "UserGameStatsSchema_11.bin").write_bytes(vdf.binary_dumps(
+        {"11": {"gamename": "Hades", "stats": {"1": {"bits": {"0": {"name": "A", "display": {"name": "A"}}}}}}}))
+    import os
+    p = tmp_path / "UserGameStats_5_11.bin"
+    p.write_bytes(vdf.binary_dumps({"cache": {"1": {"data": 1, "AchievementTimes": {"0": 9}}}}))
+    db, s = sync(tmp_path, None)
+    s.run()
+    assert [g.name for g in db.games()] == ["Hades"]

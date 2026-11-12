@@ -44,3 +44,16 @@ def test_stats_without_bits_are_ignored(tmp_path):
 
 def test_schema_path(tmp_path):
     assert schema_path(tmp_path, 42) == tmp_path / "UserGameStatsSchema_42.bin"
+
+
+def test_schema_game_name(tmp_path):
+    from guide2achieve.steam.schema import schema_game_name
+
+    p = tmp_path / "s.bin"
+    p.write_bytes(vdf.binary_dumps({"7": {"version": "1", "gamename": "Hades", "stats": {}}}))
+    assert schema_game_name(p, 7) == "Hades"
+    p.write_bytes(vdf.binary_dumps({"7": {"gamename": "ValveTestApp7", "stats": {}}}))
+    assert schema_game_name(p, 7) is None
+    p.write_bytes(vdf.binary_dumps({"7": {"stats": {}}}))
+    assert schema_game_name(p, 7) is None
+    assert schema_game_name(tmp_path / "nope.bin", 7) is None

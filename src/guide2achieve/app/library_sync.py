@@ -14,7 +14,7 @@ from guide2achieve.services.library_db import LibraryDb
 from guide2achieve.services.ratelimit import RateLimiter, call_with_retry
 from guide2achieve.services.steam_api import OwnedGame, SchemaAchievement, SteamApiError
 from guide2achieve.steam.paths import game_name
-from guide2achieve.steam.schema import load_schema, schema_path
+from guide2achieve.steam.schema import load_schema, schema_game_name, schema_path
 from guide2achieve.steam.userstats import UserStatsError, load_unlocks, parse_userstats_name
 
 _STOP_KINDS = ("invalid_key", "profile_private")
@@ -67,6 +67,8 @@ class LibrarySync:
                 continue
             if create_missing and (appid not in known or known[appid].has_achievements is None):
                 name = game_name(self._root, appid) if self._root else f"App {appid}"
+                if name == f"App {appid}":  # jogo não instalado: tenta o nome do schema local
+                    name = schema_game_name(schema_path(self._sdir, appid), appid) or name
                 self._db.upsert_games([OwnedGame(appid, name, 0, 0)])
                 self._db.set_schema(appid, [SchemaAchievement(d.api_name, d.name("english"), d.desc("english"),
                                                               d.hidden, d.icon, d.icon_gray) for d in defs])

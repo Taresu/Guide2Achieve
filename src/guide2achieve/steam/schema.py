@@ -83,3 +83,15 @@ def load_schema(path: Path, appid: int) -> list[AchievementDef]:
                 )
             )
     return sorted(defs, key=lambda d: (d.stat_id, d.bit))
+
+
+def schema_game_name(path: Path, appid: int) -> str | None:
+    """Nome do jogo gravado no schema local (nem todo schema tem; ignora nomes internos)."""
+    try:
+        data = vdf.binary_loads(path.read_bytes())
+    except Exception:
+        return None
+    name = str((data.get(str(appid)) or {}).get("gamename") or "").strip()
+    if not name or name.startswith("ValveTestApp"):
+        return None
+    return name

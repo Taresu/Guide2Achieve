@@ -346,7 +346,7 @@ class PanelWindow(QWidget):
         self._index = 0
         self._search.setText("")
         stats = panel_stats(data.rows)
-        title = data.game if data.is_running else strings.PANEL_LAST_GAME.format(game=data.game)
+        title = data.game if (data.is_running or self.embedded) else strings.PANEL_LAST_GAME.format(game=data.game)
         progress = strings.PANEL_PROGRESS.format(unlocked=stats.unlocked, total=stats.total, pct=stats.percent)
         self._header = f"{title}\n{progress}"
         self._title.setText(title)

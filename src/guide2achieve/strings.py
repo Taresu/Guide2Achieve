@@ -86,3 +86,15 @@ MISSING_TABS = {"pending": "Pendentes", "all": "Todas", "unlocked": "Obtidas"}
 MISSING_SORTS = {"percent": "% global", "name": "Nome", "game": "Jogo", "date": "Data"}
 MISSING_MODES = {"list": "Lista", "compact": "Compacto"}
 MISSING_COUNT = "{n} conquistas"
+
+OV_LEVEL = "Nível {level}"
+OV_CLOSEST = "Mais perto da Platina"
+OV_EASIEST = "Mais fáceis de platinar"
+OV_RAREST = "Suas conquistas mais raras"
+OV_SEE_ALL = "Ver tudo"
+NEXT_BY_GAME = "Por jogo"
+NEXT_OVERALL = "Mais fáceis no geral"
+NEXT_STARTED_ONLY = "Só jogos que já comecei"
+NEXT_EMPTY = "Nada por aqui — jogue um pouco e volte!"
+GAMES_SORTS = {"percent": "% concluída", "name": "Nome", "playtime": "Tempo jogado", "last": "Último jogado"}
+GAMES_FILTERS = {"all": "Todos", "with": "Com conquistas", "complete": "Completos", "in_progress": "Em andamento", "not_started": "Não iniciados"}
