@@ -23,7 +23,7 @@ class PanelController(QObject):
     _loaded = Signal(object)
 
     def __init__(self, panel, loader: Callable[[], object], watcher, pauser=None,
-                 focus_delay_ms: int = 250, running: Callable[[], bool] | None = None) -> None:
+                 focus_delay_ms: int = 180, running: Callable[[], bool] | None = None) -> None:
         super().__init__()
         self._running = running
         self._paused_at = 0.0
@@ -74,11 +74,18 @@ class PanelController(QObject):
                 and self._pauser is not None and not self._skip_pause):
             self._pause_now()
         if self._paused_by_us:
-            # o jogo precisa ver a tecla de pausa antes de o painel pegar o foco
+            # aparece JÁ, mas só pega o foco depois que o jogo recebeu a tecla de pausa inteira
+            self._panel.show_passive()
+            self._watcher.nav_enabled = True
             elapsed = (time.monotonic() - self._paused_at) * 1000
-            QTimer.singleShot(max(0, int(self._focus_delay_ms - elapsed)), self._open)
+            QTimer.singleShot(max(0, int(self._focus_delay_ms - elapsed)), self._activate)
         else:
             self._open()
+
+    def _activate(self) -> None:
+        self._loading = False
+        if self._panel.isVisible():
+            self._panel.activate()
 
     def _pause_now(self) -> None:
         self._pauser.pause()  # o jogo ainda tem o foco: a tecla chega nele

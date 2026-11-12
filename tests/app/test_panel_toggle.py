@@ -127,3 +127,18 @@ def test_pause_is_sent_before_loading_finishes(qtbot):
     gate.set()
     qtbot.waitUntil(panel.isVisible, timeout=2000)
     assert pauser.calls == ["pause"]
+
+
+def test_panel_shows_immediately_and_takes_focus_after_pause_key(qtbot, monkeypatch):
+    panel = PanelWindow(FakeIcons())
+    qtbot.addWidget(panel)
+    activations = []
+    monkeypatch.setattr(panel, "activate", lambda: activations.append(1))
+    watcher = GamepadWatcher([6, 3], pattern="/nonexistent/js*")
+    pauser = FakePauser()
+    c = PanelController(panel, lambda: data(is_running=True), watcher, pauser=pauser,
+                        focus_delay_ms=400, running=lambda: True)
+    c.toggle()
+    qtbot.waitUntil(panel.isVisible, timeout=300)   # aparece já, sem esperar a pausa
+    assert activations == []                         # mas ainda sem pegar o foco do jogo
+    qtbot.waitUntil(lambda: activations == [1], timeout=2000)

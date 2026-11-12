@@ -352,12 +352,22 @@ class PanelWindow(QWidget):
 
     # ---------- abrir / fechar ----------
     def open(self) -> None:
+        self.show_passive()
+        self.activate()
+
+    def show_passive(self) -> None:
+        """Mostra por cima sem tirar o foco do jogo (ele ainda precisa receber a tecla de pausa)."""
         self._place()
+        self.setAttribute(Qt.WA_ShowWithoutActivating, True)
         self.show()
+        self.raise_()
+        QTimer.singleShot(0, self._scroll)  # depois do layout real da janela
+
+    def activate(self) -> None:
+        self.setAttribute(Qt.WA_ShowWithoutActivating, False)
         self.raise_()
         self.activateWindow()
         self.setFocus()
-        QTimer.singleShot(0, self._scroll)  # depois do layout real da janela
 
     def close_panel(self) -> None:
         self.hide()
