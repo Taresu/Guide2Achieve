@@ -41,13 +41,15 @@ Abra por cima do jogo com **Ctrl+Shift+A**, com a combinação do controle (padr
 | Ação | Teclado | Controle (por posição) |
 |---|---|---|
 | Mover | ↑ ↓ | D-pad / analógico |
-| Confirmar (recolher seção / revelar secreta) | Enter | ▼ botão de baixo |
+| Confirmar (recolher seção / revelar secreta / abrir dicas) | Enter ou clique | ▼ botão de baixo |
 | Fechar | Esc | ▶ botão da direita |
 | Trocar filtro (ou clique na aba) | Tab / Shift+Tab | LB / RB (ou ◀ ▶ no D-pad) |
 | Ordenar (ou clique em "Ordenar") | F3 | ◀ botão da esquerda |
 | Inverter crescente/decrescente | F2 | Start |
 | Revelar todas as secretas | F4 | ▲ botão de cima |
 | Buscar | digite | — |
+
+**Dicas de como conseguir:** confirme (Enter / ▼) ou clique numa conquista para abrir o cartão de detalhes, com atalhos para **Guias da Steam**, **Vídeo no YouTube** e **Buscar na web**, todos já filtrados por aquela conquista.
 
 **Atalho do controle:** cada controle numera os botões de um jeito (no layout Nintendo, o "Y" fica à esquerda). Em **Gravar atalho do controle…**, na bandeja, segure a combinação que preferir (2 a 4 botões) e solte. Controles ligados depois do app também são detectados.
 

@@ -5,17 +5,18 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 
 from PySide6.QtCore import (
-    QAbstractListModel, QModelIndex, QRect, QRectF, QSize, Qt, QTimer, Signal,
+    QAbstractListModel, QModelIndex, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal,
 )
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QDesktopServices, QFont, QFontMetrics, QGuiApplication, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QLabel, QLineEdit, QListView, QStyledItemDelegate, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
 
 from guide2achieve import strings
 from guide2achieve.core.panel_model import (
     Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, is_descending, panel_stats, view_items,
 )
+from guide2achieve.core.guides import guide_links
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
@@ -168,12 +169,74 @@ class _Delegate(QStyledItemDelegate):
                        format_unlock_date(row.unlocked_at or 0))
 
 
+class _DetailCard(QFrame):
+    """Cartão de detalhes de uma conquista com atalhos de busca de guia."""
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setObjectName("card")
+        self.setAttribute(Qt.WA_StyledBackground, True)  # pinta o fundo: a lista não aparece atrás
+        self.setStyleSheet(
+            "QLabel { color: #eef0f6; background: transparent; }"
+            "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.08); border: 2px solid transparent;"
+            " border-radius: 8px; padding: 8px 10px; font-size: 13px; }"
+        )
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(16, 14, 16, 14)
+        lay.setSpacing(8)
+        top = QHBoxLayout()
+        self.icon = QLabel()
+        self.icon.setFixedSize(64, 64)
+        self.title = QLabel()
+        self.title.setFont(_font(16, QFont.Bold))
+        self.title.setWordWrap(True)
+        top.addWidget(self.icon)
+        top.addWidget(self.title, 1)
+        top.setSpacing(12)
+        lay.addLayout(top)
+        lay.addSpacing(2)
+        self.meta = QLabel()
+        self.meta.setFont(_font(12))
+        self.desc = QLabel()
+        self.desc.setWordWrap(True)
+        self.desc.setFont(_font(13))
+        how = QLabel(strings.CARD_HOW)
+        how.setFont(_font(12, QFont.DemiBold))
+        lay.addWidget(self.meta)
+        lay.addWidget(self.desc)
+        lay.addSpacing(4)
+        lay.addWidget(how)
+        self.buttons: list[QPushButton] = []
+        for _ in range(4):
+            b = QPushButton()
+            b.setFocusPolicy(Qt.NoFocus)
+            self.buttons.append(b)
+            lay.addWidget(b)
+        hint = QLabel(strings.CARD_HINT)
+        hint.setFont(_font(11))
+        lay.addWidget(hint)
+        self.hide()
+
+    def paintEvent(self, _e) -> None:  # noqa: N802 — fundo opaco: a lista não aparece atrás
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(QColor(255, 255, 255, 46), 1))
+        p.setBrush(QColor(18, 26, 52))
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 12, 12)
+        p.end()
+
+    def highlight(self, index: int, color: QColor) -> None:
+        for i, b in enumerate(self.buttons):
+            border = color.name() if i == index else "transparent"
+            b.setStyleSheet(f"border: 2px solid {border};")
+
+
 class PanelWindow(QWidget):
     closed = Signal()
     reveal_all_changed = Signal(bool)
     _icon_ready = Signal(str, str)
 
-    def __init__(self, icons, reveal_all: bool = False, reveal_ms: int = 5000) -> None:
+    def __init__(self, icons, reveal_all: bool = False, reveal_ms: int = 5000, open_url=None) -> None:
         super().__init__(None, Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setFocusPolicy(Qt.StrongFocus)
@@ -190,9 +253,16 @@ class PanelWindow(QWidget):
         self.reveal_all = reveal_all
         self.reverse = False
         self._reveal_ms = reveal_ms
+        self._open_url = open_url or (lambda url: QDesktopServices.openUrl(QUrl(url)))
+        self.card_row = None
+        self.card_index = 0
+        self._card_links: list = []
         self._index = 0
         self._header = ""
         self._build_ui()
+        self._card = _DetailCard(self)
+        for i, b in enumerate(self._card.buttons):
+            b.clicked.connect(lambda _c=False, i=i: self._card_activate(i))
         self._place()
 
     # ---------- construção ----------
@@ -251,6 +321,7 @@ class PanelWindow(QWidget):
         self.filter, self.sort, self.query, self.reverse = Filter.ALL, Sort.DEFAULT, "", False
         self.collapsed, self.revealed = set(), set()
         self.reveal_all = False  # secretas sempre começam ocultas (spec §10)
+        self.close_card()
         self._index = 0
         self._search.setText("")
         stats = panel_stats(data.rows)
@@ -370,6 +441,8 @@ class PanelWindow(QWidget):
         self.setFocus()
 
     def close_panel(self) -> None:
+        self.card_row = None
+        self._card.hide()
         self.hide()
         self.closed.emit()
 
@@ -409,6 +482,8 @@ class PanelWindow(QWidget):
             self.revealed.add(api)
             self._rebuild()
             QTimer.singleShot(self._reveal_ms, lambda: self._hide_again(api))
+        else:
+            self.open_card(it.row)
 
     def _on_click(self, index) -> None:
         if not index.isValid():
@@ -423,7 +498,70 @@ class PanelWindow(QWidget):
             self.revealed.discard(api)
             self._rebuild()
 
+    # ---------- cartão de detalhes ----------
+    def open_card(self, row) -> None:
+        if self._data is None:
+            return
+        self.card_row = row
+        self.card_index = 0
+        self._card_links = guide_links(self._data.appid, self._data.game, row.name)
+        c = self._card
+        done = row.unlocked_at is not None
+        pm = self.icon_pixmap(row.icon if done else row.icon_gray)
+        if pm is not None and not pm.isNull():
+            c.icon.setPixmap(pm.scaled(64, 64, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        else:
+            c.icon.setPixmap(trophy_pixmap(row.tier, 64))
+        c.title.setText(row.name)
+        parts = [row.tier.label, row.band.label if row.band else "",
+                 format_percent(row.percent) if row.percent is not None else "",
+                 format_unlock_date(row.unlocked_at or 0) if done else ""]
+        c.meta.setText(" · ".join(x for x in parts if x))
+        visible = is_desc_visible(row, self.revealed, self.reveal_all)
+        c.desc.setText(row.desc if visible else strings.PANEL_SECRET)
+        for b, link in zip(c.buttons, self._card_links):
+            b.setText(link.label)
+        c.buttons[-1].setText(strings.CARD_CLOSE)
+        self._place_card()
+        c.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)))
+        c.show()
+        c.raise_()
+
+    def _place_card(self) -> None:
+        g = self._list.geometry()
+        need = self._card.sizeHint().height()
+        self._card.setGeometry(g.left() + 4, g.top() + 8, g.width() - 8, min(g.height() - 16, max(need, 400)))
+
+    def close_card(self) -> None:
+        self.card_row = None
+        self._card.hide()
+        self.setFocus()
+
+    def _card_activate(self, index: int) -> None:
+        if index < len(self._card_links):
+            self._open_url(self._card_links[index].url)
+        else:
+            self.close_card()
+
+    def _card_nav(self, action: NavAction) -> None:
+        n = len(self._card.buttons)
+        if action in (NavAction.LEFT, NavAction.UP, NavAction.PREV_TAB):
+            self.card_index = (self.card_index - 1) % n
+        elif action in (NavAction.RIGHT, NavAction.DOWN, NavAction.NEXT_TAB):
+            self.card_index = (self.card_index + 1) % n
+        elif action is NavAction.CONFIRM:
+            self._card_activate(self.card_index)
+            return
+        elif action is NavAction.BACK:
+            self.close_card()
+            return
+        row = self.card_row
+        self._card.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)))
+
     def handle_nav(self, action: NavAction) -> None:
+        if self.card_row is not None:
+            self._card_nav(action)
+            return
         {
             NavAction.UP: lambda: self._move(-1),
             NavAction.DOWN: lambda: self._move(1),
@@ -446,6 +584,14 @@ class PanelWindow(QWidget):
 
     def keyPressEvent(self, e) -> None:  # noqa: N802
         key = e.key()
+        if self.card_row is not None:
+            card_keys = {Qt.Key_Left: NavAction.LEFT, Qt.Key_Up: NavAction.UP, Qt.Key_Right: NavAction.RIGHT,
+                         Qt.Key_Down: NavAction.DOWN, Qt.Key_Tab: NavAction.NEXT_TAB, Qt.Key_Backtab: NavAction.PREV_TAB,
+                         Qt.Key_Return: NavAction.CONFIRM, Qt.Key_Enter: NavAction.CONFIRM,
+                         Qt.Key_Escape: NavAction.BACK}
+            if key in card_keys:
+                self._card_nav(card_keys[key])
+            return
         keymap = {
             Qt.Key_Up: NavAction.UP, Qt.Key_Down: NavAction.DOWN,
             Qt.Key_Return: NavAction.CONFIRM, Qt.Key_Enter: NavAction.CONFIRM,

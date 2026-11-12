@@ -254,3 +254,47 @@ def test_focus_outline_in_medal_color_and_light_sections(qtbot):
     assert focus_outline(sec).alpha() == 255        # foco inconfundível (contorno)
     gold = next(i for i in w.items() if i.kind == "section" and i.tier.name == "GOLD")
     assert focus_outline(gold) != focus_outline(sec)
+
+
+def _open_card_on(w, api):
+    idx = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == api)
+    while w.current_index() < idx:
+        w.handle_nav(NavAction.DOWN)
+    w.handle_nav(NavAction.CONFIRM)
+
+
+def test_confirm_on_row_opens_detail_card_with_links(qtbot):
+    opened = []
+    w = PanelWindow(FakeIcons(), open_url=opened.append)
+    qtbot.addWidget(w)
+    w.show_data(data())
+    _open_card_on(w, "S")
+    assert w.card_row is not None and w.card_row.api_name == "S"
+    assert w.card_index == 0
+    w.handle_nav(NavAction.RIGHT)
+    assert w.card_index == 1
+    w.handle_nav(NavAction.CONFIRM)
+    assert opened and opened[0].startswith("https://www.youtube.com/results?search_query=Jogo+Teste+Prata")
+    w.handle_nav(NavAction.BACK)                     # fecha o cartão, não o painel
+    assert w.card_row is None and w.filter is Filter.ALL
+
+
+def test_hidden_row_first_confirm_reveals_second_opens_card(qtbot):
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(data())
+    _open_card_on(w, "H")
+    assert "H" in w.revealed and w.card_row is None
+    w.handle_nav(NavAction.CONFIRM)
+    assert w.card_row is not None and w.card_row.api_name == "H"
+
+
+def test_esc_closes_card_first(qtbot):
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(data())
+    w.open()
+    _open_card_on(w, "S")
+    qtbot.keyClick(w, Qt.Key_Escape)
+    assert w.card_row is None and w.isVisible()
+    w.grab()

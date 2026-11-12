@@ -71,3 +71,10 @@ MENU_PAUSE_GAME = "Pausar o jogo ao abrir o painel"
 MENU_RESTART = "Reiniciar"
 
 BAR_TOOLTIP = "{tier}: {got} de {total} ({pct}%)"
+
+GUIDE_STEAM = "Guias da Steam"
+GUIDE_YOUTUBE = "Vídeo no YouTube"
+GUIDE_WEB = "Buscar na web"
+CARD_CLOSE = "Fechar"
+CARD_HINT = "D-pad / setas: escolher  ·  botão de baixo / Enter: abrir  ·  botão da direita / Esc: fechar"
+CARD_HOW = "Como conseguir"
