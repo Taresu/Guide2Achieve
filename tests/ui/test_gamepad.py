@@ -97,3 +97,47 @@ def test_nav_only_when_enabled(qtbot, tmp_path):
     assert got == [NavAction.CONFIRM]
     os.close(fd)
     w.stop()
+
+
+def test_combo_gate_drops_nav_of_combo_buttons_when_combo_completes():
+    from guide2achieve.ui.gamepad import ComboGate
+
+    g = ComboGate([6, 3])
+    # ▲ (3) chega uns ms antes do Select (6): não pode virar REVEAL_ALL
+    assert g.feed(ev("button", 3, 1)) == (False, [])
+    assert g.feed(ev("button", 6, 1)) == (True, [])
+    assert g.feed(ev("button", 3, 0)) == (False, [])
+    assert g.feed(ev("button", 6, 0)) == (False, [])
+
+
+def test_combo_gate_emits_combo_button_nav_on_release_when_alone():
+    from guide2achieve.ui.gamepad import ComboGate
+
+    g = ComboGate([6, 3])
+    assert g.feed(ev("button", 3, 1)) == (False, [])
+    assert g.feed(ev("button", 3, 0)) == (False, [NavAction.REVEAL_ALL])
+    assert g.feed(ev("button", 0, 1)) == (False, [NavAction.CONFIRM])  # fora do combo: imediato
+
+
+def test_nav_mapper_reports_held_vertical():
+    m = NavMapper()
+    m.feed(ev("axis", 7, 32767))
+    assert m.held_vertical() is NavAction.DOWN
+    m.feed(ev("axis", 7, 0))
+    assert m.held_vertical() is None
+    m.feed(ev("axis", 1, -30000))
+    assert m.held_vertical() is NavAction.UP
+
+
+def test_watcher_repeats_held_direction(qtbot):
+    w = GamepadWatcher([6, 3], pattern="/nonexistent/js*", repeat_delay_ms=100, repeat_ms=30)
+    w.nav_enabled = True
+    got = []
+    w.nav.connect(got.append)
+    w._hold.emit(NavAction.DOWN)
+    qtbot.wait(300)
+    w._hold.emit(None)
+    n = len(got)
+    assert n >= 3 and set(got) == {NavAction.DOWN}
+    qtbot.wait(150)
+    assert len(got) == n  # parou ao soltar

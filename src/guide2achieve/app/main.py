@@ -19,7 +19,7 @@ from guide2achieve.services.icons import IconCache
 from guide2achieve.services.rarity import RarityCache
 from guide2achieve.steam.account import current_user, steam_language
 from guide2achieve.steam.paths import find_steam_root, game_name, stats_dir
-from guide2achieve.steam.running import current_game
+from guide2achieve.steam.running import running_games
 from guide2achieve.ui.combo_dialog import ComboDialog
 from guide2achieve.ui.gamepad import GamepadWatcher
 from guide2achieve.ui.hotkey import GlobalHotkey
@@ -93,7 +93,8 @@ def main() -> int:
     lang = steam_language()
 
     def load_current():
-        picked = pick_appid(sdir, user.account_id, current_game())
+        newest_first = [appid for appid, _start in reversed(running_games())]
+        picked = pick_appid(sdir, user.account_id, newest_first)
         if picked is None:
             return None
         return load_panel_data(root, sdir, user.account_id, picked[0], picked[1], rarity, lang)

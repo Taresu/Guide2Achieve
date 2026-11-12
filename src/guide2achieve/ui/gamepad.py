@@ -85,6 +85,13 @@ _AXIS_ACTIONS = {6: (NavAction.LEFT, NavAction.RIGHT), 0: (NavAction.LEFT, NavAc
 class NavMapper:
     def __init__(self) -> None:
         self._engaged: set[int] = set()
+        self._dir: dict[int, NavAction] = {}
+
+    def held_vertical(self) -> NavAction | None:
+        for axis in (7, 1):
+            if axis in self._engaged:
+                return self._dir[axis]
+        return None
 
     def feed(self, ev: JsEvent) -> list[NavAction]:
         if ev.kind == "button":
@@ -98,8 +105,49 @@ class NavMapper:
             return []
         if abs(ev.value) > AXIS_ON and ev.number not in self._engaged:
             self._engaged.add(ev.number)
-            return [pair[1] if ev.value > 0 else pair[0]]
+            self._dir[ev.number] = pair[1] if ev.value > 0 else pair[0]
+            return [self._dir[ev.number]]
         return []
+
+
+class ComboGate:
+    """Combina ComboTracker + NavMapper sem vazar navegação dos botões do combo.
+
+    A ação de navegação de um botão que faz parte do combo só sai quando ele é
+    solto sem que o combo tenha se completado (evita, p.ex., "revelar secretas"
+    ao fechar o painel com Select + ▲ apertados fora de ordem).
+    """
+
+    def __init__(self, combo: list[int]) -> None:
+        self.tracker = ComboTracker(combo)
+        self.mapper = NavMapper()
+        self._combo = set(combo)
+        self._pending: dict[int, list[NavAction]] = {}
+        self._fired = False
+
+    def set_combo(self, combo: list[int]) -> None:
+        self.tracker.set_combo(combo)
+        self._combo = set(combo)
+        self._pending.clear()
+
+    def feed(self, ev: JsEvent) -> tuple[bool, list[NavAction]]:
+        fired = self.tracker.feed(ev)
+        actions = self.mapper.feed(ev)
+        if ev.kind != "button" or ev.number not in self._combo:
+            return fired, ([] if fired else actions)
+        if ev.value:
+            if fired:
+                self._fired = True
+                self._pending.clear()
+                return True, []
+            self._pending[ev.number] = actions
+            return False, []
+        held = self._pending.pop(ev.number, [])
+        if self._fired:
+            if not any(b in self.tracker._held for b in self._combo):
+                self._fired = False
+            return False, []
+        return False, held
 
 
 class ComboRecorder:
@@ -126,9 +174,20 @@ class GamepadWatcher(QObject):
     combo_pressed = Signal()
     nav = Signal(object)
     raw = Signal(object)
+    _hold = Signal(object)  # NavAction vertical segurada, ou None ao soltar
 
-    def __init__(self, combo: list[int], pattern: str = "/dev/input/js*", scan_ms: int = 2000) -> None:
+    def __init__(self, combo: list[int], pattern: str = "/dev/input/js*", scan_ms: int = 2000,
+                 repeat_delay_ms: int = 350, repeat_ms: int = 60) -> None:
         super().__init__()
+        self._held_action = None
+        self._repeat_ms = repeat_ms
+        self._repeat = QTimer(self)
+        self._repeat.timeout.connect(self._on_repeat)
+        self._repeat_delay = QTimer(self)
+        self._repeat_delay.setSingleShot(True)
+        self._repeat_delay.setInterval(repeat_delay_ms)
+        self._repeat_delay.timeout.connect(lambda: self._repeat.start(self._repeat_ms))
+        self._hold.connect(self._on_hold)
         self._combo = list(combo)
         self._pattern = pattern
         self._active: set[str] = set()
@@ -147,6 +206,18 @@ class GamepadWatcher(QObject):
     def stop(self) -> None:
         self._running = False
         self._timer.stop()
+        self._on_hold(None)
+
+    def _on_hold(self, action) -> None:
+        self._held_action = action
+        self._repeat.stop()
+        self._repeat_delay.stop()
+        if action is not None:
+            self._repeat_delay.start()
+
+    def _on_repeat(self) -> None:
+        if self._held_action is not None and self.nav_enabled:
+            self.nav.emit(self._held_action)
 
     def set_combo(self, combo: list[int]) -> None:
         self._combo = list(combo)
@@ -165,9 +236,9 @@ class GamepadWatcher(QObject):
                              name=f"g2a-{path.rsplit('/', 1)[-1]}").start()
 
     def _read(self, path: str) -> None:
-        tracker = ComboTracker(self._combo)
-        mapper = NavMapper()
+        gate = ComboGate(self._combo)
         combo_seen = list(self._combo)
+        held = None
         try:
             with open(path, "rb", buffering=0) as fd:
                 while self._running:
@@ -176,17 +247,19 @@ class GamepadWatcher(QObject):
                         break
                     if self._combo != combo_seen:
                         combo_seen = list(self._combo)
-                        tracker.set_combo(combo_seen)
+                        gate.set_combo(combo_seen)
                     for ev in parse_js(data):
                         self.raw.emit(ev)
-                        if tracker.feed(ev):
+                        fired, actions = gate.feed(ev)
+                        if fired:
                             self.combo_pressed.emit()
-                            continue
                         if self.nav_enabled:
-                            for action in mapper.feed(ev):
+                            for action in actions:
                                 self.nav.emit(action)
-                        else:
-                            mapper.feed(ev)
+                        now_held = gate.mapper.held_vertical()
+                        if now_held is not held:
+                            held = now_held
+                            self._hold.emit(held)
         except OSError:
             pass
         finally:

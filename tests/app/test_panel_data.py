@@ -41,3 +41,12 @@ def test_load_panel_data_without_stats_or_rarity(tmp_path, make_schema):
     make_schema(10, [{"stat": 1, "bit": 0, "name": "A"}])
     data = load_panel_data(tmp_path, tmp_path, 5, 10, False, Rarity(boom=True), "english")
     assert len(data.rows) == 1 and data.rows[0].unlocked_at is None and data.rows[0].tier is Tier.BRONZE
+
+
+def test_pick_prefers_newest_running_game_with_schema(tmp_path, make_schema, make_userstats):
+    make_schema(10, [{"stat": 1, "bit": 0, "name": "A"}])
+    make_schema(20, [{"stat": 1, "bit": 0, "name": "A"}])
+    make_userstats(5, 20, {1: {"data": 0}})
+    # 431960 (Wallpaper Engine reiniciado, sem schema) é o mais novo; o jogo 10 está rodando
+    assert pick_appid(tmp_path, 5, [431960, 10]) == (10, True)
+    assert pick_appid(tmp_path, 5, []) == (20, False)

@@ -21,9 +21,15 @@ class PanelData:
     is_running: bool
 
 
-def pick_appid(sdir: Path, account_id: int, running: int | None) -> tuple[int, bool] | None:
-    if running is not None and schema_path(sdir, running).is_file():
-        return running, True
+def pick_appid(sdir: Path, account_id: int, running) -> tuple[int, bool] | None:
+    """`running`: appids em execução, do mais novo para o mais antigo (ou um int/None)."""
+    if running is None:
+        running = []
+    elif isinstance(running, int):
+        running = [running]
+    for appid in running:
+        if schema_path(sdir, appid).is_file():
+            return appid, True
     best: tuple[int, int] | None = None
     for path in sdir.glob(f"UserGameStats_{account_id}_*.bin"):
         parsed = parse_userstats_name(path.name)
