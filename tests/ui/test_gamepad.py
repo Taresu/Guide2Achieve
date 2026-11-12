@@ -145,3 +145,66 @@ def test_watcher_repeats_held_direction(qtbot):
 
 def test_start_button_maps_to_reverse():
     assert NavMapper().feed(ev("button", 7, 1)) == [NavAction.REVERSE]
+
+
+class FakeGrab:
+    instances = []
+
+    def __init__(self, js_path):
+        self.js_path = js_path
+        self.queue = []
+        self.released = False
+        FakeGrab.instances.append(self)
+
+    def start(self):
+        return True
+
+    def read(self, timeout):
+        import time
+        if self.queue:
+            return [self.queue.pop(0)]
+        time.sleep(min(timeout, 0.02))
+        return []
+
+    def release(self):
+        self.released = True
+
+
+def test_grab_while_panel_open_and_release_on_close(qtbot, tmp_path):
+    FakeGrab.instances.clear()
+    js0 = tmp_path / "js0"
+    os.mkfifo(js0)
+    w = GamepadWatcher([6, 3], pattern=str(tmp_path / "js*"), scan_ms=100, grab_factory=FakeGrab)
+    got = []
+    w.nav.connect(got.append)
+    w.start()
+    fd = os.open(js0, os.O_WRONLY)
+    qtbot.waitUntil(lambda: str(js0) in w.active_devices(), timeout=2000)
+    w.nav_enabled = True                       # painel abriu, nenhum botão seguro → agarra já
+    qtbot.waitUntil(lambda: len(FakeGrab.instances) == 1, timeout=2000)
+    g = FakeGrab.instances[0]
+    g.queue += [JsEvent("button", 0, 1), JsEvent("button", 0, 0)]
+    qtbot.waitUntil(lambda: got == [NavAction.CONFIRM], timeout=2000)
+    w.nav_enabled = False
+    qtbot.waitUntil(lambda: g.released, timeout=2000)
+    os.close(fd)
+    w.stop()
+
+
+def test_grab_waits_until_combo_buttons_released(qtbot, tmp_path):
+    FakeGrab.instances.clear()
+    js0 = tmp_path / "js0"
+    os.mkfifo(js0)
+    w = GamepadWatcher([6, 3], pattern=str(tmp_path / "js*"), scan_ms=100, grab_factory=FakeGrab)
+    w.combo_pressed.connect(lambda: setattr(w, "nav_enabled", True))
+    w.start()
+    fd = os.open(js0, os.O_WRONLY)
+    with qtbot.waitSignal(w.combo_pressed, timeout=2000):
+        _write(fd, (6, 1), (3, 1))
+    qtbot.wait(150)
+    assert FakeGrab.instances == []             # ainda segurando: não agarra (evita botão preso no jogo)
+    _write(fd, (3, 0), (6, 0))
+    qtbot.waitUntil(lambda: len(FakeGrab.instances) == 1, timeout=2000)
+    w.nav_enabled = False
+    os.close(fd)
+    w.stop()

@@ -50,6 +50,9 @@ class ComboTracker:
     def set_combo(self, combo: list[int]) -> None:
         self._combo = frozenset(combo)
 
+    def held_buttons(self) -> set[int]:
+        return set(self._held)
+
     def feed(self, ev: JsEvent) -> bool:
         if ev.kind != "button":
             return False
@@ -172,6 +175,22 @@ class ComboRecorder:
         return sorted(peak) if 2 <= len(peak) <= 4 else None
 
 
+class _Device:
+    """Estado de um controle: um ComboGate compartilhado entre o leitor js e o evdev agarrado."""
+
+    def __init__(self, path: str, combo: list[int]) -> None:
+        self.path = path
+        self.gate = ComboGate(combo)
+        self.combo_seen = list(combo)
+        self.lock = threading.Lock()
+        self.held_vertical = None
+        self.grab = None
+        self.grab_failed = False
+
+
+_AUTO = object()
+
+
 class GamepadWatcher(QObject):
     combo_pressed = Signal()
     nav = Signal(object)
@@ -179,7 +198,7 @@ class GamepadWatcher(QObject):
     _hold = Signal(object)  # NavAction vertical segurada, ou None ao soltar
 
     def __init__(self, combo: list[int], pattern: str = "/dev/input/js*", scan_ms: int = 2000,
-                 repeat_delay_ms: int = 350, repeat_ms: int = 60) -> None:
+                 repeat_delay_ms: int = 350, repeat_ms: int = 60, grab_factory=_AUTO) -> None:
         super().__init__()
         self._held_action = None
         self._repeat_ms = repeat_ms
@@ -192,13 +211,60 @@ class GamepadWatcher(QObject):
         self._hold.connect(self._on_hold)
         self._combo = list(combo)
         self._pattern = pattern
-        self._active: set[str] = set()
+        self._devices: dict[str, _Device] = {}
         self._lock = threading.Lock()
         self._running = False
-        self.nav_enabled = False
+        self._nav = False
+        if grab_factory is _AUTO:
+            from guide2achieve.ui.evdev import EvdevGrab
+            grab_factory = EvdevGrab
+        self._grab_factory = grab_factory  # None = nunca agarrar
         self._timer = QTimer(self)
         self._timer.setInterval(scan_ms)
         self._timer.timeout.connect(self._scan)
+
+    # ---- navegação + captura exclusiva enquanto o painel está aberto ----
+    @property
+    def nav_enabled(self) -> bool:
+        return self._nav
+
+    @nav_enabled.setter
+    def nav_enabled(self, value: bool) -> None:
+        self._nav = bool(value)
+        if self._nav:
+            for dev in self._snapshot():
+                self._maybe_grab(dev)  # se algum botão estiver seguro, o leitor js agarra ao soltar
+
+    def _snapshot(self) -> list[_Device]:
+        with self._lock:
+            return list(self._devices.values())
+
+    def _maybe_grab(self, dev: _Device) -> None:
+        if not self._nav or self._grab_factory is None:
+            return
+        with dev.lock:
+            if dev.grab is not None or dev.grab_failed or dev.gate.tracker.held_buttons():
+                return
+            grab = self._grab_factory(dev.path)
+            if not grab.start():
+                dev.grab_failed = True  # sem permissão etc.: segue só com o js (jogo também recebe)
+                return
+            dev.grab = grab
+        threading.Thread(target=self._read_grab, args=(dev, grab), daemon=True,
+                         name=f"g2a-grab-{dev.path.rsplit('/', 1)[-1]}").start()
+
+    def _read_grab(self, dev: _Device, grab) -> None:
+        try:
+            while self._running and self._nav and dev.grab is grab:
+                for ev in grab.read(0.1):
+                    self._process(dev, ev)
+        except OSError:
+            pass
+        finally:
+            grab.release()
+            with dev.lock:
+                if dev.grab is grab:
+                    dev.grab = None
 
     def start(self) -> None:
         self._running = True
@@ -207,6 +273,7 @@ class GamepadWatcher(QObject):
 
     def stop(self) -> None:
         self._running = False
+        self._nav = False
         self._timer.stop()
         self._on_hold(None)
 
@@ -218,7 +285,7 @@ class GamepadWatcher(QObject):
             self._repeat_delay.start()
 
     def _on_repeat(self) -> None:
-        if self._held_action is not None and self.nav_enabled:
+        if self._held_action is not None and self._nav:
             self.nav.emit(self._held_action)
 
     def set_combo(self, combo: list[int]) -> None:
@@ -226,44 +293,48 @@ class GamepadWatcher(QObject):
 
     def active_devices(self) -> list[str]:
         with self._lock:
-            return sorted(self._active)
+            return sorted(self._devices)
 
     def _scan(self) -> None:
         for path in glob.glob(self._pattern):
             with self._lock:
-                if path in self._active:
+                if path in self._devices:
                     continue
-                self._active.add(path)
-            threading.Thread(target=self._read, args=(path,), daemon=True,
+                dev = _Device(path, self._combo)
+                self._devices[path] = dev
+            threading.Thread(target=self._read, args=(dev,), daemon=True,
                              name=f"g2a-{path.rsplit('/', 1)[-1]}").start()
 
-    def _read(self, path: str) -> None:
-        gate = ComboGate(self._combo)
-        combo_seen = list(self._combo)
-        held = None
+    def _process(self, dev: _Device, ev: JsEvent) -> None:
+        with dev.lock:
+            if self._combo != dev.combo_seen:
+                dev.combo_seen = list(self._combo)
+                dev.gate.set_combo(dev.combo_seen)
+            fired, actions = dev.gate.feed(ev)
+            now_held = dev.gate.mapper.held_vertical()
+            hold_changed = now_held is not dev.held_vertical
+            dev.held_vertical = now_held
+        self.raw.emit(ev)
+        if fired:
+            self.combo_pressed.emit()
+        if self._nav:
+            for action in actions:
+                self.nav.emit(action)
+        if hold_changed:
+            self._hold.emit(now_held)
+
+    def _read(self, dev: _Device) -> None:
         try:
-            with open(path, "rb", buffering=0) as fd:
+            with open(dev.path, "rb", buffering=0) as fd:
                 while self._running:
                     data = fd.read(_SIZE)
                     if not data or len(data) < _SIZE:
                         break
-                    if self._combo != combo_seen:
-                        combo_seen = list(self._combo)
-                        gate.set_combo(combo_seen)
                     for ev in parse_js(data):
-                        self.raw.emit(ev)
-                        fired, actions = gate.feed(ev)
-                        if fired:
-                            self.combo_pressed.emit()
-                        if self.nav_enabled:
-                            for action in actions:
-                                self.nav.emit(action)
-                        now_held = gate.mapper.held_vertical()
-                        if now_held is not held:
-                            held = now_held
-                            self._hold.emit(held)
+                        self._process(dev, ev)
+                    self._maybe_grab(dev)  # combo solto com o painel aberto → agora agarra
         except OSError:
             pass
         finally:
             with self._lock:
-                self._active.discard(path)
+                self._devices.pop(dev.path, None)
