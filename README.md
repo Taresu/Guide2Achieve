@@ -26,7 +26,8 @@ Abra por cima do jogo com **Ctrl+Shift+A**, com a combinação do controle (padr
 
 - Conquistas separadas em **Bronze → Prata → Ouro** (as mais fáceis primeiro, pela raridade), ordenadas pela % global; a seção **Platina** aparece ao completar 100%. Clique no título de uma seção (ou Enter / ▼) para abrir e fechar o grupo.
 - Abas **Todas / Pendentes / Obtidas / Secretas**, ordenação **Padrão / Raridade / Data / Nome** e busca, que ignora acentos e maiúsculas.
-- Secretas ficam ocultas até você revelar, uma a uma ou todas de vez.
+- Secretas ficam ocultas. Confirme numa delas para ver a descrição por 5 s, ou revele todas de vez.
+- **Pausa automática:** ao abrir o painel durante o jogo, o app aperta **Esc** no jogo (na maioria dos jogos isso pausa) e aperta de novo ao fechar. Desligue na bandeja ("Pausar o jogo ao abrir o painel") ou troque a tecla em `pause_key` no `settings.json`, por exemplo `"p"`.
 
 | Ação | Teclado | Controle (por posição) |
 |---|---|---|
