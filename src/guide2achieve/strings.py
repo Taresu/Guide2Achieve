@@ -80,3 +80,9 @@ CARD_HINT = "D-pad / setas: escolher  ·  botão de baixo / Enter: abrir  ·  bo
 CARD_HOW = "Como conseguir"
 
 OPEN_SALA = "🏆 Sala de Troféus"
+
+SALA_TITLE = "Sala de Troféus"
+MISSING_TABS = {"pending": "Pendentes", "all": "Todas", "unlocked": "Obtidas"}
+MISSING_SORTS = {"percent": "% global", "name": "Nome", "game": "Jogo", "date": "Data"}
+MISSING_MODES = {"list": "Lista", "compact": "Compacto"}
+MISSING_COUNT = "{n} conquistas"

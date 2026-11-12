@@ -1,0 +1,75 @@
+import time
+
+from guide2achieve.services.library_db import AchRow
+from guide2achieve.ui.gamepad import NavAction
+from guide2achieve.ui.sala.missing_view import MissingModel, MissingView
+from tests.helpers import FakeIcons
+
+
+def r(i, pct, unlocked=None, name=None, desc="d", hidden=False, game="Jogo"):
+    return AchRow(i % 3, game, f"A{i}", name or f"Conquista {i}", desc, hidden, "", "", pct, unlocked)
+
+
+def names(m):
+    return [x.api_name for x in m.rows()]
+
+
+def test_missing_model_filters_bands_and_search(qtbot):
+    m = MissingModel()
+    m.set_rows([r(1, 80.0), r(2, 60.0), r(3, 12.0, unlocked=5), r(4, 0.05, name="Coração"), r(5, None)])
+    m.apply("pending", set(), "", "percent", True)
+    assert names(m) == ["A1", "A2", "A4", "A5"]
+    m.apply("pending", {"50–75%", "0–0,1%"}, "", "percent", True)
+    assert names(m) == ["A2", "A4"]
+    m.apply("all", set(), "CORACAO", "percent", True)
+    assert names(m) == ["A4"]
+    m.apply("unlocked", set(), "", "percent", True)
+    assert names(m) == ["A3"]
+
+
+def test_missing_model_sorts_and_reverses(qtbot):
+    m = MissingModel()
+    m.set_rows([r(1, 30.0, name="b"), r(2, 70.0, name="a"), r(3, None, name="c")])
+    m.apply("pending", set(), "", "percent", True)
+    assert names(m) == ["A2", "A1", "A3"]          # sem % sempre no fim
+    m.apply("pending", set(), "", "percent", False)
+    assert names(m) == ["A1", "A2", "A3"]
+    m.apply("pending", set(), "", "name", False)
+    assert names(m) == ["A2", "A1", "A3"]
+
+
+def test_hidden_desc_not_shown_or_searchable(qtbot):
+    m = MissingModel()
+    m.set_rows([r(1, 10.0, desc="spoiler", hidden=True), r(2, 10.0, desc="spoiler", hidden=True, unlocked=3)])
+    m.apply("all", set(), "spoiler", "percent", True)
+    assert names(m) == ["A2"]                       # a obtida pode; a pendente secreta não vaza
+
+
+def test_missing_view_handles_10k_rows_quickly(qtbot):
+    rows = [AchRow(i % 300, f"Jogo {i % 300}", f"A{i}", f"Conquista {i}", "d", False, "", "", float(i % 100), None)
+            for i in range(10_000)]
+    m = MissingModel()
+    m.set_rows(rows)
+    t = time.perf_counter()
+    m.apply("pending", {"50–75%"}, "conquista 9", "percent", True)
+    assert time.perf_counter() - t < 0.3
+    assert m.rows() and all(50 <= x.percent < 75 for x in m.rows())
+
+
+def test_compact_mode_row_height_and_nav(qtbot):
+    v = MissingView(FakeIcons())
+    qtbot.addWidget(v)
+    v.set_rows([r(1, 80.0), r(2, 60.0)])
+    assert v.row_height() == 64
+    v.set_mode("compact")
+    assert v.row_height() == 32
+    v.handle_nav(NavAction.DOWN)
+    assert v.current_index() == 1
+    v.handle_nav(NavAction.SORT)
+    assert v.sort == "name"
+    v.handle_nav(NavAction.REVERSE)
+    assert v.descending is False
+    with qtbot.waitSignal(v.open_game) as sig:
+        v.handle_nav(NavAction.CONFIRM)
+    assert isinstance(sig.args[0], int)
+    v.grab()

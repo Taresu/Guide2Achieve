@@ -174,3 +174,5 @@ def tier_segments(stats: PanelStats) -> list[tuple[Tier, float, float]]:
         if total:
             out.append((tier, total / stats.total, got / total))
     return out
+
+fold = _fold  # usado também pela Sala de Troféus
