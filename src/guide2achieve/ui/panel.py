@@ -232,6 +232,7 @@ class PanelWindow(QWidget):
         self._data = data
         self.filter, self.sort, self.query, self.reverse = Filter.ALL, Sort.DEFAULT, "", False
         self.collapsed, self.revealed = set(), set()
+        self.reveal_all = False  # secretas sempre começam ocultas (spec §10)
         self._index = 0
         self._search.setText("")
         stats = panel_stats(data.rows)
@@ -387,10 +388,8 @@ class PanelWindow(QWidget):
         if not index.isValid():
             return
         self._index = index.row()
-        if self._model.items[self._index].kind == "section":
-            self._confirm()
-        else:
-            self._list.viewport().update()
+        self._confirm()  # seção: abre/fecha; secreta oculta: revela por alguns segundos
+        self._list.viewport().update()
         self.setFocus()
 
     def _hide_again(self, api: str) -> None:

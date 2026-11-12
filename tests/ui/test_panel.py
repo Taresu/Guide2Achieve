@@ -206,3 +206,23 @@ def test_reveal_single_hides_again_after_timeout(qtbot):
     w.handle_nav(NavAction.CONFIRM)
     assert "H" in w.revealed
     qtbot.waitUntil(lambda: "H" not in w.revealed, timeout=2000)
+
+
+def test_click_on_secret_reveals_for_a_while(qtbot):
+    w = PanelWindow(FakeIcons(), reveal_ms=150)
+    qtbot.addWidget(w)
+    w.show_data(data())
+    w.open()
+    qtbot.wait(50)
+    idx = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "H")
+    pos = w._list.visualRect(w._model.index(idx)).center()
+    qtbot.mouseClick(w._list.viewport(), Qt.LeftButton, pos=pos)
+    assert "H" in w.revealed
+    qtbot.waitUntil(lambda: "H" not in w.revealed, timeout=2000)
+
+
+def test_reveal_all_resets_on_each_open(qtbot):
+    w = PanelWindow(FakeIcons(), reveal_all=True)
+    qtbot.addWidget(w)
+    w.show_data(data())
+    assert w.reveal_all is False  # secretas sempre começam ocultas

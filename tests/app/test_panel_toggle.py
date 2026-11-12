@@ -104,3 +104,26 @@ def test_pad_combo_pauses_game_itself():
 
     assert combo_pauses_game([6, 4]) and combo_pauses_game([7, 0])
     assert not combo_pauses_game([4, 5])
+
+
+def test_pause_is_sent_before_loading_finishes(qtbot):
+    import threading
+
+    panel = PanelWindow(FakeIcons())
+    qtbot.addWidget(panel)
+    watcher = GamepadWatcher([6, 3], pattern="/nonexistent/js*")
+    pauser = FakePauser()
+    gate = threading.Event()
+
+    def slow_loader():
+        gate.wait(2)
+        return data(is_running=True)
+
+    c = PanelController(panel, slow_loader, watcher, pauser=pauser, focus_delay_ms=20,
+                        running=lambda: True)
+    c.toggle()
+    qtbot.waitUntil(lambda: pauser.calls == ["pause"], timeout=1000)  # pausa já, em paralelo
+    assert not panel.isVisible()
+    gate.set()
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    assert pauser.calls == ["pause"]

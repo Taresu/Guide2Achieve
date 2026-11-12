@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -22,8 +23,10 @@ class PanelController(QObject):
     _loaded = Signal(object)
 
     def __init__(self, panel, loader: Callable[[], object], watcher, pauser=None,
-                 focus_delay_ms: int = 300) -> None:
+                 focus_delay_ms: int = 250, running: Callable[[], bool] | None = None) -> None:
         super().__init__()
+        self._running = running
+        self._paused_at = 0.0
         self._pauser = pauser
         self._paused_by_us = False
         self._skip_pause = False
@@ -45,6 +48,14 @@ class PanelController(QObject):
             return
         self._loading = True
         self._skip_pause = skip_pause
+        # pausa JÁ (em paralelo ao carregamento) se sabemos que há um jogo rodando
+        if self._running is not None and self._pauser is not None and not skip_pause:
+            try:
+                game_running = self._running()
+            except Exception:
+                game_running = False
+            if game_running:
+                self._pause_now()
         self._pool.submit(self._load)
 
     def _load(self) -> None:
@@ -59,12 +70,20 @@ class PanelController(QObject):
             self._panel.show_message(strings.PANEL_NO_GAME)
         else:
             self._panel.show_data(data)
-        if data is not None and data.is_running and self._pauser is not None and not self._skip_pause:
-            self._pauser.pause()  # o jogo ainda tem o foco: a tecla chega nele
-            self._paused_by_us = True
-            QTimer.singleShot(self._focus_delay_ms, self._open)
+        if (self._running is None and data is not None and data.is_running
+                and self._pauser is not None and not self._skip_pause):
+            self._pause_now()
+        if self._paused_by_us:
+            # o jogo precisa ver a tecla de pausa antes de o painel pegar o foco
+            elapsed = (time.monotonic() - self._paused_at) * 1000
+            QTimer.singleShot(max(0, int(self._focus_delay_ms - elapsed)), self._open)
         else:
             self._open()
+
+    def _pause_now(self) -> None:
+        self._pauser.pause()  # o jogo ainda tem o foco: a tecla chega nele
+        self._paused_by_us = True
+        self._paused_at = time.monotonic()
 
     def _open(self) -> None:
         self._loading = False
