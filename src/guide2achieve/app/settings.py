@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 from guide2achieve.services.http import atomic_write
 
 APP_NAME = "Guide2Achieve"
+DEFAULT_PAD_COMBO = (6, 3)  # Select + botão de cima
+
+
+def _valid_combo(combo) -> bool:
+    return (isinstance(combo, list) and 2 <= len(combo) <= 4
+            and all(isinstance(b, int) and not isinstance(b, bool) and 0 <= b <= 31 for b in combo)
+            and len(set(combo)) == len(combo))
 
 
 @dataclass
@@ -18,6 +25,13 @@ class Settings:
     volume: float = 0.8
     first_run_done: bool = False
     autostart: bool = False
+    panel_hotkey: str = "<ctrl>+<shift>+a"
+    pad_combo: list[int] = field(default_factory=lambda: list(DEFAULT_PAD_COMBO))
+    reveal_hidden: bool = False
+
+    def __post_init__(self) -> None:
+        if not _valid_combo(self.pad_combo):
+            self.pad_combo = list(DEFAULT_PAD_COMBO)
 
     @classmethod
     def load(cls, path: Path) -> "Settings":

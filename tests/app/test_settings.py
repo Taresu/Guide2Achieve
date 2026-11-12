@@ -19,3 +19,15 @@ def test_settings_missing_file_and_unknown_keys(tmp_path):
     p = tmp_path / "s.json"
     p.write_text('{"volume": 0.5, "futuro": 1}')
     assert Settings.load(p) == Settings(volume=0.5)
+
+
+def test_new_fields_defaults_and_invalid_combo(tmp_path):
+    p = tmp_path / "s.json"
+    p.write_text('{"pad_combo": [6], "panel_hotkey": "<ctrl>+<alt>+g"}')
+    s = Settings.load(p)
+    assert s.pad_combo == [6, 3] and s.panel_hotkey == "<ctrl>+<alt>+g" and s.reveal_hidden is False
+    p.write_text('{"pad_combo": [6, "x"]}')
+    assert Settings.load(p).pad_combo == [6, 3]
+    p.write_text('{"pad_combo": [2, 6]}')
+    assert Settings.load(p).pad_combo == [2, 6]
+    assert Settings().panel_hotkey == "<ctrl>+<shift>+a"
