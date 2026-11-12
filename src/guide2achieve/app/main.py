@@ -10,6 +10,8 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from guide2achieve import strings
 from guide2achieve.app.controller import Controller
 from guide2achieve.app.instance import acquire_single_instance
+from guide2achieve.app.panel_controller import PanelController
+from guide2achieve.app.panel_data import load_panel_data, pick_appid
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
 from guide2achieve.app.tray import Tray, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
@@ -17,6 +19,11 @@ from guide2achieve.services.icons import IconCache
 from guide2achieve.services.rarity import RarityCache
 from guide2achieve.steam.account import current_user, steam_language
 from guide2achieve.steam.paths import find_steam_root, game_name, stats_dir
+from guide2achieve.steam.running import current_game
+from guide2achieve.ui.combo_dialog import ComboDialog
+from guide2achieve.ui.gamepad import GamepadWatcher
+from guide2achieve.ui.hotkey import GlobalHotkey
+from guide2achieve.ui.panel import PanelWindow
 from guide2achieve.steam.schema import AchievementDef, load_schema, schema_path
 from guide2achieve.ui.overlay import NotificationQueue
 from guide2achieve.ui.sound import SoundPlayer, assets_dir
@@ -81,8 +88,52 @@ def main() -> int:
     watcher.events.connect(controller.handle)
     watcher.start()
 
-    tray = Tray(settings, save, controller, queue, sound)
+    # ---- painel do jogo atual (plano 2) ----
+    rarity = RarityCache(cdir)
+    lang = steam_language()
+
+    def load_current():
+        picked = pick_appid(sdir, user.account_id, current_game())
+        if picked is None:
+            return None
+        return load_panel_data(root, sdir, user.account_id, picked[0], picked[1], rarity, lang)
+
+    gamepad = GamepadWatcher(settings.pad_combo)
+    panel = PanelWindow(IconCache(cdir), settings.reveal_hidden)
+    panel_ctl = PanelController(panel, load_current, gamepad)
+    gamepad.combo_pressed.connect(panel_ctl.toggle)
+
+    def on_reveal_all(value: bool) -> None:
+        settings.reveal_hidden = value
+        save()
+
+    panel.reveal_all_changed.connect(on_reveal_all)
+    hotkey = GlobalHotkey(settings.panel_hotkey)
+    hotkey.activated.connect(panel_ctl.toggle)
+    hotkey.start()  # sem X/pynput o painel ainda abre pelo controle e pela bandeja
+    gamepad.start()
+
+    dialogs: list[ComboDialog] = []
+
+    def record_combo() -> None:
+        dlg = ComboDialog(gamepad)
+
+        def on_recorded(combo: list[int]) -> None:
+            settings.pad_combo = combo
+            gamepad.set_combo(combo)
+            save()
+
+        dlg.recorded.connect(on_recorded)
+        dlg.finished.connect(lambda _r: dialogs.remove(dlg) if dlg in dialogs else None)
+        dialogs.append(dlg)
+        dlg.show()
+
+    tray = Tray(settings, save, controller, queue, sound,
+                open_panel=panel_ctl.toggle, record_combo=record_combo)
     tray.show()
+    app.aboutToQuit.connect(gamepad.stop)
+    app.aboutToQuit.connect(hotkey.stop)
+    app.aboutToQuit.connect(panel_ctl.shutdown)
     app.aboutToQuit.connect(controller.shutdown)
     app.aboutToQuit.connect(lock.unlock)
     return app.exec()

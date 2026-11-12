@@ -18,3 +18,16 @@ def test_left_click_opens_menu(qtbot, monkeypatch, tmp_path):
     assert len(opened) == 1
     tray.icon.activated.emit(QSystemTrayIcon.Context)  # botão direito: o próprio Qt abre o menu
     assert len(opened) == 1
+
+
+def test_panel_menu_items_call_callbacks(qtbot, monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    calls = []
+    tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(),
+                open_panel=lambda: calls.append("open"), record_combo=lambda: calls.append("rec"))
+    acts = {a.text(): a for a in tray._menu.actions()}
+    labels = [a.text() for a in tray._menu.actions() if a.text()]
+    assert labels.index("Abrir painel") < labels.index("Testar notificação")
+    acts["Abrir painel"].trigger()
+    acts["Gravar atalho do controle…"].trigger()
+    assert calls == ["open", "rec"]

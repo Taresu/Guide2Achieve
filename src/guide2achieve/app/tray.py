@@ -38,7 +38,8 @@ def trophy_icon() -> QIcon:
 
 
 class Tray:
-    def __init__(self, settings: Settings, save, controller, queue, sound) -> None:
+    def __init__(self, settings: Settings, save, controller, queue, sound,
+                 open_panel=None, record_combo=None) -> None:
         self._settings = settings
         self._save = save
         self._controller = controller
@@ -51,6 +52,12 @@ class Tray:
         self._check(menu, strings.MENU_NOTIFICATIONS, settings.notifications_enabled, self._toggle_notifications)
         self._check(menu, strings.MENU_SOUND, settings.sound_enabled, self._toggle_sound)
         menu.addSeparator()
+        if open_panel is not None:
+            menu.addAction(strings.MENU_OPEN_PANEL).triggered.connect(lambda: open_panel())
+        if record_combo is not None:
+            menu.addAction(strings.MENU_RECORD_COMBO).triggered.connect(lambda: record_combo())
+        if open_panel is not None or record_combo is not None:
+            menu.addSeparator()
         menu.addAction(strings.MENU_TEST).triggered.connect(self._test_trophy)
         menu.addAction(strings.MENU_TEST_PLATINUM).triggered.connect(self._test_platinum)
         menu.addSeparator()

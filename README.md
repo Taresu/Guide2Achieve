@@ -20,6 +20,28 @@ uv run guide2achieve
 
 O app fica no ícone da bandeja. Pelo menu dá para ligar e desligar as notificações e o som, testar a notificação e a Platina, e ativar "Iniciar com o sistema".
 
+## Painel do jogo atual
+
+Abra por cima do jogo com **Ctrl+Shift+A**, com a combinação do controle (padrão: **Select + botão de cima**) ou pelo menu da bandeja → **Abrir painel**. Sem jogo aberto, o painel mostra o último jogo jogado.
+
+- Conquistas separadas em **Ouro → Prata → Bronze** (pela raridade), com progresso até a Platina.
+- Abas **Todas / Pendentes / Obtidas / Secretas**, ordenação **Padrão / Raridade / Data / Nome** e busca, que ignora acentos e maiúsculas.
+- Secretas ficam ocultas até você revelar, uma a uma ou todas de vez.
+
+| Ação | Teclado | Controle (por posição) |
+|---|---|---|
+| Mover | ↑ ↓ | D-pad / analógico |
+| Confirmar (recolher seção / revelar secreta) | Enter | ▼ botão de baixo |
+| Fechar | Esc | ▶ botão da direita |
+| Trocar filtro | Tab / Shift+Tab | LB / RB (ou ◀ ▶ no D-pad) |
+| Ordenar | F3 | ◀ botão da esquerda |
+| Revelar todas as secretas | F4 | ▲ botão de cima |
+| Buscar | digite | — |
+
+**Atalho do controle:** cada controle numera os botões de um jeito (no layout Nintendo, o "Y" fica à esquerda). Em **Gravar atalho do controle…**, na bandeja, segure a combinação que preferir (2 a 4 botões) e solte. Controles ligados depois do app também são detectados.
+
+> O atalho de teclado não é bloqueado: o jogo também recebe Ctrl+Shift+A. Para trocar o atalho, edite `panel_hotkey` em `~/.config/Guide2Achieve/settings.json`.
+
 ## Limitações
 
 - As notificações aparecem sobre jogos em **tela cheia sem bordas** ou **em janela**. Em **tela cheia exclusiva**, não aparecem.
