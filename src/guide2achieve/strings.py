@@ -59,3 +59,5 @@ COMBO_TITLE = "Atalho do controle"
 COMBO_PROMPT = "Segure no controle a combinação que vai abrir o painel (2 a 4 botões) e solte."
 COMBO_DONE = "Atalho gravado"
 COMBO_TIMEOUT = "Nenhuma combinação detectada"
+
+DEMO_TROPHY_DESC = "Assim aparece a descrição curta da conquista."

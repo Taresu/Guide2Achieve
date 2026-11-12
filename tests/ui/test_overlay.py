@@ -51,3 +51,12 @@ def test_queue_plays_sound_per_kind(qtbot):
     q = NotificationQueue(snd, toast_ms=30, platinum_ms=30)
     q.enqueue(n()); q.enqueue(n("platinum", Tier.PLATINUM))
     qtbot.waitUntil(lambda: played == ["trophy", "platinum"], timeout=2000)
+
+
+def test_toast_grows_for_description(qtbot):
+    with_desc = TrophyToast(TrophyNotification("trophy", "T", "Você ganhou um troféu", "Ouro", Tier.GOLD, None,
+                                               "Bake 100 billion cookies in one ascension."))
+    without = TrophyToast(n())
+    qtbot.addWidget(with_desc); qtbot.addWidget(without)
+    assert with_desc.height() > without.height()
+    with_desc.grab()  # pinta sem erro

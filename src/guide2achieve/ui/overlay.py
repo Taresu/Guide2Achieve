@@ -89,7 +89,7 @@ class _Overlay(QWidget):
 
 class TrophyToast(_Overlay):
     def __init__(self, n: TrophyNotification, duration_ms: int = 5000) -> None:
-        super().__init__(n, 360, 88, duration_ms)
+        super().__init__(n, 380, 108 if n.description else 88, duration_ms)
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
 
     def target_pos(self) -> QPoint:
@@ -151,9 +151,17 @@ class TrophyToast(_Overlay):
         p.setFont(title_font)
         title = QFontMetrics(title_font).elidedText(self.n.title, Qt.ElideRight, int(width))
         p.drawText(QRectF(x, 34, width, 22), Qt.AlignLeft | Qt.AlignVCenter, title)
+        y = 56
+        if self.n.description:
+            desc_font = _font(12)
+            p.setPen(QColor(238, 240, 246, 215))
+            p.setFont(desc_font)
+            desc = QFontMetrics(desc_font).elidedText(self.n.description, Qt.ElideRight, int(width))
+            p.drawText(QRectF(x, y, width, 18), Qt.AlignLeft | Qt.AlignVCenter, desc)
+            y += 20
         p.setPen(QColor(255, 255, 255, 153))
         p.setFont(_font(11))
-        p.drawText(QRectF(x, 56, width, 16), Qt.AlignLeft | Qt.AlignVCenter, self.n.detail)
+        p.drawText(QRectF(x, y, width, 16), Qt.AlignLeft | Qt.AlignVCenter, self.n.detail)
         p.end()
 
 
@@ -265,7 +273,8 @@ def _demo() -> None:  # verificação visual manual
     app = QApplication.instance() or QApplication([])
     q = NotificationQueue(SoundPlayer(assets_dir() / "sounds"))
     q.enqueue(TrophyNotification("trophy", "Senhor Elden", "Você ganhou um troféu",
-                                 "Ouro · Muito raro · 12,4%", Tier.GOLD, None))
+                                 "Ouro · Muito raro · 12,4%", Tier.GOLD, None,
+                                 "Derrote o Lorde Elden e torne-se o novo senhor"))
     q.enqueue(TrophyNotification("trophy", "Primeiros passos", "Você ganhou um troféu",
                                  "Bronze", Tier.BRONZE, None))
     q.enqueue(TrophyNotification("platinum", "PLATINA", "Elden Ring",
