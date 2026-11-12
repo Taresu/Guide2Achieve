@@ -208,3 +208,23 @@ def test_grab_waits_until_combo_buttons_released(qtbot, tmp_path):
     w.nav_enabled = False
     os.close(fd)
     w.stop()
+
+
+def test_nav_without_grab_never_grabs(qtbot, tmp_path):
+    FakeGrab.instances.clear()
+    js0 = tmp_path / "js0"
+    os.mkfifo(js0)
+    w = GamepadWatcher([6, 3], pattern=str(tmp_path / "js*"), scan_ms=100, grab_factory=FakeGrab)
+    got = []
+    w.nav.connect(got.append)
+    w.start()
+    fd = os.open(js0, os.O_WRONLY)
+    qtbot.waitUntil(lambda: str(js0) in w.active_devices(), timeout=2000)
+    w.set_nav(True, grab=False)
+    with qtbot.waitSignal(w.nav, timeout=2000):
+        _write(fd, (0, 1))
+    qtbot.wait(100)
+    assert FakeGrab.instances == [] and got == [NavAction.CONFIRM]
+    w.set_nav(False)
+    os.close(fd)
+    w.stop()

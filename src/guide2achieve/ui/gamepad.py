@@ -215,6 +215,7 @@ class GamepadWatcher(QObject):
         self._lock = threading.Lock()
         self._running = False
         self._nav = False
+        self._grab_on_nav = True
         if grab_factory is _AUTO:
             from guide2achieve.ui.evdev import EvdevGrab
             grab_factory = EvdevGrab
@@ -230,8 +231,13 @@ class GamepadWatcher(QObject):
 
     @nav_enabled.setter
     def nav_enabled(self, value: bool) -> None:
-        self._nav = bool(value)
-        if self._nav:
+        self.set_nav(value, grab=True)
+
+    def set_nav(self, enabled: bool, grab: bool = True) -> None:
+        """Liga a navegação. `grab=False` (Sala de Troféus, fora do jogo) nunca agarra o controle."""
+        self._nav = bool(enabled)
+        self._grab_on_nav = bool(grab)
+        if self._nav and grab:
             for dev in self._snapshot():
                 self._maybe_grab(dev)  # se algum botão estiver seguro, o leitor js agarra ao soltar
 
@@ -240,7 +246,7 @@ class GamepadWatcher(QObject):
             return list(self._devices.values())
 
     def _maybe_grab(self, dev: _Device) -> None:
-        if not self._nav or self._grab_factory is None:
+        if not self._nav or not self._grab_on_nav or self._grab_factory is None:
             return
         with dev.lock:
             if dev.grab is not None or dev.grab_failed or dev.gate.tracker.held_buttons():

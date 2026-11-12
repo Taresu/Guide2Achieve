@@ -78,3 +78,5 @@ GUIDE_WEB = "Buscar na web"
 CARD_CLOSE = "Fechar"
 CARD_HINT = "D-pad / setas: escolher  ·  botão de baixo / Enter: abrir  ·  botão da direita / Esc: fechar"
 CARD_HOW = "Como conseguir"
+
+OPEN_SALA = "🏆 Sala de Troféus"

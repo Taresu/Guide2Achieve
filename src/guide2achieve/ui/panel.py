@@ -234,11 +234,18 @@ class _DetailCard(QFrame):
 class PanelWindow(QWidget):
     closed = Signal()
     reveal_all_changed = Signal(bool)
+    back_requested = Signal()       # modo embutido: "voltar" (▶/Esc) pede à janela dona para sair
+    open_sala_requested = Signal()  # botão "Sala de Troféus" do rodapé
     _icon_ready = Signal(str, str)
 
-    def __init__(self, icons, reveal_all: bool = False, reveal_ms: int = 5000, open_url=None) -> None:
-        super().__init__(None, Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
-        self.setAttribute(Qt.WA_TranslucentBackground)
+    def __init__(self, icons, reveal_all: bool = False, reveal_ms: int = 5000, open_url=None,
+                 embedded: bool = False) -> None:
+        self.embedded = embedded
+        if embedded:
+            super().__init__(None)
+        else:
+            super().__init__(None, Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+            self.setAttribute(Qt.WA_TranslucentBackground)
         self.setFocusPolicy(Qt.StrongFocus)
         self._icons = icons
         self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="g2a-icon")
@@ -295,9 +302,18 @@ class PanelWindow(QWidget):
             lbl.linkActivated.connect(self._on_link)
         self._footer = QLabel(strings.PANEL_FOOTER + "\n" + strings.PANEL_FOOTER_2)
         self._footer.setFont(_font(11))
+        self._sala_button = QPushButton(strings.OPEN_SALA)
+        self._sala_button.setFocusPolicy(Qt.NoFocus)
+        self._sala_button.setStyleSheet(
+            "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);"
+            " border-radius: 8px; padding: 6px 10px; font-size: 13px; }")
+        self._sala_button.clicked.connect(self.open_sala_requested.emit)
+        self._sala_button.setVisible(False)
         for wdg in (self._title, self._progress_text, self._tier_bar, self._tabs,
-                    self._sort, self._search, self._list, self._footer):
+                    self._sort, self._search, self._list, self._sala_button, self._footer):
             lay.addWidget(wdg)
+        if self.embedded:
+            self._footer.hide()
         self.setStyleSheet(
             "QLabel { color: #eef0f6; background: transparent; }"
             "QLineEdit { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);"
@@ -305,7 +321,12 @@ class PanelWindow(QWidget):
             "QListView { background: transparent; border: none; }"
         )
 
+    def sala_button_visible(self) -> bool:
+        return not self._sala_button.isHidden()
+
     def _place(self) -> None:
+        if self.embedded:
+            return
         geo = QGuiApplication.primaryScreen().availableGeometry()
         self.setFixedSize(WIDTH, geo.height())
         self.move(geo.right() + 1 - WIDTH, geo.top())
@@ -332,6 +353,7 @@ class PanelWindow(QWidget):
         self._progress_text.setText(progress)
         self._tier_bar.set_stats(stats)
         self._tier_bar.show()
+        self._sala_button.setVisible(not self.embedded and not data.is_running)  # a Sala é para fora do jogo
         self._rebuild()
 
     def show_message(self, text: str) -> None:
@@ -341,6 +363,7 @@ class PanelWindow(QWidget):
         for wdg in (self._progress_text, self._tabs, self._sort):
             wdg.setText("")
         self._tier_bar.hide()
+        self._sala_button.setVisible(not self.embedded)
         self._model.set_items([])
         self._index = 0
 
@@ -439,6 +462,12 @@ class PanelWindow(QWidget):
         self.raise_()
         self.activateWindow()
         self.setFocus()
+
+    def _back(self) -> None:
+        if self.embedded:
+            self.back_requested.emit()
+        else:
+            self.close_panel()
 
     def close_panel(self) -> None:
         self.card_row = None
@@ -570,7 +599,7 @@ class PanelWindow(QWidget):
             NavAction.RIGHT: lambda: self._cycle_filter(1),
             NavAction.NEXT_TAB: lambda: self._cycle_filter(1),
             NavAction.CONFIRM: self._confirm,
-            NavAction.BACK: self.close_panel,
+            NavAction.BACK: self._back,
             NavAction.SORT: self._cycle_sort,
             NavAction.REVEAL_ALL: self._toggle_reveal_all,
             NavAction.REVERSE: self._toggle_reverse,
@@ -608,7 +637,7 @@ class PanelWindow(QWidget):
             if self.query:
                 self._set_query("")
             else:
-                self.close_panel()
+                self._back()
         elif key == Qt.Key_Backspace:
             if self.query:
                 self._set_query(self.query[:-1])

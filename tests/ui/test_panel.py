@@ -298,3 +298,39 @@ def test_esc_closes_card_first(qtbot):
     qtbot.keyClick(w, Qt.Key_Escape)
     assert w.card_row is None and w.isVisible()
     w.grab()
+
+
+def test_embedded_panel_is_plain_widget_and_back_signal(qtbot):
+    w = PanelWindow(FakeIcons(), embedded=True)
+    qtbot.addWidget(w)
+    w.show_data(data(is_running=False))
+    assert not (w.windowFlags() & Qt.WindowStaysOnTopHint)
+    assert not w.sala_button_visible()  # dentro da Sala não faz sentido
+    closed = []
+    w.closed.connect(lambda: closed.append(1))
+    with qtbot.waitSignal(w.back_requested):
+        w.handle_nav(NavAction.BACK)
+    assert closed == []
+
+
+def test_sala_button_only_without_running_game(qtbot):
+    w = PanelWindow(FakeIcons())
+    qtbot.addWidget(w)
+    w.show_data(data(is_running=True))
+    assert not w.sala_button_visible()
+    w.show_data(data(is_running=False))
+    assert w.sala_button_visible()
+    with qtbot.waitSignal(w.open_sala_requested):
+        w._sala_button.click()
+    w.show_message("x")
+    assert w.sala_button_visible()
+
+
+def test_embedded_esc_goes_back_not_close(qtbot):
+    w = PanelWindow(FakeIcons(), embedded=True)
+    qtbot.addWidget(w)
+    w.show_data(data(is_running=False))
+    w.show()
+    w.setFocus()
+    with qtbot.waitSignal(w.back_requested):
+        qtbot.keyClick(w, Qt.Key_Escape)
