@@ -74,3 +74,10 @@ def test_error_kinds(exc, kind):
     with pytest.raises(SteamApiError) as e:
         SteamApi("K", 1, get=get).player_achievements(10)
     assert e.value.kind == kind
+
+
+def test_schema_403_with_empty_game_means_no_achievements():
+    # visto na vida real: betas/playtests/jogos fora da loja → 403 {"game":{}}
+    def get(u):
+        raise HttpError(403, b'{"game":{}}')
+    assert SteamApi("K", 1, get=get).schema(1271140) == []

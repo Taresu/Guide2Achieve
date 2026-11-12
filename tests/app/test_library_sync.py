@@ -142,3 +142,22 @@ def test_local_only_uses_schema_game_name(tmp_path):
     db, s = sync(tmp_path, None)
     s.run()
     assert [g.name for g in db.games()] == ["Hades"]
+
+
+def test_per_game_403_never_stops_the_sync(tmp_path):
+    games = [OwnedGame(1, "Beta", 1, 900), OwnedGame(2, "Normal", 1, 900)]
+    api = FakeApi(games, {2: sch("A")}, {2: {"A": 7}},
+                  fail={("schema", 1): "invalid_key", ("player", 2): None})
+    db, s = sync(tmp_path, api)
+    rep = s.run()
+    assert rep.error_kind is None and rep.synced == 1
+    assert {g.appid: g.has_achievements for g in db.games()} == {1: False, 2: True}
+    assert db.get_meta("last_full_sync") == "1000"
+
+
+def test_player_403_skips_that_game_only(tmp_path):
+    games = [OwnedGame(1, "A", 1, 900), OwnedGame(2, "B", 1, 900)]
+    api = FakeApi(games, {1: sch("A"), 2: sch("A")}, {2: {"A": 7}}, fail={("player", 1): "invalid_key"})
+    db, s = sync(tmp_path, api)
+    rep = s.run()
+    assert rep.error_kind is None and rep.synced == 1 and rep.skipped == 1

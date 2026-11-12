@@ -17,7 +17,8 @@ from guide2achieve.steam.paths import game_name
 from guide2achieve.steam.schema import load_schema, schema_game_name, schema_path
 from guide2achieve.steam.userstats import UserStatsError, load_unlocks, parse_userstats_name
 
-_STOP_KINDS = ("invalid_key", "profile_private")
+_STOP_KINDS = ("invalid_key", "profile_private")  # só nas chamadas da conta (perfil / lista de jogos)
+_GAME_STOP_KINDS = ("profile_private",)            # por jogo: 401/403 de um app nunca derruba a sincronização
 _DEFAULT = object()
 
 
@@ -111,10 +112,10 @@ class LibrarySync:
                 try:
                     self._db.set_schema(appid, self._call(lambda a=appid: self._api.schema(a)))
                 except SteamApiError as e:
-                    if e.kind in _STOP_KINDS:
+                    if e.kind in _GAME_STOP_KINDS:
                         raise
-                    if e.kind == "no_stats":
-                        self._db.set_schema(appid, [])
+                    if e.kind in ("no_stats", "invalid_key"):
+                        self._db.set_schema(appid, [])  # app sem schema acessível: trata como sem conquistas
                     else:
                         report.skipped += 1
                 done += 1
@@ -135,7 +136,7 @@ class LibrarySync:
                     self._db.set_player(appid, unlocks, int(self._now()))
                     report.synced += 1
                 except SteamApiError as e:
-                    if e.kind in _STOP_KINDS:
+                    if e.kind in _GAME_STOP_KINDS:
                         raise
                     if e.kind == "no_stats":
                         self._db.set_schema(appid, [])

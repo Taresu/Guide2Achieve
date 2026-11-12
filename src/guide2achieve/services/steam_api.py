@@ -73,7 +73,8 @@ class SteamApi:
             body = e.body.decode("utf-8", "replace")[:300]
             if "Profile is not public" in body:
                 raise SteamApiError("profile_private", e.status, body) from None
-            if "no stats" in body.lower():
+            if "no stats" in body.lower() or body.strip().replace(" ", "") == '{"game":{}}':
+                # 403 {"game":{}}: beta/playtest/fora da loja — jogo sem conquistas disponíveis
                 raise SteamApiError("no_stats", e.status, body) from None
             if e.status in (401, 403):
                 raise SteamApiError("invalid_key", e.status, body) from None
@@ -106,7 +107,12 @@ class SteamApi:
         return Profile(int(p.get("steamid", self.steamid)), str(p.get("personaname", "")), str(p.get("avatarfull", "")))
 
     def schema(self, appid: int) -> list[SchemaAchievement]:
-        game = self._call("ISteamUserStats/GetSchemaForGame/v2/", appid=appid, l=self.lang).get("game", {})
+        try:
+            game = self._call("ISteamUserStats/GetSchemaForGame/v2/", appid=appid, l=self.lang).get("game", {})
+        except SteamApiError as e:
+            if e.kind == "no_stats":
+                return []
+            raise
         achs = game.get("availableGameStats", {}).get("achievements", []) or []
         return [SchemaAchievement(str(a["name"]), str(a.get("displayName", a["name"])), str(a.get("description", "")),
                                   bool(a.get("hidden", 0)), _file(a.get("icon", "")), _file(a.get("icongray", "")))
