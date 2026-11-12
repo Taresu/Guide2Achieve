@@ -11,10 +11,28 @@ from pathlib import Path
 HttpGet = Callable[[str], bytes]
 
 
+class HttpError(Exception):
+    """Resposta HTTP não-2xx. Não guarda a URL (pode conter a chave da API)."""
+
+    def __init__(self, status: int, body: bytes = b"") -> None:
+        super().__init__(f"HTTP {status}")
+        self.status = status
+        self.body = body
+
+
 def http_get(url: str, timeout: float = 5.0) -> bytes:
+    import urllib.error
+
     req = urllib.request.Request(url, headers={"User-Agent": "Guide2Achieve"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read()
+    except urllib.error.HTTPError as e:
+        try:
+            body = e.read()
+        except Exception:
+            body = b""
+        raise HttpError(e.code, body) from None
 
 
 def atomic_write(path: Path, data: bytes) -> None:
