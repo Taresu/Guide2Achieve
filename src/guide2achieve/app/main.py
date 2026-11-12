@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from guide2achieve import strings
 from guide2achieve.app.controller import Controller
+from guide2achieve.app.instance import acquire_single_instance
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
 from guide2achieve.app.tray import Tray, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
@@ -44,6 +45,11 @@ def main() -> int:
     app.setQuitOnLastWindowClosed(False)
     app.setWindowIcon(trophy_icon())
 
+    lock = acquire_single_instance(config_dir() / "instance.lock")
+    if lock is None:
+        QMessageBox.information(None, strings.APP_NAME, strings.ALREADY_RUNNING)
+        return 0
+
     root = find_steam_root()
     user = current_user(root) if root else None
     if root is None or user is None:
@@ -78,6 +84,7 @@ def main() -> int:
     tray = Tray(settings, save, controller, queue, sound)
     tray.show()
     app.aboutToQuit.connect(controller.shutdown)
+    app.aboutToQuit.connect(lock.unlock)
     return app.exec()
 
 

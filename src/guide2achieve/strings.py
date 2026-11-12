@@ -37,3 +37,5 @@ DEMO_TROPHY_TITLE = "Primeiro troféu"
 DEMO_TROPHY_DETAIL = "Ouro · Ultra raro · 0,8%"
 DEMO_PLATINUM_GAME = "Guide2Achieve"
 DEMO_PLATINUM_DETAIL = "42/42 conquistas · Você está entre os 4,1% que completaram"
+
+ALREADY_RUNNING = "O Guide2Achieve já está rodando. Procure o ícone de troféu na bandeja do sistema."

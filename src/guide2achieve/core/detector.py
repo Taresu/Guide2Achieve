@@ -53,6 +53,8 @@ class StatsDiffer:
     def prime(self) -> None:
         for path in self._files():
             parsed = parse_userstats_name(path.name)
+            if parsed is None:
+                continue
             try:
                 mtime = path.stat().st_mtime_ns
                 self._snapshot[parsed[1]] = load_unlocks(path)

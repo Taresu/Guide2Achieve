@@ -100,3 +100,14 @@ def test_scan_picks_up_changed_files(tmp_path, make_userstats, defs3):
     make_userstats(5, 10, {1: {"data": 0b10, "times": {1: 9_999}}})
     assert names(d.scan()) == ["A1"]
     assert d.scan() == []
+
+
+def test_stray_file_name_does_not_break_prime_or_scan(tmp_path, make_userstats, defs3):
+    import vdf
+
+    (tmp_path / "UserGameStats_5_x.bin").write_bytes(vdf.binary_dumps({"cache": {"1": {"data": 1}}}))
+    p = make_userstats(5, 10, {1: {"data": 0, "times": {}}})
+    d = differ(tmp_path, defs3)
+    d.prime()
+    make_userstats(5, 10, {1: {"data": 1, "times": {0: 9_999}}})
+    assert names(d.scan()) == ["A0"]

@@ -44,3 +44,15 @@ def test_parse_name():
 
 def test_userstats_path(tmp_path):
     assert userstats_path(tmp_path, 5, 10) == tmp_path / "UserGameStats_5_10.bin"
+
+
+def test_malformed_achievement_times_raises_userstats_error(tmp_path):
+    import vdf
+
+    p = tmp_path / "UserGameStats_5_10.bin"
+    p.write_bytes(vdf.binary_dumps({"cache": {"1": {"data": 1, "AchievementTimes": "oops"}}}))
+    with pytest.raises(UserStatsError):
+        load_unlocks(p)
+    p.write_bytes(vdf.binary_dumps({"cache": {"1": {"data": 1, "AchievementTimes": {"0": "abc"}}}}))
+    with pytest.raises(UserStatsError):
+        load_unlocks(p)

@@ -43,7 +43,10 @@ def load_unlocks(path: Path) -> Unlocks:
             continue
         times = block.get("AchievementTimes") or {}
         stat = int(key)
-        for bit in range(32):
-            if bits >> bit & 1:
-                unlocks[(stat, bit)] = int(times.get(str(bit), 0) or 0)
+        try:
+            for bit in range(32):
+                if bits >> bit & 1:
+                    unlocks[(stat, bit)] = int(times.get(str(bit), 0) or 0)
+        except (AttributeError, TypeError, ValueError) as exc:
+            raise UserStatsError(f"{path.name}: AchievementTimes inválido ({exc})") from exc
     return unlocks
