@@ -27,3 +27,15 @@ def test_overview_see_all_signal(qtbot):
     with qtbot.waitSignal(v.see_all) as sig:
         v._see_all_links["easiest"].linkActivated.emit("easiest")
     assert sig.args == ["easiest"]
+
+
+def test_level_block_never_overlaps_counts(qtbot):
+    from guide2achieve.ui.sala.overview import _Header
+
+    h = _Header()
+    qtbot.addWidget(h)
+    v = OverviewView(FakeIcons(), FakeCovers())
+    v.set_data(("Fire", None), *library())
+    h.stats, h.name = v._header.stats, "Fire"
+    h.resize(560, 96)
+    assert h.level_left() >= h.counts_right() + 16

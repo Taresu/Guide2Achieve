@@ -24,6 +24,23 @@ class _Header(QWidget):
         self.avatar: QPixmap | None = None
         self.stats = None
 
+    def _counts(self):
+        return ((Tier.PLATINUM, self.stats.platinums), (Tier.GOLD, self.stats.by_tier[Tier.GOLD]),
+                (Tier.SILVER, self.stats.by_tier[Tier.SILVER]), (Tier.BRONZE, self.stats.by_tier[Tier.BRONZE]))
+
+    def counts_right(self) -> int:
+        f = QFont()
+        f.setPixelSize(14)
+        from PySide6.QtGui import QFontMetrics
+        fm = QFontMetrics(f)
+        x = 96
+        for _t, n in self._counts():
+            x += 26 + fm.horizontalAdvance(str(n)) + 22
+        return x
+
+    def level_left(self) -> int:
+        return max(self.width() - 260, self.counts_right() + 16)
+
     def paintEvent(self, _e) -> None:  # noqa: N802
         if self.stats is None:
             return
@@ -46,14 +63,15 @@ class _Header(QWidget):
         f.setWeight(QFont.Normal)
         p.setFont(f)
         x = 96
-        for tier, n in ((Tier.PLATINUM, self.stats.platinums), (Tier.GOLD, self.stats.by_tier[Tier.GOLD]),
-                        (Tier.SILVER, self.stats.by_tier[Tier.SILVER]), (Tier.BRONZE, self.stats.by_tier[Tier.BRONZE])):
+        for tier, n in self._counts():
             p.drawPixmap(QRect(x, 46, 22, 22), trophy_pixmap(tier, 44))
             p.drawText(QRect(x + 26, 46, 60, 22), Qt.AlignLeft | Qt.AlignVCenter, str(n))
             x += 26 + p.fontMetrics().horizontalAdvance(str(n)) + 22
         lvl = strings.OV_LEVEL.format(level=self.stats.level)
-        p.drawText(QRect(self.width() - 260, 12, 240, 24), Qt.AlignRight | Qt.AlignVCenter, lvl)
-        track = QRect(self.width() - 260, 44, 240, 6)
+        lx = self.level_left()
+        lw = max(120, min(240, self.width() - lx - 8))
+        p.drawText(QRect(lx, 12, lw, 24), Qt.AlignRight | Qt.AlignVCenter, lvl)
+        track = QRect(lx, 44, lw, 6)
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(62, 66, 74))
         p.drawRoundedRect(track, 3, 3)

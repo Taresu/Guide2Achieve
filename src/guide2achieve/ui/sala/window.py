@@ -123,6 +123,9 @@ class SalaWindow(QMainWindow):
         self._banner_label = QLabel("")
         self._banner_label.setWordWrap(True)
         self._refresh_btn = QPushButton(strings.SALA_REFRESH)
+        self._refresh_btn.setStyleSheet(
+            "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.2);"
+            " border-radius: 8px; padding: 6px 14px; } QPushButton:hover { background: rgba(255,255,255,0.18); }")
         self._refresh_btn.clicked.connect(lambda: self.start_sync(force=True))
         bl.addWidget(self._banner_label, 1)
         bl.addWidget(self._refresh_btn)
