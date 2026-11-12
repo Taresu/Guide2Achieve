@@ -98,3 +98,27 @@ NEXT_STARTED_ONLY = "Só jogos que já comecei"
 NEXT_EMPTY = "Nada por aqui — jogue um pouco e volte!"
 GAMES_SORTS = {"percent": "% concluída", "name": "Nome", "playtime": "Tempo jogado", "last": "Último jogado"}
 GAMES_FILTERS = {"all": "Todos", "with": "Com conquistas", "complete": "Completos", "in_progress": "Em andamento", "not_started": "Não iniciados"}
+
+SALA_SECTIONS = ["Visão geral", "O que desbloquear a seguir", "Todas as conquistas que faltam", "Jogos"]
+SALA_SYNCING = "Sincronizando {done}/{total} jogos…"
+SALA_SYNC_DONE = "Biblioteca atualizada"
+SALA_REFRESH = "Atualizar"
+KEY_TITLE = "Conecte sua biblioteca da Steam"
+KEY_STEPS = (
+    "1. Abra <a href=\"https://steamcommunity.com/dev/apikey\" style=\"color:#9fb4ff\">steamcommunity.com/dev/apikey</a> "
+    "(a conta precisa ter pelo menos US$ 5 gastos na Steam).<br>"
+    "2. Em <b>Domain Name</b>, escreva <b>localhost</b> e gere a chave.<br>"
+    "3. Cole a chave abaixo. Ela fica salva só neste computador e só é usada para ler a sua biblioteca."
+)
+KEY_PLACEHOLDER = "Cole aqui a chave da Steam Web API"
+KEY_VALIDATE = "Validar"
+KEY_SKIP = "Agora não"
+KEY_REMOVE = "Remover chave"
+KEY_CHECKING = "Validando…"
+KEY_INVALID = "Chave inválida. Confira se copiou a chave inteira."
+PROFILE_PRIVATE = ("Seu perfil está com os detalhes de jogo privados. Na Steam: Perfil → Editar perfil → Privacidade → "
+                   "\"Detalhes dos jogos\" = Público. Enquanto isso, mostramos os jogos deste computador.")
+KEY_NETWORK = "Não foi possível falar com a Steam agora. Tente de novo em instantes."
+KEY_MISSING_BANNER = "Mostrando só os jogos deste computador. Configure a chave da Steam para ver a biblioteca inteira."
+MENU_SALA = "Sala de Troféus"
+MENU_KEY = "Chave da Steam…"

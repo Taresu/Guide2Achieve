@@ -165,3 +165,14 @@ def test_keyboard_press_shows_then_release_pauses_and_focuses(qtbot, monkeypatch
     c.key_released()
     qtbot.waitUntil(lambda: not panel.isVisible(), timeout=1000)
     qtbot.waitUntil(lambda: pauser.calls == ["pause", "resume"], timeout=1000)
+
+
+def test_hotkey_ignored_while_blocked(qtbot):
+    panel = PanelWindow(FakeIcons())
+    qtbot.addWidget(panel)
+    watcher = GamepadWatcher([6, 3], pattern="/nonexistent/js*")
+    c = PanelController(panel, lambda: data(), watcher, blocked=lambda: True)
+    c.key_pressed()
+    c.key_released()
+    qtbot.wait(100)
+    assert not panel.isVisible()

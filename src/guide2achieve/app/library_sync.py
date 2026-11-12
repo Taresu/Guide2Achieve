@@ -176,13 +176,19 @@ class SyncWorker(QObject):
     def cancel(self) -> None:
         self._cancel.set()
 
+    def _emit(self, signal, *args) -> None:
+        try:
+            signal.emit(*args)
+        except RuntimeError:  # o dono foi destruído enquanto sincronizava
+            self._cancel.set()
+
     def _run(self) -> None:
         try:
-            report = self._sync.run(progress=lambda d, t: self.progress.emit(d, t),
+            report = self._sync.run(progress=lambda d, t: self._emit(self.progress, d, t),
                                     cancelled=self._cancel.is_set)
         except Exception as e:  # nunca derruba o app
-            self.failed.emit(type(e).__name__)
+            self._emit(self.failed, type(e).__name__)
             return
         if report.error_kind:
-            self.failed.emit(report.error_kind)
-        self.finished.emit(report)
+            self._emit(self.failed, report.error_kind)
+        self._emit(self.finished, report)

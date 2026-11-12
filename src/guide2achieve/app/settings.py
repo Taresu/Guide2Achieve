@@ -31,6 +31,7 @@ class Settings:
     pause_game: bool = True
     pause_key: str = "esc"
     pause_hold_ms: int = 200
+    sala_geometry: str = ""
 
     def __post_init__(self) -> None:
         if not _valid_combo(self.pad_combo):

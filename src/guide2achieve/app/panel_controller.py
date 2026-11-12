@@ -23,8 +23,10 @@ class PanelController(QObject):
     _loaded = Signal(object)
 
     def __init__(self, panel, loader: Callable[[], object], watcher, pauser=None,
-                 focus_delay_ms: int = 180, running: Callable[[], bool] | None = None) -> None:
+                 focus_delay_ms: int = 180, running: Callable[[], bool] | None = None,
+                 blocked: Callable[[], bool] = lambda: False) -> None:
         super().__init__()
+        self._blocked = blocked  # ex.: Sala de Troféus em foco — o atalho do painel não abre nada
         self._running = running
         self._paused_at = 0.0
         self._pauser = pauser
@@ -45,6 +47,9 @@ class PanelController(QObject):
 
     # ---- teclado: mostra no aperto, pausa e foca ao soltar (o Esc não vira Ctrl+Shift+Esc) ----
     def key_pressed(self) -> None:
+        if self._blocked() and not self._panel.isVisible():
+            self._await_release = False
+            return
         if self._panel.isVisible() or self._loading:
             self._close_on_release = self._panel.isVisible()
             return

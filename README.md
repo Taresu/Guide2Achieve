@@ -55,6 +55,21 @@ Abra por cima do jogo com **Ctrl+Shift+A**, com a combinação do controle (padr
 
 > O atalho de teclado não é bloqueado: o jogo também recebe Ctrl+Shift+A. Para trocar o atalho, edite `panel_hotkey` em `~/.config/Guide2Achieve/settings.json`.
 
+## Sala de Troféus
+
+Uma janela para usar **fora do jogo**: toda a sua biblioteca, para decidir o que caçar a seguir. Abra pela bandeja (**Sala de Troféus**) ou pelo botão no painel, que só aparece quando nenhum jogo está rodando.
+
+- **Visão geral:** perfil, contagem de 🏆🥇🥈🥉, **nível de caçador**, mais perto da Platina, mais fáceis de platinar e suas conquistas mais raras.
+- **O que desbloquear a seguir:** *por jogo* (a próxima conquista mais fácil de cada jogo quase completo) ou *mais fáceis no geral* (as pendentes mais comuns da biblioteca, com a opção "só jogos que já comecei"). Use "✕" para ocultar um jogo da lista.
+- **Todas as conquistas que faltam:** filtro por faixa de % global (75–100% até 0–0,1%), busca, ordenação e modos **Lista** e **Compacto**.
+- **Jogos:** grade de capas com a barra por tipo. Abra um jogo para ver Bronze → Prata → Ouro e as dicas.
+
+**Chave da Steam Web API:** na primeira vez, a Sala pede a sua chave. Gere em https://steamcommunity.com/dev/apikey, com *Domain Name* = `localhost`. A chave fica só em `~/.config/Guide2Achieve/steam_api_key` (permissão 0600), nunca é enviada a terceiros e só é usada para ler a sua biblioteca. Sem chave, a Sala mostra os jogos deste computador. Para trocar ou remover a chave, use **Chave da Steam…** na bandeja.
+
+**Sincronização:** em segundo plano, com no máximo 4 requisições por segundo. A Sala abre na hora com o que já está salvo, atualiza sozinha se a última sincronização tiver mais de 6 h e também tem o botão **Atualizar**. Conquistas obtidas em outro aparelho (ex.: Steam Deck) também entram. Se os *detalhes de jogo* do seu perfil estiverem privados, a Sala avisa como tornar públicos.
+
+**Controle na Sala:** LB/RB trocam a seção, o D-pad move, ▼ confirma, ▶ volta, ◀ ordena, Start inverte a ordem e ▲ alterna o modo ou o filtro. A Sala não pausa jogos nem captura o controle. No teclado, Ctrl+Tab troca a seção.
+
 ## Limitações
 
 - As notificações aparecem sobre jogos em **tela cheia sem bordas** ou **em janela**. Em **tela cheia exclusiva**, não aparecem.

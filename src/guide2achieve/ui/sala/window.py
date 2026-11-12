@@ -1,0 +1,357 @@
+"""Janela da Sala de Troféus: barra lateral, seções, chave da API e sincronização (fora do jogo)."""
+
+from __future__ import annotations
+
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from PySide6.QtCore import QByteArray, QEvent, Qt, Signal
+from PySide6.QtWidgets import (
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout,
+    QWidget,
+)
+
+from guide2achieve import strings
+from guide2achieve.app.api_key import delete_key, load_key, save_key
+from guide2achieve.app.library_sync import LibrarySync, SyncWorker
+from guide2achieve.services.library_db import LibraryDb, db_path
+from guide2achieve.services.steam_api import SteamApi, SteamApiError
+from guide2achieve.steam.account import SteamUser
+from guide2achieve.ui.gamepad import NavAction
+from guide2achieve.ui.sala.common import BG, STYLE
+from guide2achieve.ui.sala.games_view import GamesView
+from guide2achieve.ui.sala.missing_view import MissingView
+from guide2achieve.ui.sala.next_view import NextView
+from guide2achieve.ui.sala.overview import OverviewView
+
+SYNC_EVERY_S = 6 * 3600
+
+
+@dataclass
+class SalaContext:
+    user: SteamUser
+    sdir: Path
+    root: Path
+    lang: str
+    rarity: object
+    icons: object
+    covers: object
+    gamepad: object
+    settings: object
+    save: Callable[[], None]
+    key_path: Path
+    api_factory: Callable = SteamApi
+    db_factory: Callable[[int], LibraryDb] = field(default=lambda steamid: LibraryDb(db_path(steamid)))
+
+
+class _KeyCard(QFrame):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("keycard")
+        self.setStyleSheet("#keycard { background: rgba(18,26,52,1); border: 1px solid rgba(255,255,255,0.18);"
+                           " border-radius: 14px; } QLabel { color: #eef0f6; }"
+                           "QLineEdit { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid"
+                           " rgba(255,255,255,0.2); border-radius: 6px; padding: 8px; }"
+                           "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.1); border-radius: 8px;"
+                           " padding: 8px 14px; }")
+        self.setMaximumWidth(640)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 24, 28, 24)
+        lay.setSpacing(12)
+        title = QLabel(f"<h2>{strings.KEY_TITLE}</h2>")
+        steps = QLabel(strings.KEY_STEPS)
+        steps.setWordWrap(True)
+        steps.setTextFormat(Qt.RichText)
+        steps.setOpenExternalLinks(True)
+        self.field = QLineEdit()
+        self.field.setPlaceholderText(strings.KEY_PLACEHOLDER)
+        self.field.setEchoMode(QLineEdit.Password)
+        self.message = QLabel("")
+        self.message.setWordWrap(True)
+        row = QHBoxLayout()
+        self.validate = QPushButton(strings.KEY_VALIDATE)
+        self.skip = QPushButton(strings.KEY_SKIP)
+        self.remove = QPushButton(strings.KEY_REMOVE)
+        row.addWidget(self.validate)
+        row.addWidget(self.skip)
+        row.addStretch(1)
+        row.addWidget(self.remove)
+        for w in (title, steps, self.field, self.message):
+            lay.addWidget(w)
+        lay.addLayout(row)
+
+
+class SalaWindow(QMainWindow):
+    _validated = Signal(str, str)  # (chave, kind de erro ou "")
+    _local_done = Signal()
+
+    def __init__(self, ctx: SalaContext) -> None:
+        super().__init__()
+        self.ctx = ctx
+        self.setWindowTitle(strings.SALA_TITLE)
+        self.setMinimumSize(1000, 640)
+        self.setStyleSheet(f"QMainWindow, #root {{ background: {BG}; }}" + STYLE)
+        self.db = ctx.db_factory(ctx.user.steamid64)
+        self._worker: SyncWorker | None = None
+        self._key_skipped = False
+        self._active = False
+        root = QWidget()
+        root.setObjectName("root")
+        outer = QHBoxLayout(root)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self._sidebar = QListWidget()
+        self._sidebar.addItems(strings.SALA_SECTIONS)
+        self._sidebar.setFixedWidth(250)
+        self._sidebar.setStyleSheet("QListWidget { background: rgba(255,255,255,0.04); padding-top: 12px; }"
+                                    "QListWidget::item { padding: 12px 16px; font-size: 14px; }")
+        outer.addWidget(self._sidebar)
+        right = QVBoxLayout()
+        right.setContentsMargins(0, 0, 0, 0)
+        self._banner = QWidget()
+        bl = QHBoxLayout(self._banner)
+        bl.setContentsMargins(16, 6, 16, 6)
+        self._banner_label = QLabel("")
+        self._banner_label.setWordWrap(True)
+        self._refresh_btn = QPushButton(strings.SALA_REFRESH)
+        self._refresh_btn.clicked.connect(lambda: self.start_sync(force=True))
+        bl.addWidget(self._banner_label, 1)
+        bl.addWidget(self._refresh_btn)
+        right.addWidget(self._banner)
+        self._outer_stack = QStackedWidget()
+        self._key_page = QWidget()
+        kl = QVBoxLayout(self._key_page)
+        kl.addStretch(1)
+        self._key = _KeyCard()
+        kl.addWidget(self._key, 0, Qt.AlignHCenter)
+        kl.addStretch(1)
+        self._key.validate.clicked.connect(lambda: self.submit_key(self._key.field.text()))
+        self._key.field.returnPressed.connect(lambda: self.submit_key(self._key.field.text()))
+        self._key.skip.clicked.connect(self.skip_key)
+        self._key.remove.clicked.connect(self.remove_key)
+        self._pages = QStackedWidget()
+        self.overview = OverviewView(ctx.icons, ctx.covers)
+        self.next = NextView(ctx.icons, ctx.covers)
+        self.missing = MissingView(ctx.icons)
+        self.games = GamesView(ctx.icons, ctx.covers)
+        for page in (self.overview, self.next, self.missing, self.games):
+            self._pages.addWidget(page)
+        self._outer_stack.addWidget(self._key_page)
+        self._outer_stack.addWidget(self._pages)
+        right.addWidget(self._outer_stack, 1)
+        outer.addLayout(right, 1)
+        self.setCentralWidget(root)
+        self._sidebar.currentRowChanged.connect(self._pages.setCurrentIndex)
+        self._sidebar.setCurrentRow(0)
+        self.overview.see_all.connect(self._see_all)
+        for v in (self.overview, self.next, self.missing):
+            v.open_game.connect(self.open_game)
+        self.next.hide_game.connect(lambda appid: self.db.set_hidden_next(self.db.hidden_next() | {appid}))
+        self._validated.connect(self._on_validated)
+        self._local_done.connect(self.refresh_from_db)
+        ctx.gamepad.nav.connect(self._on_pad_nav)
+        self._banner.hide()
+
+    # ---------- abrir / dados ----------
+    def open(self) -> None:
+        geo = getattr(self.ctx.settings, "sala_geometry", "")
+        if geo:
+            self.restoreGeometry(QByteArray.fromBase64(geo.encode()))
+            self.show()
+        else:
+            self.showMaximized()
+        self.raise_()
+        self.activateWindow()
+        self.refresh_from_db()
+        if load_key(self.ctx.key_path) is None and not self._key_skipped:
+            self.show_key_card(allow_remove=False)
+        else:
+            self._outer_stack.setCurrentWidget(self._pages)
+            self.start_sync()
+
+    def refresh_from_db(self) -> None:
+        games = [g for g in self.db.games()]
+        achs = self.db.achievements()
+        with_ach = [g for g in games if g.total > 0]
+        self.overview.set_data((self.db.get_meta("persona") or self.ctx.user.persona, None), with_ach, achs)
+        self.next.set_data(with_ach, achs, self.db.hidden_next())
+        self.missing.set_rows(achs)
+        self.games.set_data(games, achs)
+
+    def game_count(self) -> int:
+        return len(self.db.games())
+
+    # ---------- chave ----------
+    def show_key_card(self, allow_remove: bool = True) -> None:
+        self._key.remove.setVisible(allow_remove and load_key(self.ctx.key_path) is not None)
+        self._key.message.setText("")
+        self._outer_stack.setCurrentWidget(self._key_page)
+        self._key.field.setFocus()
+
+    def key_card_visible(self) -> bool:
+        return self._outer_stack.currentWidget() is self._key_page
+
+    def key_message(self) -> str:
+        return self._key.message.text()
+
+    def submit_key(self, key: str) -> None:
+        key = key.strip()
+        if not key:
+            return
+        self._key.message.setText(strings.KEY_CHECKING)
+
+        def check() -> None:
+            try:
+                self.ctx.api_factory(key, self.ctx.user.steamid64, self.ctx.lang).owned_games()
+                self._emit_safely(self._validated, key, "")
+            except SteamApiError as e:
+                self._emit_safely(self._validated, key, e.kind)
+            except Exception:
+                self._emit_safely(self._validated, key, "network")
+
+        threading.Thread(target=check, daemon=True, name="g2a-key").start()
+
+    def _on_validated(self, key: str, kind: str) -> None:
+        if kind in ("", "profile_private"):
+            save_key(key, self.ctx.key_path)
+            self._key.field.clear()
+            self._outer_stack.setCurrentWidget(self._pages)
+            self.start_sync(force=True)
+            if kind:
+                self._show_banner(strings.PROFILE_PRIVATE)
+            return
+        self._key.message.setText(strings.KEY_INVALID if kind == "invalid_key" else strings.KEY_NETWORK)
+
+    def skip_key(self) -> None:
+        self._key_skipped = True
+        self._outer_stack.setCurrentWidget(self._pages)
+        self._show_banner(strings.KEY_MISSING_BANNER)
+        self._sync_local()
+
+    def remove_key(self) -> None:
+        delete_key(self.ctx.key_path)
+        self.show_key_card(allow_remove=False)
+
+    # ---------- sincronização ----------
+    def _sync_local(self) -> None:
+        sync = LibrarySync(None, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root)
+
+        def run() -> None:
+            try:
+                sync.sync_local_only()
+            except Exception:
+                pass
+            self._emit_safely(self._local_done)
+
+        threading.Thread(target=run, daemon=True, name="g2a-local").start()
+
+    def refresh_local(self) -> None:
+        """Chamado quando o detector vê um desbloqueio: atualiza o banco sem esperar a sincronização."""
+        self._sync_local()
+
+    def start_sync(self, force: bool = False) -> None:
+        key = load_key(self.ctx.key_path)
+        if key is None:
+            self._sync_local()
+            return
+        last = self.db.get_meta("last_full_sync")
+        if not force and last and time.time() - int(last) < SYNC_EVERY_S:
+            self._sync_local()
+            return
+        if self._worker is not None and self._worker.is_running():
+            return
+        api = self.ctx.api_factory(key, self.ctx.user.steamid64, self.ctx.lang)
+        sync = LibrarySync(api, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root)
+        self._worker = SyncWorker(sync)
+        self._worker.progress.connect(self._on_sync_progress)  # método (não lambda): o Qt desconecta se a janela morrer
+        self._worker.finished.connect(self._on_sync_finished)
+        self._show_banner(strings.SALA_SYNCING.format(done=0, total="?"))
+        self._worker.start()
+
+    def _on_sync_progress(self, done: int, total: int) -> None:
+        self._show_banner(strings.SALA_SYNCING.format(done=done, total=total))
+
+    def _emit_safely(self, signal, *args) -> None:
+        try:
+            signal.emit(*args)
+        except RuntimeError:  # janela já destruída enquanto a thread trabalhava
+            pass
+
+    def _on_sync_finished(self, report) -> None:
+        self.refresh_from_db()
+        if report.error_kind == "profile_private":
+            self._show_banner(strings.PROFILE_PRIVATE)
+        elif report.error_kind == "invalid_key":
+            self.show_key_card(allow_remove=True)
+            self._key.message.setText(strings.KEY_INVALID)
+        elif report.error_kind:
+            self._show_banner(strings.KEY_NETWORK)
+        else:
+            self._banner.hide()
+
+    def _show_banner(self, text: str) -> None:
+        self._banner_label.setText(text)
+        self._banner.show()
+
+    def banner_text(self) -> str:
+        return self._banner_label.text() if not self._banner.isHidden() else ""
+
+    # ---------- navegação ----------
+    def section(self) -> int:
+        return self._sidebar.currentRow()
+
+    def open_game(self, appid: int) -> None:
+        if appid not in {g.appid for g in self.games._all}:
+            self.refresh_from_db()  # sincronização terminou há pouco: a grade ainda não tem o jogo
+        self._sidebar.setCurrentRow(3)
+        self.games.open_game(appid)
+
+    def _see_all(self, which: str) -> None:
+        if which == "rarest":
+            self.missing.filt, self.missing.sort, self.missing.descending = "unlocked", "percent", False
+            self.missing._refresh()
+            self._sidebar.setCurrentRow(2)
+        else:
+            self.games.set_filter("in_progress")
+            self._sidebar.setCurrentRow(3)
+
+    def handle_nav(self, action: NavAction) -> None:
+        if self.key_card_visible():
+            return
+        if action in (NavAction.PREV_TAB, NavAction.NEXT_TAB):
+            step = -1 if action is NavAction.PREV_TAB else 1
+            self._sidebar.setCurrentRow((self.section() + step) % self._sidebar.count())
+            return
+        page = self._pages.currentWidget()
+        if hasattr(page, "handle_nav"):
+            page.handle_nav(action)
+
+    def _on_pad_nav(self, action) -> None:
+        if self._active and self.isVisible():
+            self.handle_nav(action)
+
+    def set_active(self, active: bool) -> None:
+        self._active = active
+        self.ctx.gamepad.set_nav(active, grab=False)  # fora do jogo: navega sem agarrar o controle
+
+    def changeEvent(self, e) -> None:  # noqa: N802
+        if e.type() == QEvent.ActivationChange:
+            self.set_active(self.isActiveWindow())
+        super().changeEvent(e)
+
+    def keyPressEvent(self, e) -> None:  # noqa: N802
+        if e.modifiers() & Qt.ControlModifier and e.key() in (Qt.Key_Tab, Qt.Key_Backtab):
+            self.handle_nav(NavAction.PREV_TAB if e.key() == Qt.Key_Backtab or e.modifiers() & Qt.ShiftModifier
+                            else NavAction.NEXT_TAB)
+            return
+        super().keyPressEvent(e)
+
+    def closeEvent(self, e) -> None:  # noqa: N802
+        if self._worker is not None:
+            self._worker.cancel()
+        self.ctx.settings.sala_geometry = bytes(self.saveGeometry().toBase64()).decode()
+        self.ctx.save()
+        self.set_active(False)
+        super().closeEvent(e)

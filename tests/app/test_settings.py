@@ -40,3 +40,7 @@ def test_pause_settings_defaults(tmp_path):
 
 def test_pause_hold_default():
     assert Settings().pause_hold_ms == 200
+
+
+def test_sala_geometry_default():
+    assert Settings().sala_geometry == ""

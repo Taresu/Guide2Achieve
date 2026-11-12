@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from guide2achieve import strings
 from guide2achieve.app.controller import Controller
+from guide2achieve.app.api_key import key_path
 from guide2achieve.app.instance import acquire_single_instance
 from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
@@ -16,7 +17,7 @@ from guide2achieve.app.restart import is_restart, restart_app
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
 from guide2achieve.app.tray import Tray, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
-from guide2achieve.services.icons import IconCache
+from guide2achieve.services.icons import CoverCache, IconCache
 from guide2achieve.services.rarity import RarityCache
 from guide2achieve.steam.account import current_user, steam_language
 from guide2achieve.steam.paths import find_steam_root, game_name, stats_dir
@@ -26,6 +27,7 @@ from guide2achieve.ui.game_pause import GamePauser
 from guide2achieve.ui.gamepad import GamepadWatcher
 from guide2achieve.ui.hotkey import GlobalHotkey
 from guide2achieve.ui.panel import PanelWindow
+from guide2achieve.ui.sala.window import SalaContext, SalaWindow
 from guide2achieve.steam.schema import AchievementDef, load_schema, schema_path
 from guide2achieve.ui.overlay import NotificationQueue
 from guide2achieve.ui.sound import SoundPlayer, assets_dir
@@ -105,8 +107,14 @@ def main() -> int:
     gamepad = GamepadWatcher(settings.pad_combo)
     panel = PanelWindow(IconCache(cdir))
     pauser = GamePauser(settings.pause_key, enabled=settings.pause_game, hold_ms=settings.pause_hold_ms)
+    sala_box: dict = {}  # SalaWindow criada só na 1ª abertura
+
+    def sala_active() -> bool:
+        w = sala_box.get("w")
+        return w is not None and w.isVisible() and w.isActiveWindow()
+
     panel_ctl = PanelController(panel, load_current, gamepad, pauser=pauser,
-                                running=lambda: bool(running_games()))
+                                running=lambda: bool(running_games()), blocked=sala_active)
     gamepad.combo_pressed.connect(lambda: panel_ctl.toggle(skip_pause=combo_pauses_game(settings.pad_combo)))
 
     hotkey = GlobalHotkey(settings.panel_hotkey)
@@ -130,9 +138,35 @@ def main() -> int:
         dialogs.append(dlg)
         dlg.show()
 
+    # ---- Sala de Troféus (plano 3) — só fora do jogo ----
+    covers = CoverCache(cdir)
+
+    def get_sala() -> SalaWindow:
+        if "w" not in sala_box:
+            ctx = SalaContext(user=user, sdir=sdir, root=root, lang=lang, rarity=rarity, icons=IconCache(cdir),
+                              covers=covers, gamepad=gamepad, settings=settings, save=save, key_path=key_path())
+            sala_box["w"] = SalaWindow(ctx)
+        return sala_box["w"]
+
+    def open_sala() -> None:
+        get_sala().open()
+
+    def open_key() -> None:
+        w = get_sala()
+        w.open()
+        w.show_key_card(allow_remove=True)
+
+    def sala_from_panel() -> None:
+        panel.close_panel()
+        open_sala()
+
+    panel.open_sala_requested.connect(sala_from_panel)
+    # desbloqueio detectado: a coleção fica em dia sem esperar a sincronização
+    watcher.events.connect(lambda _evs: sala_box["w"].refresh_local() if "w" in sala_box else None)
+
     tray = Tray(settings, save, controller, queue, sound,
                 open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
-                restart=restart_app)
+                restart=restart_app, open_sala=open_sala, open_key=open_key)
     tray.show()
     app.aboutToQuit.connect(gamepad.stop)
     app.aboutToQuit.connect(hotkey.stop)

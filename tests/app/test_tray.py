@@ -55,3 +55,14 @@ def test_restart_item_calls_callback(qtbot, monkeypatch, tmp_path):
     assert labels[-2:] == ["Reiniciar", "Sair"]
     next(a for a in tray._menu.actions() if a.text() == "Reiniciar").trigger()
     assert calls == ["r"]
+
+
+def test_tray_has_sala_and_key_items(qtbot, monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    calls = []
+    tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(),
+                open_sala=lambda: calls.append("sala"), open_key=lambda: calls.append("key"))
+    acts = {a.text(): a for a in tray._menu.actions()}
+    acts["Sala de Troféus"].trigger()
+    acts["Chave da Steam…"].trigger()
+    assert calls == ["sala", "key"]
