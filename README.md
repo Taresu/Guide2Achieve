@@ -36,7 +36,7 @@ Abra por cima do jogo com **Ctrl+Shift+A**, com a combinação do controle (padr
 - Conquistas separadas em **Bronze → Prata → Ouro** (as mais fáceis primeiro, pela raridade), ordenadas pela % global; a seção **Platina** aparece ao completar 100%. Clique no título de uma seção (ou Enter / ▼) para abrir e fechar o grupo.
 - Abas **Todas / Pendentes / Obtidas / Secretas**, ordenação **Padrão / Raridade / Data / Nome** e busca, que ignora acentos e maiúsculas.
 - Secretas ficam ocultas. Confirme numa delas para ver a descrição por 5 s, ou revele todas de vez.
-- **Pausa automática:** ao abrir o painel durante o jogo, o app aperta **Esc** no jogo (na maioria dos jogos isso pausa) e aperta de novo ao fechar. Desligue na bandeja ("Pausar o jogo ao abrir o painel") ou troque a tecla em `pause_key` no `settings.json`, por exemplo `"p"`.
+- **Pausa automática:** pelo **teclado** (Ctrl+Shift+A, que dispara ao soltar as teclas), o app aperta **Esc** no jogo antes de abrir o painel e de novo ao fechar. Pelo **controle**, se a combinação tiver **Select ou Start**, o app não manda Esc, porque o próprio botão já pausa o jogo e fechar com a mesma combinação despausa. Pela **bandeja**, também não manda Esc. Para desligar, use "Pausar o jogo ao abrir o painel" na bandeja. Para trocar a tecla, edite `pause_key` no `settings.json`. Dica: grave uma combinação **sem** o botão de confirmar do jogo (ex.: Select + LB).
 
 | Ação | Teclado | Controle (por posição) |
 |---|---|---|

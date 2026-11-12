@@ -84,3 +84,23 @@ def test_no_pause_when_showing_last_game(qtbot):
     c.toggle()
     qtbot.wait(100)
     assert pauser.calls == []
+
+
+def test_skip_pause_when_requested(qtbot):
+    panel = PanelWindow(FakeIcons())
+    qtbot.addWidget(panel)
+    watcher = GamepadWatcher([6, 3], pattern="/nonexistent/js*")
+    pauser = FakePauser()
+    c = PanelController(panel, lambda: data(is_running=True), watcher, pauser=pauser, focus_delay_ms=20)
+    c.toggle(skip_pause=True)  # ex.: combo com Select/Start (o jogo já pausou) ou bandeja
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    c.toggle()
+    qtbot.wait(100)
+    assert pauser.calls == []
+
+
+def test_pad_combo_pauses_game_itself():
+    from guide2achieve.app.panel_controller import combo_pauses_game
+
+    assert combo_pauses_game([6, 4]) and combo_pauses_game([7, 0])
+    assert not combo_pauses_game([4, 5])

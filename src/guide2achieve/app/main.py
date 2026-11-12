@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from guide2achieve import strings
 from guide2achieve.app.controller import Controller
 from guide2achieve.app.instance import acquire_single_instance
-from guide2achieve.app.panel_controller import PanelController
+from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
 from guide2achieve.app.restart import is_restart, restart_app
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
@@ -106,7 +106,7 @@ def main() -> int:
     panel = PanelWindow(IconCache(cdir), settings.reveal_hidden)
     pauser = GamePauser(settings.pause_key, enabled=settings.pause_game)
     panel_ctl = PanelController(panel, load_current, gamepad, pauser=pauser)
-    gamepad.combo_pressed.connect(panel_ctl.toggle)
+    gamepad.combo_pressed.connect(lambda: panel_ctl.toggle(skip_pause=combo_pauses_game(settings.pad_combo)))
 
     def on_reveal_all(value: bool) -> None:
         settings.reveal_hidden = value
@@ -114,7 +114,7 @@ def main() -> int:
 
     panel.reveal_all_changed.connect(on_reveal_all)
     hotkey = GlobalHotkey(settings.panel_hotkey)
-    hotkey.activated.connect(panel_ctl.toggle)
+    hotkey.activated.connect(lambda: panel_ctl.toggle())
     hotkey.start()  # sem X/pynput o painel ainda abre pelo controle e pela bandeja
     gamepad.start()
 
@@ -134,7 +134,7 @@ def main() -> int:
         dlg.show()
 
     tray = Tray(settings, save, controller, queue, sound,
-                open_panel=panel_ctl.toggle, record_combo=record_combo, pauser=pauser,
+                open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
                 restart=restart_app)
     tray.show()
     app.aboutToQuit.connect(gamepad.stop)

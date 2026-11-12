@@ -19,6 +19,37 @@ def is_valid_hotkey(spec: str) -> bool:
         return False
 
 
+class ReleaseHotKey:
+    """Reconhece o atalho e só dispara quando TODAS as teclas forem soltas.
+
+    Assim a tecla de pausa enviada depois não chega ao jogo junto com Ctrl/Shift
+    (Ctrl+Shift+Esc não pausa nada).
+    """
+
+    def __init__(self, spec: str) -> None:
+        from pynput.keyboard import HotKey
+
+        self._armed = False
+        self._pressed: set = set()
+        self._hk = HotKey(HotKey.parse(spec), self._arm)
+
+    def _arm(self) -> None:
+        self._armed = True
+
+    def press(self, key) -> bool:
+        self._pressed.add(key)
+        self._hk.press(key)
+        return False
+
+    def release(self, key) -> bool:
+        self._pressed.discard(key)
+        self._hk.release(key)
+        if self._armed and not self._pressed:
+            self._armed = False
+            return True
+        return False
+
+
 class GlobalHotkey(QObject):
     activated = Signal()
 
@@ -31,11 +62,23 @@ class GlobalHotkey(QObject):
         if not os.environ.get("DISPLAY") or not is_valid_hotkey(self._spec):
             return False
         try:
-            from pynput.keyboard import GlobalHotKeys
+            from pynput.keyboard import Listener
 
-            self._listener = GlobalHotKeys({self._spec: self._fire})
-            self._listener.daemon = True
-            self._listener.start()
+            trigger = ReleaseHotKey(self._spec)
+            holder: dict = {}
+
+            def on_press(key):
+                trigger.press(holder["l"].canonical(key))
+
+            def on_release(key):
+                if trigger.release(holder["l"].canonical(key)):
+                    self._fire()
+
+            listener = Listener(on_press=on_press, on_release=on_release)
+            holder["l"] = listener
+            listener.daemon = True
+            listener.start()
+            self._listener = listener
             return True
         except Exception:
             self._listener = None

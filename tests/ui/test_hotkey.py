@@ -21,3 +21,16 @@ def test_start_without_display_returns_false(monkeypatch):
 def test_invalid_spec_start_returns_false(monkeypatch):
     monkeypatch.setenv("DISPLAY", ":0")
     assert GlobalHotkey("<ctrl>+<nope>").start() is False
+
+
+def test_release_hotkey_fires_only_after_all_keys_released():
+    from pynput.keyboard import Key, KeyCode
+
+    from guide2achieve.ui.hotkey import ReleaseHotKey
+
+    h = ReleaseHotKey("<ctrl>+<shift>+a")
+    a = KeyCode.from_char("a")
+    assert h.press(Key.ctrl) is False and h.press(Key.shift) is False and h.press(a) is False
+    assert h.release(a) is False and h.release(Key.shift) is False  # Ctrl ainda seguro
+    assert h.release(Key.ctrl) is True  # tudo solto: agora sim (Esc não vira Ctrl+Shift+Esc)
+    assert h.press(a) is False and h.release(a) is False  # "a" sozinho não dispara

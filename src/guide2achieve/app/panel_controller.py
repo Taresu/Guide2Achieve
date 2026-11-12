@@ -10,6 +10,14 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from guide2achieve import strings
 
 
+PAUSE_BUTTONS = {6, 7}  # Select/Back e Start: pausam a maioria dos jogos sozinhos
+
+
+def combo_pauses_game(combo: list[int]) -> bool:
+    """O combo do controle já aperta o botão de pausa do jogo? Então não mandamos Esc."""
+    return bool(PAUSE_BUTTONS & set(combo))
+
+
 class PanelController(QObject):
     _loaded = Signal(object)
 
@@ -18,6 +26,7 @@ class PanelController(QObject):
         super().__init__()
         self._pauser = pauser
         self._paused_by_us = False
+        self._skip_pause = False
         self._focus_delay_ms = focus_delay_ms
         self._panel = panel
         self._loader = loader
@@ -28,13 +37,14 @@ class PanelController(QObject):
         panel.closed.connect(self._on_closed)
         watcher.nav.connect(self._on_nav)
 
-    def toggle(self) -> None:
+    def toggle(self, skip_pause: bool = False) -> None:
         if self._panel.isVisible():
             self._panel.close_panel()
             return
         if self._loading:
             return
         self._loading = True
+        self._skip_pause = skip_pause
         self._pool.submit(self._load)
 
     def _load(self) -> None:
@@ -49,7 +59,7 @@ class PanelController(QObject):
             self._panel.show_message(strings.PANEL_NO_GAME)
         else:
             self._panel.show_data(data)
-        if data is not None and data.is_running and self._pauser is not None:
+        if data is not None and data.is_running and self._pauser is not None and not self._skip_pause:
             self._pauser.pause()  # o jogo ainda tem o foco: a tecla chega nele
             self._paused_by_us = True
             QTimer.singleShot(self._focus_delay_ms, self._open)
