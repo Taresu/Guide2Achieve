@@ -30,6 +30,9 @@ class PanelController(QObject):
         self._pauser = pauser
         self._paused_by_us = False
         self._skip_pause = False
+        self._await_release = False
+        self._close_on_release = False
+        self._commit_on_show = False
         self._focus_delay_ms = focus_delay_ms
         self._panel = panel
         self._loader = loader
@@ -39,6 +42,47 @@ class PanelController(QObject):
         self._loaded.connect(self._show)
         panel.closed.connect(self._on_closed)
         watcher.nav.connect(self._on_nav)
+
+    # ---- teclado: mostra no aperto, pausa e foca ao soltar (o Esc não vira Ctrl+Shift+Esc) ----
+    def key_pressed(self) -> None:
+        if self._panel.isVisible() or self._loading:
+            self._close_on_release = self._panel.isVisible()
+            return
+        self._close_on_release = False
+        self._await_release = True
+        self._loading = True
+        self._skip_pause = False
+        self._pool.submit(self._load)
+
+    def key_released(self) -> None:
+        if self._close_on_release:
+            self._close_on_release = False
+            self._panel.close_panel()
+            return
+        if not self._await_release:
+            return
+        self._await_release = False
+        if self._panel.isVisible():
+            self._commit_open()
+        else:
+            self._commit_on_show = True  # dados ainda carregando: finaliza ao mostrar
+
+    def _commit_open(self) -> None:
+        game_running = False
+        if self._pauser is not None and self._running is not None:
+            try:
+                game_running = self._running()
+            except Exception:
+                game_running = False
+        if game_running:
+            self._pause_now()
+            QTimer.singleShot(self._focus_delay(), self._activate)
+        else:
+            self._activate()
+
+    def _focus_delay(self) -> int:
+        getter = getattr(self._pauser, "focus_delay_ms", None)
+        return getter() if callable(getter) else self._focus_delay_ms
 
     def toggle(self, skip_pause: bool = False) -> None:
         if self._panel.isVisible():
@@ -70,6 +114,13 @@ class PanelController(QObject):
             self._panel.show_message(strings.PANEL_NO_GAME)
         else:
             self._panel.show_data(data)
+        if self._await_release or self._commit_on_show:  # fluxo do teclado
+            self._panel.show_passive()
+            self._watcher.nav_enabled = True
+            if self._commit_on_show:
+                self._commit_on_show = False
+                self._commit_open()
+            return
         if (self._running is None and data is not None and data.is_running
                 and self._pauser is not None and not self._skip_pause):
             self._pause_now()
@@ -78,7 +129,7 @@ class PanelController(QObject):
             self._panel.show_passive()
             self._watcher.nav_enabled = True
             elapsed = (time.monotonic() - self._paused_at) * 1000
-            QTimer.singleShot(max(0, int(self._focus_delay_ms - elapsed)), self._activate)
+            QTimer.singleShot(max(0, int(self._focus_delay() - elapsed)), self._activate)
         else:
             self._open()
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 
-HOLD_MS = 120  # jogos leem o teclado por quadro: um toque de 0 ms é perdido (testado no Evoland)
+HOLD_MS = 200  # jogos leem o teclado por quadro: um toque de 0 ms é perdido; 200 ms cobre FPS baixo
 
 
 def tap_key(key: str, hold_ms: int = HOLD_MS, keyboard=None) -> None:
@@ -30,19 +30,24 @@ def tap_key(key: str, hold_ms: int = HOLD_MS, keyboard=None) -> None:
         kb.release(k)
 
 
-def _send_in_background(key: str) -> None:
+def _send_in_background(key: str, hold_ms: int = HOLD_MS) -> None:
     import threading
 
-    threading.Thread(target=tap_key, args=(key,), daemon=True, name="g2a-pause-key").start()
+    threading.Thread(target=tap_key, args=(key, hold_ms), daemon=True, name="g2a-pause-key").start()
 
 
 class GamePauser:
     def __init__(self, key: str = "esc", enabled: bool = True,
-                 send: Callable[[str], None] | None = None) -> None:
+                 send: Callable[[str], None] | None = None, hold_ms: int = 200) -> None:
         self.key = key.strip().lower()
         self.enabled = enabled
-        self._send = send or _send_in_background
+        self.hold_ms = max(0, int(hold_ms))
+        self._send = send or (lambda k: _send_in_background(k, self.hold_ms))
         self.paused = False
+
+    def focus_delay_ms(self) -> int:
+        """Quando o painel pode pegar o foco: depois do soltar da tecla + folga."""
+        return self.hold_ms + 60
 
     def _tap(self) -> bool:
         try:

@@ -104,13 +104,14 @@ def main() -> int:
 
     gamepad = GamepadWatcher(settings.pad_combo)
     panel = PanelWindow(IconCache(cdir))
-    pauser = GamePauser(settings.pause_key, enabled=settings.pause_game)
+    pauser = GamePauser(settings.pause_key, enabled=settings.pause_game, hold_ms=settings.pause_hold_ms)
     panel_ctl = PanelController(panel, load_current, gamepad, pauser=pauser,
                                 running=lambda: bool(running_games()))
     gamepad.combo_pressed.connect(lambda: panel_ctl.toggle(skip_pause=combo_pauses_game(settings.pad_combo)))
 
     hotkey = GlobalHotkey(settings.panel_hotkey)
-    hotkey.activated.connect(lambda: panel_ctl.toggle())
+    hotkey.pressed.connect(panel_ctl.key_pressed)
+    hotkey.activated.connect(panel_ctl.key_released)
     hotkey.start()  # sem X/pynput o painel ainda abre pelo controle e pela bandeja
     gamepad.start()
 

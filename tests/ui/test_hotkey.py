@@ -34,3 +34,24 @@ def test_release_hotkey_fires_only_after_all_keys_released():
     assert h.release(a) is False and h.release(Key.shift) is False  # Ctrl ainda seguro
     assert h.release(Key.ctrl) is True  # tudo solto: agora sim (Esc não vira Ctrl+Shift+Esc)
     assert h.press(a) is False and h.release(a) is False  # "a" sozinho não dispara
+
+
+def test_release_hotkey_reports_press_moment():
+    from pynput.keyboard import Key, KeyCode
+
+    from guide2achieve.ui.hotkey import ReleaseHotKey
+
+    h = ReleaseHotKey("<ctrl>+<shift>+a")
+    a = KeyCode.from_char("a")
+    h.press(Key.ctrl); h.press(Key.shift)
+    assert h.pressed_now(a) is True          # combo completo no aperto → mostra o painel já
+    assert h.release(a) is False and h.release(Key.shift) is False
+    assert h.release(Key.ctrl) is True       # e só agora manda a pausa
+
+
+def test_hotkey_emits_pressed_signal(qtbot):
+    from guide2achieve.ui.hotkey import GlobalHotkey
+
+    h = GlobalHotkey("<ctrl>+<shift>+a")
+    with qtbot.waitSignal(h.pressed, timeout=1000):
+        h._fire_pressed()

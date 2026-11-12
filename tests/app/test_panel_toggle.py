@@ -142,3 +142,26 @@ def test_panel_shows_immediately_and_takes_focus_after_pause_key(qtbot, monkeypa
     qtbot.waitUntil(panel.isVisible, timeout=300)   # aparece já, sem esperar a pausa
     assert activations == []                         # mas ainda sem pegar o foco do jogo
     qtbot.waitUntil(lambda: activations == [1], timeout=2000)
+
+
+def test_keyboard_press_shows_then_release_pauses_and_focuses(qtbot, monkeypatch):
+    panel = PanelWindow(FakeIcons())
+    qtbot.addWidget(panel)
+    activations = []
+    monkeypatch.setattr(panel, "activate", lambda: activations.append(1))
+    watcher = GamepadWatcher([6, 3], pattern="/nonexistent/js*")
+    pauser = FakePauser()
+    c = PanelController(panel, lambda: data(is_running=True), watcher, pauser=pauser,
+                        focus_delay_ms=50, running=lambda: True)
+    c.key_pressed()
+    qtbot.waitUntil(panel.isVisible, timeout=500)     # aparece no aperto
+    assert pauser.calls == [] and activations == []    # Ctrl/Shift ainda seguros: nada de Esc
+    c.key_released()
+    assert pauser.calls == ["pause"]
+    qtbot.waitUntil(lambda: activations == [1], timeout=1000)
+    # segundo atalho: aperto não faz nada, soltar fecha e despausa
+    c.key_pressed()
+    assert panel.isVisible()
+    c.key_released()
+    qtbot.waitUntil(lambda: not panel.isVisible(), timeout=1000)
+    qtbot.waitUntil(lambda: pauser.calls == ["pause", "resume"], timeout=1000)

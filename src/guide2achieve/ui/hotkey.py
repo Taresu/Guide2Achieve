@@ -41,6 +41,12 @@ class ReleaseHotKey:
         self._hk.press(key)
         return False
 
+    def pressed_now(self, key) -> bool:
+        """Como press(), mas diz se ESTE aperto completou o atalho (para mostrar o painel já)."""
+        was = self._armed
+        self.press(key)
+        return self._armed and not was
+
     def release(self, key) -> bool:
         self._pressed.discard(key)
         self._hk.release(key)
@@ -51,7 +57,8 @@ class ReleaseHotKey:
 
 
 class GlobalHotkey(QObject):
-    activated = Signal()
+    pressed = Signal()    # atalho completo (teclas ainda seguras)
+    activated = Signal()  # todas as teclas soltas
 
     def __init__(self, spec: str) -> None:
         super().__init__()
@@ -68,7 +75,8 @@ class GlobalHotkey(QObject):
             holder: dict = {}
 
             def on_press(key):
-                trigger.press(holder["l"].canonical(key))
+                if trigger.pressed_now(holder["l"].canonical(key)):
+                    self._fire_pressed()
 
             def on_release(key):
                 if trigger.release(holder["l"].canonical(key)):
@@ -91,6 +99,9 @@ class GlobalHotkey(QObject):
             except Exception:
                 pass
             self._listener = None
+
+    def _fire_pressed(self) -> None:
+        self.pressed.emit()
 
     def _fire(self) -> None:
         self.activated.emit()  # vem da thread do pynput → conexão enfileirada

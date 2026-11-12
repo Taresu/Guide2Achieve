@@ -36,3 +36,7 @@ def test_new_fields_defaults_and_invalid_combo(tmp_path):
 def test_pause_settings_defaults(tmp_path):
     s = Settings()
     assert s.pause_game is True and s.pause_key == "esc"
+
+
+def test_pause_hold_default():
+    assert Settings().pause_hold_ms == 200

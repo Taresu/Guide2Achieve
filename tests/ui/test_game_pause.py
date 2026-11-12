@@ -64,3 +64,8 @@ def test_default_sender_holds_key_long_enough_for_games():
     kb2 = FakeKeyboard()
     tap_key("p", hold_ms=0, keyboard=kb2)
     assert [e[1] for e in kb2.events] == ["p", "p"]
+
+
+def test_hold_is_configurable():
+    p = GamePauser("esc", hold_ms=250, send=lambda k: None)
+    assert p.hold_ms == 250 and p.focus_delay_ms() == 310
