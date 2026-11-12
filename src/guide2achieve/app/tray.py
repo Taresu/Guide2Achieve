@@ -19,7 +19,7 @@ def trophy_icon() -> QIcon:
 
 class Tray:
     def __init__(self, settings: Settings, save, controller, queue, sound,
-                 open_panel=None, record_combo=None, pauser=None) -> None:
+                 open_panel=None, record_combo=None, pauser=None, restart=None) -> None:
         self._pauser = pauser
         self._settings = settings
         self._save = save
@@ -46,6 +46,8 @@ class Tray:
         menu.addSeparator()
         self._check(menu, strings.MENU_AUTOSTART, is_autostart(), self._toggle_autostart)
         menu.addSeparator()
+        if restart is not None:
+            menu.addAction(strings.MENU_RESTART).triggered.connect(lambda: restart())
         menu.addAction(strings.MENU_QUIT).triggered.connect(QApplication.quit)
         self.icon.setContextMenu(menu)
         self.icon.activated.connect(self._on_activated)

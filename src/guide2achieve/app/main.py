@@ -12,6 +12,7 @@ from guide2achieve.app.controller import Controller
 from guide2achieve.app.instance import acquire_single_instance
 from guide2achieve.app.panel_controller import PanelController
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
+from guide2achieve.app.restart import is_restart, restart_app
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
 from guide2achieve.app.tray import Tray, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
@@ -53,7 +54,8 @@ def main() -> int:
     app.setQuitOnLastWindowClosed(False)
     app.setWindowIcon(trophy_icon())
 
-    lock = acquire_single_instance(config_dir() / "instance.lock")
+    # num reinício, espera a instância anterior liberar a trava
+    lock = acquire_single_instance(config_dir() / "instance.lock", wait_ms=8000 if is_restart() else 100)
     if lock is None:
         QMessageBox.information(None, strings.APP_NAME, strings.ALREADY_RUNNING)
         return 0
@@ -132,7 +134,8 @@ def main() -> int:
         dlg.show()
 
     tray = Tray(settings, save, controller, queue, sound,
-                open_panel=panel_ctl.toggle, record_combo=record_combo, pauser=pauser)
+                open_panel=panel_ctl.toggle, record_combo=record_combo, pauser=pauser,
+                restart=restart_app)
     tray.show()
     app.aboutToQuit.connect(gamepad.stop)
     app.aboutToQuit.connect(hotkey.stop)

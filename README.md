@@ -18,7 +18,16 @@ uv sync
 uv run guide2achieve
 ```
 
-O app fica no ícone da bandeja. Pelo menu dá para ligar e desligar as notificações e o som, testar a notificação e a Platina, e ativar "Iniciar com o sistema".
+O app fica no ícone da bandeja.
+
+Para usar como comando do sistema, sem `uv run` e de qualquer pasta, instale em modo editável. Ele sempre usa o código mais recente da pasta:
+
+```bash
+uv tool install --editable .
+guide2achieve
+```
+
+Depois de atualizar o código, use **Reiniciar** no menu do troféu. Pelo menu dá para ligar e desligar as notificações e o som, testar a notificação e a Platina, e ativar "Iniciar com o sistema".
 
 ## Painel do jogo atual
 

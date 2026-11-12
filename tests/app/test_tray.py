@@ -45,3 +45,13 @@ def test_pause_toggle_updates_settings_and_pauser(qtbot, monkeypatch, tmp_path):
     assert act.isChecked()
     act.trigger()
     assert s.pause_game is False and pauser.enabled is False and saved
+
+
+def test_restart_item_calls_callback(qtbot, monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    calls = []
+    tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), restart=lambda: calls.append("r"))
+    labels = [a.text() for a in tray._menu.actions() if a.text()]
+    assert labels[-2:] == ["Reiniciar", "Sair"]
+    next(a for a in tray._menu.actions() if a.text() == "Reiniciar").trigger()
+    assert calls == ["r"]
