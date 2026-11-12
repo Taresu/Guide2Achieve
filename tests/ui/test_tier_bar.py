@@ -26,8 +26,21 @@ def test_platinum_lit_only_when_mastered(qtbot):
     bar.grab()  # pinta sem erro
 
 
-def test_legend_texts(qtbot):
+def test_bar_has_no_legend_and_fits_its_height(qtbot):
+    from guide2achieve.ui.tier_bar import TROPHY
+
     bar = TierBar()
     qtbot.addWidget(bar)
     bar.set_stats(panel_stats(rows3()))
-    assert bar.legend() == [(Tier.BRONZE, "1/2"), (Tier.SILVER, "0/1"), (Tier.GOLD, "1/1")]
+    assert not hasattr(bar, "legend")          # a legenda repetia os títulos das seções
+    assert bar.height() == TROPHY              # nada cortado embaixo
+
+
+def test_remaining_track_is_neutral():
+    from PySide6.QtGui import QColor
+
+    from guide2achieve.ui.tier_bar import remaining_color
+
+    for tier in (Tier.BRONZE, Tier.SILVER, Tier.GOLD):
+        c = QColor(remaining_color(tier))
+        assert c.hsvSaturation() < 60             # o que falta não pode parecer "preenchido"

@@ -1,13 +1,13 @@
-"""Barra de progresso segmentada por tipo de troféu + legenda (spec §10).
+"""Barra de progresso segmentada por tipo de troféu (spec §10).
 
 Cada trecho tem largura proporcional ao total do tipo; a parte obtida usa o tom claro da
-medalha e o restante o tom escuro. Platina apagada no fim, acesa a 100%.
+medalha e o restante um trilho neutro. Platina apagada no fim, acesa a 100%.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath
 from PySide6.QtWidgets import QToolTip, QWidget
 
 from guide2achieve import strings
@@ -24,8 +24,15 @@ TIER_COLORS = {
 }
 BAR_H = 8
 GAP = 3
-LEGEND_H = 20
 TROPHY = 22
+
+
+def remaining_color(tier: Tier) -> QColor:
+    """Trilho do que falta: neutro, com só um toque da cor da medalha."""
+    neutral = QColor(62, 66, 74)
+    tint = QColor(TIER_COLORS[tier][2])
+    return QColor((neutral.red() * 4 + tint.red()) // 5, (neutral.green() * 4 + tint.green()) // 5,
+                  (neutral.blue() * 4 + tint.blue()) // 5)
 
 
 class TierBar(QWidget):
@@ -37,7 +44,7 @@ class TierBar(QWidget):
         self.mastered = False
 
     def sizeHint(self) -> QSize:  # noqa: N802
-        return QSize(400, BAR_H + 8 + LEGEND_H)
+        return QSize(400, TROPHY)
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         return self.sizeHint()
@@ -46,7 +53,7 @@ class TierBar(QWidget):
         self._stats = stats
         self._segs = tier_segments(stats)
         self.mastered = bool(stats.total) and stats.unlocked == stats.total
-        self.setFixedHeight(BAR_H + 8 + LEGEND_H)
+        self.setFixedHeight(TROPHY)
         self.update()
 
     def bar_width(self) -> float:
@@ -70,11 +77,6 @@ class TierBar(QWidget):
                 return strings.BAR_TOOLTIP.format(tier=tier.label, got=got, total=total, pct=pct)
         return ""
 
-    def legend(self) -> list[tuple[Tier, str]]:
-        if self._stats is None:
-            return []
-        return [(t, f"{self._stats.by_tier[t][0]}/{self._stats.by_tier[t][1]}") for t, _s, _d in self._segs]
-
     def mouseMoveEvent(self, e) -> None:  # noqa: N802
         tip = self.tooltip_at(e.position().x())
         if tip:
@@ -94,7 +96,7 @@ class TierBar(QWidget):
             clip.addRoundedRect(rect, BAR_H / 2, BAR_H / 2)
             p.save()
             p.setClipPath(clip)
-            p.fillRect(rect, QColor(dark))
+            p.fillRect(rect, remaining_color(tier))
             if done > 0:
                 fill = QRectF(rect.left(), rect.top(), rect.width() * done, rect.height())
                 g = QLinearGradient(fill.topLeft(), fill.topRight())
@@ -107,14 +109,4 @@ class TierBar(QWidget):
         p.setOpacity(1.0 if self.mastered else 0.3)
         p.drawPixmap(trophy_rect.toRect(), trophy_pixmap(Tier.PLATINUM, TROPHY * 2))
         p.setOpacity(1.0)
-        # legenda: troféu + obtidas/total
-        f = QFont()
-        f.setPixelSize(12)
-        p.setFont(f)
-        x, y = 0.0, TROPHY + 2
-        for tier, text in self.legend():
-            p.drawPixmap(QRectF(x, y, 16, 16).toRect(), trophy_pixmap(tier, 32))
-            p.setPen(QColor(238, 240, 246, 200))
-            p.drawText(QRectF(x + 20, y - 1, 80, 18), Qt.AlignLeft | Qt.AlignVCenter, text)
-            x += 20 + p.fontMetrics().horizontalAdvance(text) + 16
         p.end()

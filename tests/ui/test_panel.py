@@ -234,7 +234,7 @@ def test_header_uses_tier_bar_and_section_colors(qtbot):
     from guide2achieve.ui.panel import selection_color
 
     w = make(qtbot)
-    assert w._tier_bar.legend()[0][1] == "1/2"
+    assert w._tier_bar.mastered is False
     assert not w.findChildren(QProgressBar)  # a barra azul saiu
     assert selection_color(w.items()[0], selected=True) != selection_color(w.items()[0], selected=False)
     bronze_sel = selection_color(w.items()[0], selected=True)
@@ -242,3 +242,15 @@ def test_header_uses_tier_bar_and_section_colors(qtbot):
     assert selection_color(gold_sec, selected=True) != bronze_sel  # cor da medalha, não azul fixo
     w.show_message("x")
     assert not w._tier_bar.isVisible()
+
+
+def test_focus_outline_in_medal_color_and_light_sections(qtbot):
+    from guide2achieve.ui.panel import focus_outline, selection_color
+
+    w = make(qtbot)
+    sec = w.items()[0]
+    idle = selection_color(sec, selected=False)
+    assert idle.alpha() <= 60                       # título leve quando não selecionado
+    assert focus_outline(sec).alpha() == 255        # foco inconfundível (contorno)
+    gold = next(i for i in w.items() if i.kind == "section" and i.tier.name == "GOLD")
+    assert focus_outline(gold) != focus_outline(sec)

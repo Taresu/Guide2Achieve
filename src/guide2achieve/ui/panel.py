@@ -5,9 +5,9 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 
 from PySide6.QtCore import (
-    QAbstractListModel, QModelIndex, QRect, QSize, Qt, QTimer, Signal,
+    QAbstractListModel, QModelIndex, QRect, QRectF, QSize, Qt, QTimer, Signal,
 )
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QLabel, QLineEdit, QListView, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
@@ -25,7 +25,7 @@ from guide2achieve.ui.trophies import trophy_pixmap
 WIDTH = 560
 ROW_H = 68
 SECTION_H = 40
-BG = QColor(10, 18, 40, 240)
+BG = QColor(10, 18, 40, 250)  # quase opaco: o jogo não "vaza" atrás do texto
 TEXT = QColor(238, 240, 246)
 MUTED = QColor(255, 255, 255, 150)
 _FILTERS = list(Filter)
@@ -50,15 +50,19 @@ _LINK = "color:#eef0f6; text-decoration:none;"
 
 
 def selection_color(it: ViewItem, selected: bool) -> QColor:
-    """Fundo da linha na cor da medalha: discreto nas seções, mais forte quando selecionada."""
-    light_a, light_b, dark = TIER_COLORS[it.tier]
-    if it.kind == "section":
-        c = QColor(light_b if selected else dark)
-        c.setAlpha(150 if selected else 170)
+    """Fundo: título de seção quase transparente; fundo cheio só no item com foco."""
+    _a, _b, dark = TIER_COLORS[it.tier]
+    c = QColor(dark)
+    if selected:
+        c.setAlpha(220)
     else:
-        c = QColor(light_b)
-        c.setAlpha(70 if selected else 0)
+        c.setAlpha(45 if it.kind == "section" else 0)
     return c
+
+
+def focus_outline(it: ViewItem) -> QColor:
+    """Contorno de foco na cor clara da medalha — inconfundível na navegação pelo controle."""
+    return QColor(TIER_COLORS[it.tier][0])
 
 
 class _Model(QAbstractListModel):
@@ -101,14 +105,16 @@ class _Delegate(QStyledItemDelegate):
         p.save()
         p.setRenderHint(QPainter.Antialiasing)
         selected = index.row() == self._panel.current_index()
+        box = r.adjusted(4, 2, -4, -2)
         bg = selection_color(it, selected)
-        if bg.alpha():
+        p.setPen(QPen(focus_outline(it), 2) if selected else Qt.NoPen)
+        p.setBrush(bg if bg.alpha() else Qt.NoBrush)
+        if selected or bg.alpha():
+            p.drawRoundedRect(QRectF(box).adjusted(1, 1, -1, -1), 8, 8)
+        if it.kind == "section":  # faixa fina na cor da medalha à esquerda
             p.setPen(Qt.NoPen)
-            p.setBrush(bg)
-            p.drawRoundedRect(r.adjusted(4, 2, -4, -2), 8, 8)
-        if selected and it.kind == "row":  # realce lateral na cor da medalha
-            p.setBrush(QColor(TIER_COLORS[it.tier][0]))
-            p.drawRoundedRect(QRect(r.left() + 4, r.top() + 8, 3, r.height() - 16), 1, 1)
+            p.setBrush(QColor(TIER_COLORS[it.tier][1]))
+            p.drawRoundedRect(QRect(box.left() + 2, box.top() + 7, 3, box.height() - 14), 1, 1)
         if it.kind == "section":
             self._paint_section(p, r, it)
         else:
@@ -120,16 +126,6 @@ class _Delegate(QStyledItemDelegate):
         p.setPen(TEXT)
         p.setFont(_font(14, QFont.DemiBold))
         p.drawText(r.adjusted(38, 0, -16, 0), Qt.AlignVCenter | Qt.AlignLeft, section_text(it))
-        got, total = it.count or (0, 0)
-        if total and it.tier is not Tier.PLATINUM:  # linha fina de progresso do grupo
-            light_a, light_b, dark = TIER_COLORS[it.tier]
-            track = QRect(r.left() + 38, r.bottom() - 6, r.width() - 60, 3)
-            p.setPen(Qt.NoPen)
-            p.setBrush(QColor(dark).lighter(140))
-            p.drawRoundedRect(track, 1, 1)
-            if got:
-                p.setBrush(QColor(light_a))
-                p.drawRoundedRect(QRect(track.left(), track.top(), max(3, track.width() * got // total), 3), 1, 1)
 
     def _paint_row(self, p: QPainter, r: QRect, it: ViewItem) -> None:
         row = it.row
