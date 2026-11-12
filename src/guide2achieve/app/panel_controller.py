@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from guide2achieve import strings
 
@@ -13,8 +13,12 @@ from guide2achieve import strings
 class PanelController(QObject):
     _loaded = Signal(object)
 
-    def __init__(self, panel, loader: Callable[[], object], watcher) -> None:
+    def __init__(self, panel, loader: Callable[[], object], watcher, pauser=None,
+                 focus_delay_ms: int = 150) -> None:
         super().__init__()
+        self._pauser = pauser
+        self._paused_by_us = False
+        self._focus_delay_ms = focus_delay_ms
         self._panel = panel
         self._loader = loader
         self._watcher = watcher
@@ -41,11 +45,19 @@ class PanelController(QObject):
         self._loaded.emit(data)
 
     def _show(self, data) -> None:
-        self._loading = False
         if data is None:
             self._panel.show_message(strings.PANEL_NO_GAME)
         else:
             self._panel.show_data(data)
+        if data is not None and data.is_running and self._pauser is not None:
+            self._pauser.pause()  # o jogo ainda tem o foco: a tecla chega nele
+            self._paused_by_us = True
+            QTimer.singleShot(self._focus_delay_ms, self._open)
+        else:
+            self._open()
+
+    def _open(self) -> None:
+        self._loading = False
         self._panel.open()
         self._watcher.nav_enabled = True
 
@@ -55,6 +67,10 @@ class PanelController(QObject):
 
     def _on_closed(self) -> None:
         self._watcher.nav_enabled = False
+        if self._paused_by_us:
+            self._paused_by_us = False
+            # espera o foco voltar ao jogo antes de despausar
+            QTimer.singleShot(self._focus_delay_ms, self._pauser.resume)
 
     def shutdown(self) -> None:
         self._pool.shutdown(wait=False, cancel_futures=True)

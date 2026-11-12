@@ -194,3 +194,15 @@ def test_reverse_by_key_and_gamepad(qtbot):
     assert w.reverse
     w.handle_nav(NavAction.REVERSE)
     assert not w.reverse
+
+
+def test_reveal_single_hides_again_after_timeout(qtbot):
+    w = PanelWindow(FakeIcons(), reveal_ms=150)
+    qtbot.addWidget(w)
+    w.show_data(data())
+    idx = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "H")
+    while w.current_index() < idx:
+        w.handle_nav(NavAction.DOWN)
+    w.handle_nav(NavAction.CONFIRM)
+    assert "H" in w.revealed
+    qtbot.waitUntil(lambda: "H" not in w.revealed, timeout=2000)

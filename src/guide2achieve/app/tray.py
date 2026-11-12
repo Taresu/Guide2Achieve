@@ -19,7 +19,8 @@ def trophy_icon() -> QIcon:
 
 class Tray:
     def __init__(self, settings: Settings, save, controller, queue, sound,
-                 open_panel=None, record_combo=None) -> None:
+                 open_panel=None, record_combo=None, pauser=None) -> None:
+        self._pauser = pauser
         self._settings = settings
         self._save = save
         self._controller = controller
@@ -36,6 +37,8 @@ class Tray:
             menu.addAction(strings.MENU_OPEN_PANEL).triggered.connect(lambda: open_panel())
         if record_combo is not None:
             menu.addAction(strings.MENU_RECORD_COMBO).triggered.connect(lambda: record_combo())
+        if pauser is not None:
+            self._check(menu, strings.MENU_PAUSE_GAME, settings.pause_game, self._toggle_pause)
         if open_panel is not None or record_combo is not None:
             menu.addSeparator()
         menu.addAction(strings.MENU_TEST).triggered.connect(self._test_trophy)
@@ -66,6 +69,11 @@ class Tray:
     def _toggle_notifications(self, on: bool) -> None:
         self._settings.notifications_enabled = on
         self._controller.set_enabled(on)
+        self._save()
+
+    def _toggle_pause(self, on: bool) -> None:
+        self._settings.pause_game = on
+        self._pauser.enabled = on
         self._save()
 
     def _toggle_sound(self, on: bool) -> None:

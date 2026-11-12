@@ -150,7 +150,7 @@ class PanelWindow(QWidget):
     reveal_all_changed = Signal(bool)
     _icon_ready = Signal(str, str)
 
-    def __init__(self, icons, reveal_all: bool = False) -> None:
+    def __init__(self, icons, reveal_all: bool = False, reveal_ms: int = 5000) -> None:
         super().__init__(None, Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setFocusPolicy(Qt.StrongFocus)
@@ -166,6 +166,7 @@ class PanelWindow(QWidget):
         self.revealed: set[str] = set()
         self.reveal_all = reveal_all
         self.reverse = False
+        self._reveal_ms = reveal_ms
         self._index = 0
         self._header = ""
         self._build_ui()
@@ -377,8 +378,10 @@ class PanelWindow(QWidget):
                 self.collapsed ^= {it.tier}
                 self._rebuild()
         elif not is_desc_visible(it.row, self.revealed, self.reveal_all):
-            self.revealed.add(it.row.api_name)
+            api = it.row.api_name
+            self.revealed.add(api)
             self._rebuild()
+            QTimer.singleShot(self._reveal_ms, lambda: self._hide_again(api))
 
     def _on_click(self, index) -> None:
         if not index.isValid():
@@ -389,6 +392,11 @@ class PanelWindow(QWidget):
         else:
             self._list.viewport().update()
         self.setFocus()
+
+    def _hide_again(self, api: str) -> None:
+        if api in self.revealed:
+            self.revealed.discard(api)
+            self._rebuild()
 
     def handle_nav(self, action: NavAction) -> None:
         {

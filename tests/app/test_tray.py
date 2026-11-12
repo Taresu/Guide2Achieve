@@ -31,3 +31,17 @@ def test_panel_menu_items_call_callbacks(qtbot, monkeypatch, tmp_path):
     acts["Abrir painel"].trigger()
     acts["Gravar atalho do controle…"].trigger()
     assert calls == ["open", "rec"]
+
+
+def test_pause_toggle_updates_settings_and_pauser(qtbot, monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    from guide2achieve.ui.game_pause import GamePauser
+
+    s = Settings()
+    pauser = GamePauser("esc", send=lambda k: None)
+    saved = []
+    tray = Tray(s, lambda: saved.append(1), _Stub(), _Stub(), _Stub(), open_panel=lambda: None, pauser=pauser)
+    act = next(a for a in tray._menu.actions() if a.text() == "Pausar o jogo ao abrir o painel")
+    assert act.isChecked()
+    act.trigger()
+    assert s.pause_game is False and pauser.enabled is False and saved

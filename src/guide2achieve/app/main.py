@@ -21,6 +21,7 @@ from guide2achieve.steam.account import current_user, steam_language
 from guide2achieve.steam.paths import find_steam_root, game_name, stats_dir
 from guide2achieve.steam.running import running_games
 from guide2achieve.ui.combo_dialog import ComboDialog
+from guide2achieve.ui.game_pause import GamePauser
 from guide2achieve.ui.gamepad import GamepadWatcher
 from guide2achieve.ui.hotkey import GlobalHotkey
 from guide2achieve.ui.panel import PanelWindow
@@ -101,7 +102,8 @@ def main() -> int:
 
     gamepad = GamepadWatcher(settings.pad_combo)
     panel = PanelWindow(IconCache(cdir), settings.reveal_hidden)
-    panel_ctl = PanelController(panel, load_current, gamepad)
+    pauser = GamePauser(settings.pause_key, enabled=settings.pause_game)
+    panel_ctl = PanelController(panel, load_current, gamepad, pauser=pauser)
     gamepad.combo_pressed.connect(panel_ctl.toggle)
 
     def on_reveal_all(value: bool) -> None:
@@ -130,7 +132,7 @@ def main() -> int:
         dlg.show()
 
     tray = Tray(settings, save, controller, queue, sound,
-                open_panel=panel_ctl.toggle, record_combo=record_combo)
+                open_panel=panel_ctl.toggle, record_combo=record_combo, pauser=pauser)
     tray.show()
     app.aboutToQuit.connect(gamepad.stop)
     app.aboutToQuit.connect(hotkey.stop)

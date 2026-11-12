@@ -28,6 +28,8 @@ class Settings:
     panel_hotkey: str = "<ctrl>+<shift>+a"
     pad_combo: list[int] = field(default_factory=lambda: list(DEFAULT_PAD_COMBO))
     reveal_hidden: bool = False
+    pause_game: bool = True
+    pause_key: str = "esc"
 
     def __post_init__(self) -> None:
         if not _valid_combo(self.pad_combo):

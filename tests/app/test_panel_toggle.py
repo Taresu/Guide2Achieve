@@ -45,3 +45,42 @@ def test_loader_error_shows_message(qtbot):
     c.toggle()
     qtbot.waitUntil(panel.isVisible, timeout=2000)
     assert "Nenhum jogo" in panel.header_text()
+
+
+class FakePauser:
+    def __init__(self):
+        self.calls = []
+
+    def pause(self):
+        self.calls.append("pause")
+
+    def resume(self):
+        self.calls.append("resume")
+
+
+def test_pauses_running_game_before_open_and_resumes_after_close(qtbot):
+    panel = PanelWindow(FakeIcons())
+    qtbot.addWidget(panel)
+    watcher = GamepadWatcher([6, 3], pattern="/nonexistent/js*")
+    pauser = FakePauser()
+    seen_visible = []
+    pauser.pause = lambda: (seen_visible.append(panel.isVisible()), pauser.calls.append("pause"))
+    c = PanelController(panel, lambda: data(is_running=True), watcher, pauser=pauser, focus_delay_ms=20)
+    c.toggle()
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    assert pauser.calls == ["pause"] and seen_visible == [False]  # pausou com o jogo ainda em foco
+    c.toggle()
+    qtbot.waitUntil(lambda: pauser.calls == ["pause", "resume"], timeout=2000)
+
+
+def test_no_pause_when_showing_last_game(qtbot):
+    panel = PanelWindow(FakeIcons())
+    qtbot.addWidget(panel)
+    watcher = GamepadWatcher([6, 3], pattern="/nonexistent/js*")
+    pauser = FakePauser()
+    c = PanelController(panel, lambda: data(is_running=False), watcher, pauser=pauser, focus_delay_ms=20)
+    c.toggle()
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    c.toggle()
+    qtbot.wait(100)
+    assert pauser.calls == []

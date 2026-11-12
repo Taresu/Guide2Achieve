@@ -31,3 +31,8 @@ def test_new_fields_defaults_and_invalid_combo(tmp_path):
     p.write_text('{"pad_combo": [2, 6]}')
     assert Settings.load(p).pad_combo == [2, 6]
     assert Settings().panel_hotkey == "<ctrl>+<shift>+a"
+
+
+def test_pause_settings_defaults(tmp_path):
+    s = Settings()
+    assert s.pause_game is True and s.pause_key == "esc"
