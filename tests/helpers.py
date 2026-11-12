@@ -16,3 +16,9 @@ def rows3():
 class FakeIcons:
     def path_for(self, appid, icon):
         return None
+
+
+def data(is_running=True):
+    from guide2achieve.app.panel_data import PanelData
+
+    return PanelData(10, "Jogo Teste", rows3(), is_running)

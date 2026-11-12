@@ -44,3 +44,11 @@ FILTER_LABELS = {"ALL": "Todas", "PENDING": "Pendentes", "UNLOCKED": "Obtidas", 
 SORT_LABELS = {"DEFAULT": "Padrão", "RARITY": "Raridade", "DATE": "Data", "NAME": "Nome"}
 UNLOCKED_ON = "Obtida em {date}"
 UNLOCKED_NO_DATE = "Obtida"
+
+PANEL_LAST_GAME = "Último jogo: {game}"
+PANEL_PROGRESS = "{unlocked}/{total} · {pct}%"
+PANEL_SORT = "Ordenar: {label}"
+PANEL_SEARCH = "Buscar conquista…"
+PANEL_SECRET = "Conquista secreta — confirme para revelar"
+PANEL_FOOTER = "▼ Confirmar   ▶ Voltar   ◀ Ordenar   ▲ Revelar secretas   LB/RB Filtros"
+PANEL_NO_GAME = "Nenhum jogo com conquistas encontrado ainda."

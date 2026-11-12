@@ -1,0 +1,416 @@
+"""Painel do jogo atual: janela com foco por cima do jogo (spec §5.3, §5.5, §9)."""
+
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+
+from PySide6.QtCore import (
+    QAbstractListModel, QModelIndex, QRect, QSize, Qt, QTimer, Signal,
+)
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPixmap
+from PySide6.QtWidgets import (
+    QLabel, QLineEdit, QListView, QProgressBar, QStyledItemDelegate, QVBoxLayout, QWidget,
+)
+
+from guide2achieve import strings
+from guide2achieve.core.panel_model import (
+    Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, panel_stats, view_items,
+)
+from guide2achieve.core.tiers import Tier, format_percent
+from guide2achieve.ui.gamepad import NavAction
+from guide2achieve.ui.overlay import _gradient
+
+WIDTH = 560
+ROW_H = 68
+SECTION_H = 40
+BG = QColor(10, 18, 40, 240)
+SELECTED = QColor(61, 123, 255, 90)
+TEXT = QColor(238, 240, 246)
+MUTED = QColor(255, 255, 255, 150)
+_FILTERS = list(Filter)
+_SORTS = list(Sort)
+
+
+def _font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
+    f = QFont()
+    f.setPixelSize(px)
+    f.setWeight(weight)
+    return f
+
+
+class _Model(QAbstractListModel):
+    def __init__(self) -> None:
+        super().__init__()
+        self.items: list[ViewItem] = []
+
+    def set_items(self, items: list[ViewItem]) -> None:
+        self.beginResetModel()
+        self.items = items
+        self.endResetModel()
+
+    def rowCount(self, parent=QModelIndex()) -> int:  # noqa: N802
+        return 0 if parent.isValid() else len(self.items)
+
+    def data(self, index, role=Qt.DisplayRole):
+        if role == Qt.UserRole and index.isValid():
+            return self.items[index.row()]
+        return None
+
+    def refresh_api(self, api_name: str) -> None:
+        for i, it in enumerate(self.items):
+            if it.row and it.row.api_name == api_name:
+                idx = self.index(i)
+                self.dataChanged.emit(idx, idx)
+
+
+class _Delegate(QStyledItemDelegate):
+    def __init__(self, panel: "PanelWindow") -> None:
+        super().__init__(panel)
+        self._panel = panel
+
+    def sizeHint(self, option, index) -> QSize:  # noqa: N802
+        it: ViewItem = index.data(Qt.UserRole)
+        return QSize(0, SECTION_H if it.kind == "section" else ROW_H)  # largura = a da view
+
+    def paint(self, p: QPainter, option, index) -> None:
+        it: ViewItem = index.data(Qt.UserRole)
+        r: QRect = option.rect
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing)
+        if index.row() == self._panel.current_index():
+            p.setPen(Qt.NoPen)
+            p.setBrush(SELECTED)
+            p.drawRoundedRect(r.adjusted(4, 2, -4, -2), 8, 8)
+        if it.kind == "section":
+            self._paint_section(p, r, it)
+        else:
+            self._paint_row(p, r, it)
+        p.restore()
+
+    def _paint_section(self, p: QPainter, r: QRect, it: ViewItem) -> None:
+        dot = QRect(r.left() + 14, r.center().y() - 7, 14, 14)
+        p.setPen(Qt.NoPen)
+        p.setBrush(_gradient(it.tier, dot))
+        p.drawEllipse(dot)
+        arrow = "▸" if it.collapsed else "▾"
+        got, total = it.count or (0, 0)
+        p.setPen(TEXT)
+        p.setFont(_font(14, QFont.DemiBold))
+        p.drawText(r.adjusted(38, 0, -16, 0), Qt.AlignVCenter | Qt.AlignLeft,
+                   f"{arrow}  {it.tier.label}  {got}/{total}")
+
+    def _paint_row(self, p: QPainter, r: QRect, it: ViewItem) -> None:
+        row = it.row
+        done = row.unlocked_at is not None
+        icon = QRect(r.left() + 14, r.top() + (r.height() - 48) // 2, 48, 48)
+        pm = self._panel.icon_pixmap(row.icon if done else row.icon_gray)
+        if pm is not None and not pm.isNull():
+            p.drawPixmap(icon, pm)
+        else:
+            p.setPen(Qt.NoPen)
+            p.setBrush(_gradient(it.tier, icon))
+            p.drawRoundedRect(icon, 6, 6)
+            if not done:
+                p.setBrush(QColor(0, 0, 0, 120))
+                p.drawRoundedRect(icon, 6, 6)
+
+        right_w = 130
+        x = icon.right() + 12
+        text_w = r.right() - right_w - x
+        name_font = _font(14, QFont.DemiBold)
+        p.setFont(name_font)
+        p.setPen(TEXT if done else QColor(238, 240, 246, 210))
+        p.drawText(QRect(x, r.top() + 10, text_w, 20), Qt.AlignLeft | Qt.AlignVCenter,
+                   QFontMetrics(name_font).elidedText(row.name, Qt.ElideRight, text_w))
+        desc_font = _font(12)
+        p.setFont(desc_font)
+        p.setPen(MUTED)
+        visible = is_desc_visible(row, self._panel.revealed, self._panel.reveal_all)
+        desc = row.desc if visible else strings.PANEL_SECRET
+        p.drawText(QRect(x, r.top() + 32, text_w, 18), Qt.AlignLeft | Qt.AlignVCenter,
+                   QFontMetrics(desc_font).elidedText(desc, Qt.ElideRight, text_w))
+
+        rx = r.right() - right_w
+        p.setFont(_font(11))
+        parts = [row.band.label if row.band else "", format_percent(row.percent) if row.percent is not None else ""]
+        p.drawText(QRect(rx, r.top() + 10, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter,
+                   " · ".join(x for x in parts if x))
+        if done:
+            p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter,
+                       format_unlock_date(row.unlocked_at or 0))
+
+
+class PanelWindow(QWidget):
+    closed = Signal()
+    reveal_all_changed = Signal(bool)
+    _icon_ready = Signal(str, str)
+
+    def __init__(self, icons, reveal_all: bool = False) -> None:
+        super().__init__(None, Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self._icons = icons
+        self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="g2a-icon")
+        self._pixmaps: dict[str, QPixmap | None] = {}
+        self._icon_ready.connect(self._on_icon)
+        self._data = None
+        self.filter = Filter.ALL
+        self.sort = Sort.DEFAULT
+        self.query = ""
+        self.collapsed: set[Tier] = set()
+        self.revealed: set[str] = set()
+        self.reveal_all = reveal_all
+        self._index = 0
+        self._header = ""
+        self._build_ui()
+        self._place()
+
+    # ---------- construção ----------
+    def _build_ui(self) -> None:
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(20, 22, 12, 14)
+        lay.setSpacing(8)
+        self._title = QLabel()
+        self._title.setFont(_font(20, QFont.Bold))
+        self._progress_text = QLabel()
+        self._progress = QProgressBar()
+        self._progress.setTextVisible(False)
+        self._progress.setFixedHeight(6)
+        self._tiers = QLabel()
+        self._tabs = QLabel()
+        self._sort = QLabel()
+        self._search = QLineEdit()
+        self._search.setPlaceholderText(strings.PANEL_SEARCH)
+        self._search.setFocusPolicy(Qt.NoFocus)
+        self._list = QListView()
+        self._list.setFocusPolicy(Qt.NoFocus)
+        self._list.setUniformItemSizes(False)
+        self._list.setVerticalScrollMode(QListView.ScrollPerPixel)
+        self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self._model = _Model()
+        self._list.setModel(self._model)
+        self._list.setItemDelegate(_Delegate(self))
+        self._footer = QLabel(strings.PANEL_FOOTER)
+        self._footer.setFont(_font(11))
+        for wdg in (self._title, self._progress_text, self._progress, self._tiers, self._tabs,
+                    self._sort, self._search, self._list, self._footer):
+            lay.addWidget(wdg)
+        self.setStyleSheet(
+            "QLabel { color: #eef0f6; background: transparent; }"
+            "QLineEdit { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);"
+            " border-radius: 6px; padding: 6px 8px; font-size: 13px; }"
+            "QListView { background: transparent; border: none; }"
+            "QProgressBar { background: rgba(255,255,255,0.12); border: none; border-radius: 3px; }"
+            "QProgressBar::chunk { background: #9fb4ff; border-radius: 3px; }"
+        )
+
+    def _place(self) -> None:
+        geo = QGuiApplication.primaryScreen().availableGeometry()
+        self.setFixedSize(WIDTH, geo.height())
+        self.move(geo.right() + 1 - WIDTH, geo.top())
+
+    def paintEvent(self, _event) -> None:
+        p = QPainter(self)
+        p.fillRect(self.rect(), BG)
+        p.end()
+
+    # ---------- dados ----------
+    def show_data(self, data) -> None:
+        self._data = data
+        self.filter, self.sort, self.query = Filter.ALL, Sort.DEFAULT, ""
+        self.collapsed, self.revealed = set(), set()
+        self._index = 0
+        self._search.setText("")
+        stats = panel_stats(data.rows)
+        title = data.game if data.is_running else strings.PANEL_LAST_GAME.format(game=data.game)
+        progress = strings.PANEL_PROGRESS.format(unlocked=stats.unlocked, total=stats.total, pct=stats.percent)
+        self._header = f"{title}\n{progress}"
+        self._title.setText(title)
+        self._progress_text.setText(progress)
+        self._progress.setRange(0, max(stats.total, 1))
+        self._progress.setValue(stats.unlocked)
+        self._progress.show()
+        self._tiers.setText("   ".join(f"{t.label} {got}/{tot}" for t, (got, tot) in stats.by_tier.items()))
+        self._rebuild()
+
+    def show_message(self, text: str) -> None:
+        self._data = None
+        self._header = text
+        self._title.setText(text)
+        for wdg in (self._progress_text, self._tiers, self._tabs, self._sort):
+            wdg.setText("")
+        self._progress.hide()
+        self._model.set_items([])
+        self._index = 0
+
+    def header_text(self) -> str:
+        return self._header
+
+    def items(self) -> list[ViewItem]:
+        return self._model.items
+
+    def current_index(self) -> int:
+        return self._index
+
+    def _rebuild(self) -> None:
+        if self._data is None:
+            return
+        items = view_items(self._data.rows, self.filter, self.sort, self.query,
+                           self.collapsed, self.revealed, self.reveal_all)
+        self._model.set_items(items)
+        self._index = max(0, min(self._index, len(items) - 1))
+        self._tabs.setText("   ".join(f"<b>[{f.label}]</b>" if f is self.filter else f.label for f in _FILTERS))
+        self._sort.setText(strings.PANEL_SORT.format(label=self.sort.label))
+        self._scroll()
+
+    def _scroll(self) -> None:
+        if self._index == 0:
+            self._list.scrollToTop()
+        elif self._model.items:
+            self._list.scrollTo(self._model.index(self._index))
+        self._list.viewport().update()
+
+    # ---------- ícones ----------
+    def icon_pixmap(self, icon: str) -> QPixmap | None:
+        if not icon or self._data is None:
+            return None
+        if icon not in self._pixmaps:
+            self._pixmaps[icon] = None
+            appid = self._data.appid
+            self._pool.submit(self._load_icon, appid, icon)
+        return self._pixmaps[icon]
+
+    def _load_icon(self, appid: int, icon: str) -> None:
+        try:
+            path = self._icons.path_for(appid, icon)
+        except Exception:
+            path = None
+        if path is not None:
+            self._icon_ready.emit(icon, str(path))
+
+    def _on_icon(self, icon: str, path: str) -> None:
+        pm = QPixmap(path)
+        if not pm.isNull():
+            self._pixmaps[icon] = pm.scaled(48, 48, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            self._list.viewport().update()
+
+    # ---------- abrir / fechar ----------
+    def open(self) -> None:
+        self._place()
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        self.setFocus()
+        QTimer.singleShot(0, self._scroll)  # depois do layout real da janela
+
+    def close_panel(self) -> None:
+        self.hide()
+        self.closed.emit()
+
+    def toggle(self) -> None:
+        self.close_panel() if self.isVisible() else self.open()
+
+    # ---------- navegação ----------
+    def _move(self, delta: int) -> None:
+        if self._model.items:
+            self._index = max(0, min(self._index + delta, len(self._model.items) - 1))
+            self._scroll()
+
+    def _cycle_filter(self, delta: int) -> None:
+        self.filter = _FILTERS[(_FILTERS.index(self.filter) + delta) % len(_FILTERS)]
+        self._index = 0
+        self._rebuild()
+
+    def _cycle_sort(self) -> None:
+        self.sort = _SORTS[(_SORTS.index(self.sort) + 1) % len(_SORTS)]
+        self._rebuild()
+
+    def _toggle_reveal_all(self) -> None:
+        self.reveal_all = not self.reveal_all
+        self.reveal_all_changed.emit(self.reveal_all)
+        self._rebuild()
+
+    def _confirm(self) -> None:
+        if not self._model.items:
+            return
+        it = self._model.items[self._index]
+        if it.kind == "section":
+            self.collapsed ^= {it.tier}
+            self._rebuild()
+        elif not is_desc_visible(it.row, self.revealed, self.reveal_all):
+            self.revealed.add(it.row.api_name)
+            self._rebuild()
+
+    def handle_nav(self, action: NavAction) -> None:
+        {
+            NavAction.UP: lambda: self._move(-1),
+            NavAction.DOWN: lambda: self._move(1),
+            NavAction.LEFT: lambda: self._cycle_filter(-1),
+            NavAction.PREV_TAB: lambda: self._cycle_filter(-1),
+            NavAction.RIGHT: lambda: self._cycle_filter(1),
+            NavAction.NEXT_TAB: lambda: self._cycle_filter(1),
+            NavAction.CONFIRM: self._confirm,
+            NavAction.BACK: self.close_panel,
+            NavAction.SORT: self._cycle_sort,
+            NavAction.REVEAL_ALL: self._toggle_reveal_all,
+        }[action]()
+
+    def _set_query(self, q: str) -> None:
+        self.query = q
+        self._search.setText(q)
+        self._index = 0
+        self._rebuild()
+
+    def keyPressEvent(self, e) -> None:  # noqa: N802
+        key = e.key()
+        keymap = {
+            Qt.Key_Up: NavAction.UP, Qt.Key_Down: NavAction.DOWN,
+            Qt.Key_Return: NavAction.CONFIRM, Qt.Key_Enter: NavAction.CONFIRM,
+            Qt.Key_Tab: NavAction.NEXT_TAB, Qt.Key_Backtab: NavAction.PREV_TAB,
+            Qt.Key_F3: NavAction.SORT, Qt.Key_F4: NavAction.REVEAL_ALL,
+        }
+        if key in keymap:
+            self.handle_nav(keymap[key])
+        elif key == Qt.Key_PageDown:
+            self._move(8)
+        elif key == Qt.Key_PageUp:
+            self._move(-8)
+        elif key == Qt.Key_Escape:
+            if self.query:
+                self._set_query("")
+            else:
+                self.close_panel()
+        elif key == Qt.Key_Backspace:
+            if self.query:
+                self._set_query(self.query[:-1])
+        elif e.text() and e.text().isprintable():
+            self._set_query(self.query + e.text())
+        else:
+            super().keyPressEvent(e)
+
+    def focusNextPrevChild(self, _next: bool) -> bool:  # noqa: N802
+        return False  # Tab troca o filtro, não o foco
+
+
+def _demo() -> None:  # verificação visual manual com dados reais
+    from PySide6.QtWidgets import QApplication
+
+    from guide2achieve.app.panel_data import load_panel_data, pick_appid
+    from guide2achieve.app.settings import cache_dir
+    from guide2achieve.services.icons import IconCache
+    from guide2achieve.services.rarity import RarityCache
+    from guide2achieve.steam.account import current_user, steam_language
+    from guide2achieve.steam.paths import find_steam_root, stats_dir
+    from guide2achieve.steam.running import current_game
+
+    app = QApplication.instance() or QApplication([])
+    root = find_steam_root()
+    user = current_user(root)
+    sdir = stats_dir(root)
+    appid, running = pick_appid(sdir, user.account_id, current_game())
+    data = load_panel_data(root, sdir, user.account_id, appid, running, RarityCache(cache_dir()), steam_language())
+    w = PanelWindow(IconCache(cache_dir()))
+    w.show_data(data)
+    w.closed.connect(app.quit)
+    w.open()
+    app.exec()

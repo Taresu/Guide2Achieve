@@ -1,0 +1,154 @@
+from PySide6.QtCore import Qt
+
+from guide2achieve.core.panel_model import Filter, Sort
+from guide2achieve.ui.gamepad import NavAction
+from guide2achieve.ui.panel import PanelWindow
+from tests.helpers import FakeIcons, data
+
+
+def make(qtbot, **kw):
+    w = PanelWindow(FakeIcons(), **kw)
+    qtbot.addWidget(w)
+    w.show_data(data())
+    return w
+
+
+def row_names(w):
+    return [i.row.api_name for i in w.items() if i.row]
+
+
+def test_flags_take_focus_and_stay_on_top(qtbot):
+    w = PanelWindow(FakeIcons())
+    qtbot.addWidget(w)
+    f = w.windowFlags()
+    assert f & Qt.WindowStaysOnTopHint and f & Qt.FramelessWindowHint
+    assert not (f & Qt.WindowTransparentForInput) and not (f & Qt.WindowDoesNotAcceptFocus)
+    assert w.width() == 560
+
+
+def test_show_data_and_navigation(qtbot):
+    w = make(qtbot)
+    assert [i.kind for i in w.items()][:2] == ["section", "row"] and w.current_index() == 0
+    w.handle_nav(NavAction.DOWN)
+    assert w.current_index() == 1
+    w.handle_nav(NavAction.UP)
+    w.handle_nav(NavAction.UP)
+    assert w.current_index() == 0  # não passa do topo
+    for _ in range(20):
+        w.handle_nav(NavAction.DOWN)
+    assert w.current_index() == len(w.items()) - 1  # nem do fim
+
+
+def test_header_texts(qtbot):
+    w = make(qtbot)
+    assert "Jogo Teste" in w.header_text() and "2/4 · 50%" in w.header_text()
+    w.show_data(data(is_running=False))
+    assert "Último jogo: Jogo Teste" in w.header_text()
+
+
+def test_tabs_sort_and_collapse(qtbot):
+    w = make(qtbot)
+    w.handle_nav(NavAction.NEXT_TAB)
+    assert w.filter is Filter.PENDING and row_names(w) == ["S", "H"]
+    w.handle_nav(NavAction.PREV_TAB)
+    w.handle_nav(NavAction.PREV_TAB)
+    assert w.filter is Filter.HIDDEN
+    w.handle_nav(NavAction.RIGHT)
+    assert w.filter is Filter.ALL
+    w.handle_nav(NavAction.SORT)
+    assert w.sort is Sort.RARITY
+    w.handle_nav(NavAction.CONFIRM)  # índice 0 = seção Ouro
+    assert w.items()[0].collapsed
+    w.handle_nav(NavAction.CONFIRM)
+    assert not w.items()[0].collapsed
+
+
+def test_reveal_single_and_all(qtbot):
+    w = make(qtbot)
+    idx = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "H")
+    while w.current_index() < idx:
+        w.handle_nav(NavAction.DOWN)
+    w.handle_nav(NavAction.CONFIRM)
+    assert "H" in w.revealed
+    with qtbot.waitSignal(w.reveal_all_changed) as sig:
+        w.handle_nav(NavAction.REVEAL_ALL)
+    assert sig.args == [True] and w.reveal_all
+
+
+def test_typing_goes_to_search_and_esc(qtbot):
+    w = make(qtbot)
+    w.open()
+    qtbot.keyClicks(w, "prata")
+    assert w.query == "prata" and row_names(w) == ["S"]
+    qtbot.keyClick(w, Qt.Key_Backspace)
+    assert w.query == "prat"
+    qtbot.keyClick(w, Qt.Key_Escape)
+    assert w.query == "" and w.isVisible()
+    with qtbot.waitSignal(w.closed):
+        qtbot.keyClick(w, Qt.Key_Escape)
+    assert not w.isVisible()
+
+
+def test_keyboard_shortcuts(qtbot):
+    w = make(qtbot)
+    w.open()
+    qtbot.keyClick(w, Qt.Key_Down)
+    assert w.current_index() == 1
+    qtbot.keyClick(w, Qt.Key_Tab)
+    assert w.filter is Filter.PENDING
+    qtbot.keyClick(w, Qt.Key_Backtab)
+    assert w.filter is Filter.ALL
+    qtbot.keyClick(w, Qt.Key_F3)
+    assert w.sort is Sort.RARITY
+    qtbot.keyClick(w, Qt.Key_F4)
+    assert w.reveal_all
+
+
+def test_back_closes(qtbot):
+    w = make(qtbot)
+    w.open()
+    with qtbot.waitSignal(w.closed):
+        w.handle_nav(NavAction.BACK)
+
+
+def test_message_mode(qtbot):
+    w = PanelWindow(FakeIcons())
+    qtbot.addWidget(w)
+    w.show_message("Nenhum jogo com conquistas encontrado ainda.")
+    assert w.items() == [] and "Nenhum jogo" in w.header_text()
+    w.handle_nav(NavAction.DOWN)  # não quebra sem itens
+    w.handle_nav(NavAction.CONFIRM)
+
+
+def test_paints_without_error(qtbot):
+    w = make(qtbot)
+    w.open()
+    w.grab()  # força o delegate a pintar seções e linhas
+
+
+def _big_data():
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.panel_model import build_rows
+    from tests.helpers import d
+
+    defs = [d(f"A{i}", i % 32, f"Conquista {i}", "uma descrição bem comprida " * 4) for i in range(120)]
+    return PanelData(10, "Grande", build_rows(defs, {}, {f"A{i}": float(i % 90) for i in range(120)}, "english"), True)
+
+
+def test_opens_scrolled_to_top_without_horizontal_scroll(qtbot):
+    w = PanelWindow(FakeIcons())
+    qtbot.addWidget(w)
+    w.show_data(_big_data())
+    w.open()
+    qtbot.wait(300)
+    assert w._list.verticalScrollBar().value() == 0
+    assert w._list.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
+    for _ in range(40):
+        w.handle_nav(NavAction.DOWN)
+    qtbot.wait(50)
+    assert w._list.verticalScrollBar().value() > 0
+    w.close_panel()
+    w.show_data(_big_data())
+    w.open()
+    qtbot.wait(300)
+    assert w._list.verticalScrollBar().value() == 0
