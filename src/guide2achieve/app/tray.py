@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QAction, QBrush, QColor, QCursor, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QAction, QCursor, QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from guide2achieve import strings
@@ -11,30 +10,11 @@ from guide2achieve.app.autostart import is_autostart, launch_command, set_autost
 from guide2achieve.app.settings import Settings
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.tiers import Tier
+from guide2achieve.ui.trophies import trophy_pixmap
 
 
 def trophy_icon() -> QIcon:
-    pm = QPixmap(64, 64)
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.Antialiasing)
-    g = QLinearGradient(QPointF(10, 6), QPointF(54, 58))
-    g.setColorAt(0, QColor("#ffe28a"))
-    g.setColorAt(1, QColor("#c99a1c"))
-    p.setPen(Qt.NoPen)
-    p.setBrush(QBrush(g))
-    cup = QPainterPath()
-    cup.moveTo(16, 8); cup.lineTo(48, 8); cup.lineTo(46, 26)
-    cup.cubicTo(44, 36, 38, 40, 32, 40); cup.cubicTo(26, 40, 20, 36, 18, 26); cup.closeSubpath()
-    p.drawPath(cup)
-    p.drawRect(QRectF(29, 40, 6, 9))
-    p.drawRoundedRect(QRectF(20, 49, 24, 7), 2, 2)
-    p.setBrush(Qt.NoBrush)
-    pen = p.pen(); pen.setStyle(Qt.SolidLine); pen.setColor(QColor("#c99a1c")); pen.setWidth(4); p.setPen(pen)
-    p.drawArc(QRectF(6, 10, 16, 16), 90 * 16, 180 * 16)
-    p.drawArc(QRectF(42, 10, 16, 16), 270 * 16, 180 * 16)
-    p.end()
-    return QIcon(pm)
+    return QIcon(trophy_pixmap(Tier.GOLD, 64))
 
 
 class Tray:

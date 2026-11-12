@@ -19,6 +19,7 @@ from guide2achieve.core.panel_model import (
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
+from guide2achieve.ui.trophies import trophy_pixmap
 
 WIDTH = 560
 ROW_H = 68
@@ -88,10 +89,7 @@ class _Delegate(QStyledItemDelegate):
         p.restore()
 
     def _paint_section(self, p: QPainter, r: QRect, it: ViewItem) -> None:
-        dot = QRect(r.left() + 14, r.center().y() - 7, 14, 14)
-        p.setPen(Qt.NoPen)
-        p.setBrush(_gradient(it.tier, dot))
-        p.drawEllipse(dot)
+        p.drawPixmap(QRect(r.left() + 10, r.center().y() - 12, 24, 24), trophy_pixmap(it.tier, 48))
         arrow = "▸" if it.collapsed else "▾"
         got, total = it.count or (0, 0)
         p.setPen(TEXT)

@@ -75,3 +75,5 @@ Design: `docs/superpowers/specs/2026-11-11-guide2achieve-design.md`.
 ## Licença
 
 MIT. Sons originais gerados por `tools/make_sounds.py`. Sem marcas ou assets da Sony/PlayStation.
+
+Ícone de troféu: **[Prize icons created by vectorsmarket15 - Flaticon](https://www.flaticon.com/free-icons/prize)**. Ele usa a licença do Flaticon, com atribuição, e não a MIT. As variantes de prata, bronze e platina são recolorações geradas por `tools/make_trophies.py`. Veja `src/guide2achieve/assets/trophies/CREDITS.md`.

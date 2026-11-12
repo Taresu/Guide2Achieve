@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QWidget
 
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.tiers import Tier
+from guide2achieve.ui.trophies import trophy_pixmap
 
 MARGIN = 24
 TIER_GRADIENT = {
@@ -136,10 +137,11 @@ class TrophyToast(_Overlay):
             p.fillRect(icon, QBrush(_gradient(self.n.tier, icon)))
         p.restore()
 
-        badge = QRectF(icon.right() - 13, icon.bottom() - 13, 20, 20)
+        badge = QRectF(icon.right() - 16, icon.bottom() - 16, 26, 26)
         p.setPen(QPen(QColor(28, 30, 36), 2))
-        p.setBrush(QBrush(_gradient(self.n.tier, badge)))
+        p.setBrush(QColor(44, 47, 56))
         p.drawEllipse(badge)
+        p.drawPixmap(badge.adjusted(3, 3, -3, -3).toRect(), trophy_pixmap(self.n.tier, 40))
 
         x = icon.right() + 14
         width = self.width() - x - 16
@@ -210,9 +212,8 @@ class PlatinumBanner(_Overlay):
         p.setPen(Qt.NoPen)
         p.setBrush(QBrush(halo))
         p.drawEllipse(glow)
-        medal = QRectF(r.center().x() - 22, 26, 44, 44)
-        p.setBrush(QBrush(_gradient(Tier.PLATINUM, medal)))
-        p.drawEllipse(medal)
+        medal = QRectF(r.center().x() - 30, 18, 60, 60)
+        p.drawPixmap(medal.toRect(), trophy_pixmap(Tier.PLATINUM, 120))
 
         p.setPen(QColor(238, 243, 255))
         title = _font(20, QFont.Bold)
