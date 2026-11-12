@@ -13,7 +13,7 @@ from guide2achieve.core.tiers import RarityBand, Tier, band_for, tier_for
 from guide2achieve.steam.schema import AchievementDef
 from guide2achieve.steam.userstats import Unlocks
 
-SECTION_ORDER = (Tier.GOLD, Tier.SILVER, Tier.BRONZE)
+SECTION_ORDER = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)  # mais fáceis primeiro (spec §10)
 
 
 @dataclass(frozen=True)
@@ -124,7 +124,7 @@ def _sort_key(sort: Sort):
         return lambda r: (r.unlocked_at is None, -(r.unlocked_at or 0), pct_desc(r))
     if sort is Sort.NAME:
         return lambda r: _fold(r.name)
-    return lambda r: (r.unlocked_at is not None, pct_desc(r))
+    return pct_desc  # padrão: % global decrescente, obtidas e pendentes juntas (spec §10)
 
 
 def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
@@ -141,6 +141,8 @@ def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
         items.append(ViewItem("section", tier, count=count, collapsed=is_collapsed))
         if not is_collapsed:
             items.extend(ViewItem("row", tier, row=r) for r in group)
+    if rows and all(r.unlocked_at is not None for r in rows):
+        items.append(ViewItem("section", Tier.PLATINUM, count=(1, 1)))
     return items
 
 

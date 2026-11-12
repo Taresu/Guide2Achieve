@@ -32,23 +32,31 @@ def test_stats_empty():
 def test_sections_order_and_default_sort():
     items = view_items(rows3(), Filter.ALL, Sort.DEFAULT, "", set(), set(), False)
     assert [(i.kind, i.tier, i.row.api_name if i.row else None) for i in items] == [
-        ("section", Tier.GOLD, None), ("row", Tier.GOLD, "G"),
+        ("section", Tier.BRONZE, None), ("row", Tier.BRONZE, "B"), ("row", Tier.BRONZE, "H"),
         ("section", Tier.SILVER, None), ("row", Tier.SILVER, "S"),
-        ("section", Tier.BRONZE, None), ("row", Tier.BRONZE, "H"), ("row", Tier.BRONZE, "B")]
-    assert items[4].count == (1, 2)
+        ("section", Tier.GOLD, None), ("row", Tier.GOLD, "G")]
+    assert items[0].count == (1, 2)
+
+
+def test_platinum_section_only_when_mastered():
+    rows = build_rows([d("A", 0, "A"), d("B", 1, "B")], {(1, 0): 5, (1, 1): 6}, {"A": 80.0, "B": 2.0}, "english")
+    items = view_items(rows, Filter.ALL, Sort.DEFAULT, "", set(), set(), False)
+    assert items[-1].kind == "section" and items[-1].tier is Tier.PLATINUM and items[-1].count == (1, 1)
+    assert not any(i.tier is Tier.PLATINUM for i in view_items(rows3(), Filter.ALL, Sort.DEFAULT, "", set(), set(), False))
 
 
 def test_filters():
     def n(f):
         return names(view_items(rows3(), f, Sort.DEFAULT, "", set(), set(), False))
-    assert n(Filter.PENDING) == ["S", "H"]
-    assert n(Filter.UNLOCKED) == ["G", "B"]
+    assert n(Filter.PENDING) == ["H", "S"]
+    assert n(Filter.UNLOCKED) == ["B", "G"]
     assert n(Filter.HIDDEN) == ["H"]
 
 
 def test_collapsed_section_shows_header_only():
     items = view_items(rows3(), Filter.ALL, Sort.DEFAULT, "", {Tier.BRONZE}, set(), False)
-    assert items[-1].kind == "section" and items[-1].collapsed and items[-1].count == (1, 2)
+    assert items[0].kind == "section" and items[0].collapsed and items[0].count == (1, 2)
+    assert items[1].kind == "section" and items[1].tier is Tier.SILVER
 
 
 def test_rows_without_percent_sort_last_in_rarity():

@@ -49,7 +49,7 @@ def test_header_texts(qtbot):
 def test_tabs_sort_and_collapse(qtbot):
     w = make(qtbot)
     w.handle_nav(NavAction.NEXT_TAB)
-    assert w.filter is Filter.PENDING and row_names(w) == ["S", "H"]
+    assert w.filter is Filter.PENDING and row_names(w) == ["H", "S"]
     w.handle_nav(NavAction.PREV_TAB)
     w.handle_nav(NavAction.PREV_TAB)
     assert w.filter is Filter.HIDDEN
@@ -57,7 +57,7 @@ def test_tabs_sort_and_collapse(qtbot):
     assert w.filter is Filter.ALL
     w.handle_nav(NavAction.SORT)
     assert w.sort is Sort.RARITY
-    w.handle_nav(NavAction.CONFIRM)  # índice 0 = seção Ouro
+    w.handle_nav(NavAction.CONFIRM)  # índice 0 = seção Bronze
     assert w.items()[0].collapsed
     w.handle_nav(NavAction.CONFIRM)
     assert not w.items()[0].collapsed
@@ -152,3 +152,18 @@ def test_opens_scrolled_to_top_without_horizontal_scroll(qtbot):
     w.open()
     qtbot.wait(300)
     assert w._list.verticalScrollBar().value() == 0
+
+
+def test_mouse_click_toggles_section_and_selects_row(qtbot):
+    w = make(qtbot)
+    w.open()
+    qtbot.wait(50)
+    lst = w._list
+    first = lst.visualRect(w._model.index(0)).center()
+    qtbot.mouseClick(lst.viewport(), Qt.LeftButton, pos=first)
+    assert w.items()[0].collapsed and w.current_index() == 0
+    qtbot.mouseClick(lst.viewport(), Qt.LeftButton, pos=first)
+    assert not w.items()[0].collapsed
+    second = lst.visualRect(w._model.index(1)).center()
+    qtbot.mouseClick(lst.viewport(), Qt.LeftButton, pos=second)
+    assert w.current_index() == 1 and w.items()[1].kind == "row"

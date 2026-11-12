@@ -90,7 +90,7 @@ class _Delegate(QStyledItemDelegate):
 
     def _paint_section(self, p: QPainter, r: QRect, it: ViewItem) -> None:
         p.drawPixmap(QRect(r.left() + 10, r.center().y() - 12, 24, 24), trophy_pixmap(it.tier, 48))
-        arrow = "▸" if it.collapsed else "▾"
+        arrow = "★" if it.tier is Tier.PLATINUM else ("▸" if it.collapsed else "▾")
         got, total = it.count or (0, 0)
         p.setPen(TEXT)
         p.setFont(_font(14, QFont.DemiBold))
@@ -188,6 +188,7 @@ class PanelWindow(QWidget):
         self._model = _Model()
         self._list.setModel(self._model)
         self._list.setItemDelegate(_Delegate(self))
+        self._list.clicked.connect(self._on_click)
         self._footer = QLabel(strings.PANEL_FOOTER)
         self._footer.setFont(_font(11))
         for wdg in (self._title, self._progress_text, self._progress, self._tiers, self._tabs,
@@ -333,11 +334,22 @@ class PanelWindow(QWidget):
             return
         it = self._model.items[self._index]
         if it.kind == "section":
-            self.collapsed ^= {it.tier}
-            self._rebuild()
+            if it.tier is not Tier.PLATINUM:
+                self.collapsed ^= {it.tier}
+                self._rebuild()
         elif not is_desc_visible(it.row, self.revealed, self.reveal_all):
             self.revealed.add(it.row.api_name)
             self._rebuild()
+
+    def _on_click(self, index) -> None:
+        if not index.isValid():
+            return
+        self._index = index.row()
+        if self._model.items[self._index].kind == "section":
+            self._confirm()
+        else:
+            self._list.viewport().update()
+        self.setFocus()
 
     def handle_nav(self, action: NavAction) -> None:
         {

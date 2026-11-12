@@ -24,7 +24,7 @@ O app fica no ícone da bandeja. Pelo menu dá para ligar e desligar as notifica
 
 Abra por cima do jogo com **Ctrl+Shift+A**, com a combinação do controle (padrão: **Select + botão de cima**) ou pelo menu da bandeja → **Abrir painel**. Sem jogo aberto, o painel mostra o último jogo jogado.
 
-- Conquistas separadas em **Ouro → Prata → Bronze** (pela raridade), com progresso até a Platina.
+- Conquistas separadas em **Bronze → Prata → Ouro** (as mais fáceis primeiro, pela raridade), ordenadas pela % global; a seção **Platina** aparece ao completar 100%. Clique no título de uma seção (ou Enter / ▼) para abrir e fechar o grupo.
 - Abas **Todas / Pendentes / Obtidas / Secretas**, ordenação **Padrão / Raridade / Data / Nome** e busca, que ignora acentos e maiúsculas.
 - Secretas ficam ocultas até você revelar, uma a uma ou todas de vez.
 
