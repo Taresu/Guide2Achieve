@@ -26,6 +26,14 @@ O app fica no ícone da bandeja. Pelo menu dá para ligar e desligar as notifica
 - Linux com **X11**. Wayland ainda não é suportado. Windows está planejado.
 - Para não ver duas notificações por conquista, desative o aviso de conquistas nas configurações de notificação da Steam.
 
+## Testado com
+
+| Jogo | Plataforma | Data | Resultado |
+|---|---|---|---|
+| Cookie Clicker (appid 1454400) | Linux Mint/Cinnamon X11, Proton 11.0 | 2026-11-12 | Card de troféu aparece por cima do jogo em tempo real |
+
+> Dica (Big Picture): ao abrir pelo Big Picture, o Proton liga o **Xalia** (navegação por controle), que pode deixar jogos em Electron, como o Cookie Clicker, com **tela preta**. Para evitar, use `PROTON_USE_XALIA=0 %command%` nas Opções de inicialização do jogo.
+
 ## Privacidade e segurança
 
 - **Somente leitura:** o app nunca altera conquistas nem grava nada na pasta da Steam.
