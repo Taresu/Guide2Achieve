@@ -1,0 +1,30 @@
+# Repository Guidelines
+
+## Project Structure & Module Organization
+
+Guide2Achieve is a Python 3.13+ Linux desktop app that displays Steam achievement notifications. Source lives in `src/guide2achieve/`: `core/` contains achievement logic, `steam/` reads local Steam data, `services/` handles APIs and caching, `app/` coordinates application behavior, and `ui/` contains PySide6 interfaces. Assets are under `assets/`; generator scripts live in `tools/`. Tests mirror these areas in `tests/`. Design specifications and plans are in `docs/superpowers/`.
+
+## Build, Test, and Development Commands
+
+- `uv sync` installs the project and development dependencies.
+- `uv run guide2achieve` starts the tray application; local use requires Steam on Linux with X11.
+- `QT_QPA_PLATFORM=offscreen uv run pytest` runs Qt tests offscreen; some input tests still require access to an X11 display.
+- `QT_QPA_PLATFORM=offscreen uv run pytest tests/core/test_detector.py` runs one test module.
+- `uv build` builds distributable packages.
+- `uv run python tools/make_sounds.py` regenerates the original sounds.
+
+## Coding Style & Naming Conventions
+
+Follow existing Python conventions: four-space indentation, `snake_case` for modules and functions, and `PascalCase` for classes. Use type annotations where practical and keep domain logic separate from Qt widgets and external services. Preserve existing Portuguese user-facing copy. No formatter or linter is configured in `pyproject.toml`.
+
+## Testing Guidelines
+
+Tests use pytest and pytest-qt. Name files `test_*.py` and test functions `test_*`; place them in the matching `tests/` subdirectory. Use the synthetic Steam data fixtures in `tests/conftest.py` instead of copying real Steam files. Add tests for behavior changes and run the full offscreen suite before submitting. No coverage threshold is configured.
+
+## Commit & Pull Request Guidelines
+
+Recent commits use short, descriptive Conventional Commit prefixes such as `fix:` and `feat:`, often with Portuguese descriptions. Use atomic commits: each commit should contain one coherent, independently reviewable change. Follow Semantic Versioning for releases; document any breaking changes. Pull requests should describe the change and its motivation, list verification performed, link related issues when available, and include screenshots for visible UI changes.
+
+## Security & Assets
+
+Never commit Steam API keys, personal Steam data, or local settings. The app reads Steam files without modifying them. Preserve third-party asset attribution in `src/guide2achieve/assets/trophies/CREDITS.md` when changing trophy artwork.

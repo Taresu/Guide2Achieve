@@ -7,13 +7,19 @@ Troféus estilo PlayStation para as conquistas da Steam, mostrados **por cima do
 - **Sons próprios**, que podem ser silenciados.
 - Detecção em tempo real **sem login e sem chave de API**: o app lê os arquivos que a própria Steam grava no seu computador.
 
-> Status: v0.1, núcleo e notificação. Em breve: painel do jogo atual, coleção (Sala de Troféus) e Windows.
+> **Status:** versão inicial (0.1.0), para Linux com X11. Windows e Wayland ainda não são suportados.
+
+[Começar](#como-rodar-linux) · [Painel](#painel-do-jogo-atual) · [Sala de Troféus](#sala-de-troféus) · [Contribuir](CONTRIBUTING.md) · [Licença](#licença)
 
 ## Como rodar (Linux)
 
-Requer [uv](https://docs.astral.sh/uv/) e a Steam instalada, com login feito.
+Requer Linux com sessão X11, Python 3.13 ou superior, [uv](https://docs.astral.sh/uv/), Steam instalada e uma conta conectada. A interface está em português brasileiro.
+
+Clone o repositório usando o endereço exibido no botão **Code** do GitHub e entre na pasta criada:
 
 ```bash
+git clone URL_DO_REPOSITORIO
+cd Guide2Achieve
 uv sync
 uv run guide2achieve
 ```
@@ -64,7 +70,7 @@ Uma janela para usar **fora do jogo**: toda a sua biblioteca, para decidir o que
 - **Todas as conquistas que faltam:** filtro por faixa de % global (75–100% até 0–0,1%), busca, ordenação e modos **Lista** e **Compacto**.
 - **Jogos:** grade de capas com a barra por tipo. Abra um jogo para ver Bronze → Prata → Ouro e as dicas.
 
-**Chave da Steam Web API:** na primeira vez, a Sala pede a sua chave. Gere em https://steamcommunity.com/dev/apikey, com *Domain Name* = `localhost`. A chave fica só em `~/.config/Guide2Achieve/steam_api_key` (permissão 0600), nunca é enviada a terceiros e só é usada para ler a sua biblioteca. Sem chave, a Sala mostra os jogos deste computador. Para trocar ou remover a chave, use **Chave da Steam…** na bandeja.
+**Chave da Steam Web API:** na primeira vez, a Sala pede a sua chave. Gere em https://steamcommunity.com/dev/apikey, com *Domain Name* = `localhost`. A chave é salva em `~/.config/Guide2Achieve/steam_api_key` (permissão 0600) e enviada à Steam Web API nas requisições que precisam dela. Não compartilhe a chave. Sem chave, a Sala mostra os jogos deste computador. Para trocar ou remover a chave, use **Chave da Steam…** na bandeja.
 
 **Sincronização:** em segundo plano, com no máximo 4 requisições por segundo. A Sala abre na hora com o que já está salvo, atualiza sozinha se a última sincronização tiver mais de 6 h e também tem o botão **Atualizar**. Conquistas obtidas em outro aparelho (ex.: Steam Deck) também entram. Se os *detalhes de jogo* do seu perfil estiverem privados, a Sala avisa como tornar públicos.
 
@@ -87,8 +93,9 @@ Uma janela para usar **fora do jogo**: toda a sua biblioteca, para decidir o que
 ## Privacidade e segurança
 
 - **Somente leitura:** o app nunca altera conquistas nem grava nada na pasta da Steam.
-- Não injeta código no jogo, então não há risco com anti-cheat.
-- Não exige login nem chave de API. As únicas chamadas externas são a porcentagem global pública das conquistas (Steam Web API) e os ícones da CDN da Steam, ambas em cache local.
+- O app não injeta código nos jogos. A compatibilidade com sistemas anti-cheat específicos não foi verificada; consulte as regras do jogo antes de usá-lo.
+- As notificações locais não exigem login adicional nem chave de API. A Sala de Troféus pode usar uma chave da Steam Web API para sincronizar a biblioteca. O app consulta dados públicos de conquistas e baixa ícones e capas de serviços da Steam, com cache local. A biblioteca em cache pode conter identificadores de conta, perfil e progresso; não compartilhe esses arquivos sem revisá-los.
+- Links de guias abrem buscas na Steam, no YouTube ou no DuckDuckGo quando solicitados; as buscas incluem o nome do jogo e da conquista.
 
 ## Desenvolvimento
 
@@ -100,8 +107,16 @@ uv run python tools/make_sounds.py   # regenera os sons originais
 
 Design: `docs/superpowers/specs/2026-11-11-guide2achieve-design.md`.
 
+## Compatibilidade e versões
+
+A versão 0.x está em desenvolvimento: recursos, opções de configuração e comportamento podem mudar. Ao chegar a 1.0.0, o projeto documentará quais comandos e configurações serão mantidos compatíveis segundo [SemVer](https://semver.org/lang/pt-BR/). Módulos internos de Python não constituem uma API pública estável.
+
+## Contribuição
+
+Correções, ideias e melhorias são bem-vindas. Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para preparar o ambiente, executar os testes e abrir um pull request. Para relatar vulnerabilidades, siga [SECURITY.md](SECURITY.md).
+
 ## Licença
 
-MIT. Sons originais gerados por `tools/make_sounds.py`. Sem marcas ou assets da Sony/PlayStation.
+O código e os recursos originais são distribuídos sob a [licença MIT](LICENSE). Sons originais são gerados por `tools/make_sounds.py`. Dependências têm licenças próprias. Guide2Achieve é um projeto independente, sem afiliação declarada com a Valve ou a Sony.
 
-Ícone de troféu: **[Prize icons created by vectorsmarket15 - Flaticon](https://www.flaticon.com/free-icons/prize)**. Ele usa a licença do Flaticon, com atribuição, e não a MIT. As variantes de prata, bronze e platina são recolorações geradas por `tools/make_trophies.py`. Veja `src/guide2achieve/assets/trophies/CREDITS.md`.
+Os ícones de troféu são originais, gerados por `tools/make_trophies.py`, e também usam a licença MIT.
