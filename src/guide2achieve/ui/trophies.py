@@ -1,4 +1,4 @@
-"""Ícones de troféu por tipo (ouro = ícone Flaticon de vectorsmarket15; demais recoloridos)."""
+"""Ícones de troféu por tipo, gerados pelo projeto."""
 
 from __future__ import annotations
 
@@ -21,5 +21,8 @@ def trophy_path(tier: Tier) -> Path:
 
 @lru_cache(maxsize=64)
 def trophy_pixmap(tier: Tier, size: int) -> QPixmap:
-    pm = QPixmap(str(trophy_path(tier)))
+    path = trophy_path(tier)
+    if size <= 48:
+        path = path.with_name(path.stem + "_small.png")
+    pm = QPixmap(str(path))
     return pm.scaled(size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation)

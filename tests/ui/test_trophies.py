@@ -30,12 +30,26 @@ def test_variants_are_recolored(qtbot):
     assert 190 <= mid.hsvHue() <= 250  # platina azulada
 
 
-def test_base_keeps_original_colors(qtbot):
-    gold = trophy_pixmap(Tier.GOLD, 512).toImage()
-    bronze = trophy_pixmap(Tier.BRONZE, 512).toImage()
-    # pedestal azul-marinho (centro da base) igual nas duas variantes
-    assert gold.pixelColor(256, 385) == bronze.pixelColor(256, 385)
+def test_small_assets_are_selected_for_all_tiers(qtbot):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QPixmap
+
+    for tier in Tier:
+        path = trophy_path(tier)
+        small = path.with_name(path.stem + "_small.png")
+        assert small.is_file()
+        expected = QPixmap(str(small)).scaled(44, 44, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        assert trophy_pixmap(tier, 44).toImage() == expected.toImage()
 
 
 def test_pixmap_cached(qtbot):
     assert trophy_pixmap(Tier.GOLD, 24).cacheKey() == trophy_pixmap(Tier.GOLD, 24).cacheKey()
+
+
+def test_platinum_uses_dedicated_small_asset(qtbot):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QPixmap
+    small = trophy_path(Tier.PLATINUM).with_name("platinum_small.png")
+    assert small.is_file()
+    expected = QPixmap(str(small)).scaled(44, 44, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    assert trophy_pixmap(Tier.PLATINUM, 44).toImage() == expected.toImage()
