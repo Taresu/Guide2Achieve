@@ -78,7 +78,6 @@ Uma janela para usar **fora do jogo**: toda a sua biblioteca, para decidir o que
 
 ## Limitações
 
-- As notificações aparecem sobre jogos em **tela cheia sem bordas** ou **em janela**. Em **tela cheia exclusiva**, não aparecem.
 - Linux com **X11**. Wayland ainda não é suportado. Windows está planejado.
 - Para não ver duas notificações por conquista, desative o aviso de conquistas nas configurações de notificação da Steam.
 
@@ -86,7 +85,7 @@ Uma janela para usar **fora do jogo**: toda a sua biblioteca, para decidir o que
 
 | Jogo | Plataforma | Data | Resultado |
 |---|---|---|---|
-| Cookie Clicker (appid 1454400) | Linux Mint/Cinnamon X11, Proton 11.0 | 2026-11-12 | Card de troféu aparece por cima do jogo em tempo real |
+| Cookie Clicker (appid 1454400) | Linux Mint/Cinnamon X11, Proton 11.0 | 2026-11-12 | Card de troféu aparece por cima do jogo em tela cheia, em tempo real |
 | Interface e notificações | Linux Mint 22.3, Cinnamon 6.6.9, X11 | 2026-12-09 | Sala de Troféus, painel, notificações e opções de chave verificados no ambiente do mantenedor |
 
 > Dica (Big Picture): ao abrir pelo Big Picture, o Proton liga o **Xalia** (navegação por controle), que pode deixar jogos em Electron, como o Cookie Clicker, com **tela preta**. Para evitar, use `PROTON_USE_XALIA=0 %command%` nas Opções de inicialização do jogo.

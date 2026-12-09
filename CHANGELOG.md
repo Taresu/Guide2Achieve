@@ -11,6 +11,7 @@ Primeira versão preparada para avaliação pela comunidade.
 - Sala de Troféus para explorar a biblioteca e acompanhar o progresso.
 - Leitura local dos dados da Steam e sincronização opcional pela Steam Web API.
 - Ícones originais para bronze, prata, ouro e platina.
-- Suporte inicial a Linux com X11; Windows, Wayland e tela cheia exclusiva não são suportados.
+- Notificações por cima de jogos em tela cheia ou em janela.
+- Suporte inicial a Linux com X11; Windows e Wayland ainda não são suportados.
 
 A sincronização real seguida de reinício ainda requer validação adicional. Consulte o README para requisitos e limitações.
