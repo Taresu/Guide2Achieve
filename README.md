@@ -18,7 +18,7 @@ Requer Linux com sessão X11, Python 3.13 ou superior, [uv](https://docs.astral.
 Clone o repositório usando o endereço exibido no botão **Code** do GitHub e entre na pasta criada:
 
 ```bash
-git clone URL_DO_REPOSITORIO
+git clone https://github.com/Taresu/Guide2Achieve.git
 cd Guide2Achieve
 uv sync
 uv run guide2achieve
