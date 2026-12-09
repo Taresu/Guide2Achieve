@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/media/banner-light.png">
-    <img alt="Guide2Achieve: bronze, silver, gold and platinum trophies" src="docs/media/banner-dark.png" width="100%">
-  </picture>
+  <img alt="Guide2Achieve: bronze, silver, gold and platinum trophies" src="docs/media/banner.png" width="100%">
 </p>
 
 <p align="center">

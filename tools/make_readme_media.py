@@ -338,33 +338,43 @@ def sala_shot(app: QApplication, cache: Path, lib) -> QImage:
     return overview
 
 
-def banner(dark: bool) -> QImage:
-    """Wordmark with the four trophies lined up from common to rarest."""
+def banner() -> QImage:
+    """Wordmark with the four trophies lined up from common to rarest.
+
+    The banner carries its own night-sky card, so it reads the same on
+    GitHub's light and dark themes.
+    """
     w, h = 1280, 360
     img = QImage(w, h, QImage.Format_ARGB32_Premultiplied)
     img.fill(Qt.transparent)
     p = QPainter(img)
     p.setRenderHint(QPainter.Antialiasing)
     p.setRenderHint(QPainter.SmoothPixmapTransform)
+    sky = QLinearGradient(0, 0, 0, h)
+    sky.setColorAt(0, QColor("#1b1f3a"))
+    sky.setColorAt(1, QColor("#2c2650"))
+    p.setPen(Qt.NoPen)
+    p.setBrush(sky)
+    p.drawRoundedRect(QRectF(0, 0, w, h), 24, 24)
     tiers = [(Tier.BRONZE, 96), (Tier.SILVER, 112), (Tier.GOLD, 128), (Tier.PLATINUM, 168)]
     gap, total = 36, sum(s for _, s in tiers) + 36 * 3
     x, base = (w - total) / 2, 200
     for tier, size in tiers:
         if tier is Tier.PLATINUM:
             halo = QRadialGradient(QPointF(x + size / 2, base - size / 2), size * 0.75)
-            halo.setColorAt(0, QColor(184, 200, 255, 120 if dark else 90))
+            halo.setColorAt(0, QColor(184, 200, 255, 120))
             halo.setColorAt(1, QColor(184, 200, 255, 0))
             p.setPen(Qt.NoPen)
             p.setBrush(halo)
             p.drawEllipse(QPointF(x + size / 2, base - size / 2), size * 0.75, size * 0.75)
         p.drawPixmap(QRectF(x, base - size, size, size).toRect(), trophy_pixmap(tier, size * 2))
         x += size + gap
-    p.setPen(QColor("#eef0f6") if dark else QColor("#1c1e24"))
+    p.setPen(QColor("#eef0f6"))
     title = _font(64, QFont.Bold)
     title.setLetterSpacing(QFont.PercentageSpacing, 102)
     p.setFont(title)
     p.drawText(QRectF(0, 222, w, 80), Qt.AlignCenter, "Guide2Achieve")
-    p.setPen(QColor(238, 240, 246, 170) if dark else QColor(28, 30, 36, 170))
+    p.setPen(QColor(238, 240, 246, 180))
     p.setFont(_font(22))
     p.drawText(QRectF(0, 296, w, 36), Qt.AlignCenter, "Trophies for your Steam achievements on Linux")
     p.end()
@@ -384,8 +394,7 @@ def main() -> None:
     app = QApplication.instance() or QApplication(sys.argv)
     strings.set_language("en")
     OUT.mkdir(parents=True, exist_ok=True)
-    banner(True).save(str(OUT / "banner-dark.png"))
-    banner(False).save(str(OUT / "banner-light.png"))
+    banner().save(str(OUT / "banner.png"))
     with tempfile.TemporaryDirectory() as tmp:
         cache = Path(tmp)
         (cache / "covers").mkdir()
