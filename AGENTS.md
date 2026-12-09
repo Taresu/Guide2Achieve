@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-Guide2Achieve is a Python 3.13+ Linux desktop app that displays Steam achievement notifications. Source lives in `src/guide2achieve/`: `core/` contains achievement logic, `steam/` reads local Steam data, `services/` handles APIs and caching, `app/` coordinates application behavior, and `ui/` contains PySide6 interfaces. Assets are under `assets/`; generator scripts live in `tools/`. Tests mirror these areas in `tests/`. Design specifications and plans are in `docs/superpowers/`.
+Guide2Achieve is a Python 3.13+ Linux desktop app that displays Steam achievement notifications. Source lives in `src/guide2achieve/`: `core/` contains achievement logic, `steam/` reads local Steam data, `services/` handles APIs and caching, `app/` coordinates application behavior, and `ui/` contains PySide6 interfaces. Assets are under `assets/`; generator scripts live in `tools/`. Tests mirror these areas in `tests/`.
 
 ## Build, Test, and Development Commands
 
@@ -24,6 +24,10 @@ Tests use pytest and pytest-qt. Name files `test_*.py` and test functions `test_
 ## Commit & Pull Request Guidelines
 
 Recent commits use short, descriptive Conventional Commit prefixes such as `fix:` and `feat:`, often with Portuguese descriptions. Use atomic commits: each commit should contain one coherent, independently reviewable change. Follow Semantic Versioning for releases; document any breaking changes. Pull requests should describe the change and its motivation, list verification performed, link related issues when available, and include screenshots for visible UI changes.
+
+## Internal Planning Is Never Committed
+
+Specs, plans, roadmaps and brainstorming notes (including anything written to `docs/superpowers/`, `docs/plans/` or similar) stay local and must never be committed, pushed or attached to a release, whatever agent or tool produced them. `docs/superpowers/` is gitignored; do not force-add it. Before every commit, check `git status` for planning files.
 
 ## Security & Assets
 

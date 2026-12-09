@@ -36,3 +36,6 @@ htmlcov/
 
 # Local sanitized publication checkout
 .public-release/
+
+# Internal planning (specs, plans): never commit
+docs/superpowers/

@@ -105,8 +105,6 @@ QT_QPA_PLATFORM=offscreen uv run pytest
 uv run python tools/make_sounds.py   # regenera os sons originais
 ```
 
-Design: `docs/superpowers/specs/2026-11-11-guide2achieve-design.md`.
-
 ## Compatibilidade e versões
 
 A versão 0.x está em desenvolvimento: recursos, opções de configuração e comportamento podem mudar. Ao chegar a 1.0.0, o projeto documentará quais comandos e configurações serão mantidos compatíveis segundo [SemVer](https://semver.org/lang/pt-BR/). Módulos internos de Python não constituem uma API pública estável.
