@@ -2,11 +2,15 @@
 
 Mudanças são agrupadas por versão. O projeto segue [SemVer](https://semver.org/lang/pt-BR/).
 
-## Não lançado
+## 0.1.0 — pré-lançamento
 
-- Interface de notificações de conquistas, painel do jogo atual e Sala de Troféus.
-- Sincronização opcional da biblioteca via Steam Web API e leitura local dos arquivos da Steam.
+Primeira versão preparada para avaliação pela comunidade.
+
+- Notificações de conquistas e celebração de Platina.
+- Painel do jogo atual com filtros, busca e navegação por teclado ou controle.
+- Sala de Troféus para explorar a biblioteca e acompanhar o progresso.
+- Leitura local dos dados da Steam e sincronização opcional pela Steam Web API.
 - Ícones originais para bronze, prata, ouro e platina.
-- Suporte inicial a Linux com X11; consulte o README para limitações.
+- Suporte inicial a Linux com X11; Windows, Wayland e tela cheia exclusiva não são suportados.
 
-Esta seção descreve o estado em preparação; não representa uma versão publicada.
+A sincronização real seguida de reinício ainda requer validação adicional. Consulte o README para requisitos e limitações.

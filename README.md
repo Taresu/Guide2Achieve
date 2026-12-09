@@ -7,7 +7,7 @@ Troféus estilo PlayStation para as conquistas da Steam, mostrados **por cima do
 - **Sons próprios**, que podem ser silenciados.
 - Detecção em tempo real **sem login e sem chave de API**: o app lê os arquivos que a própria Steam grava no seu computador.
 
-> **Status:** versão inicial (0.1.0), para Linux com X11. Windows e Wayland ainda não são suportados.
+> **Status:** pré-lançamento 0.1.0 para Linux com X11. Windows e Wayland ainda não são suportados.
 
 [Começar](#como-rodar-linux) · [Painel](#painel-do-jogo-atual) · [Sala de Troféus](#sala-de-troféus) · [Contribuir](CONTRIBUTING.md) · [Licença](#licença)
 
@@ -87,6 +87,7 @@ Uma janela para usar **fora do jogo**: toda a sua biblioteca, para decidir o que
 | Jogo | Plataforma | Data | Resultado |
 |---|---|---|---|
 | Cookie Clicker (appid 1454400) | Linux Mint/Cinnamon X11, Proton 11.0 | 2026-11-12 | Card de troféu aparece por cima do jogo em tempo real |
+| Interface e notificações | Linux Mint 22.3, Cinnamon 6.6.9, X11 | 2026-12-09 | Sala de Troféus, painel, notificações e opções de chave verificados no ambiente do mantenedor |
 
 > Dica (Big Picture): ao abrir pelo Big Picture, o Proton liga o **Xalia** (navegação por controle), que pode deixar jogos em Electron, como o Cookie Clicker, com **tela preta**. Para evitar, use `PROTON_USE_XALIA=0 %command%` nas Opções de inicialização do jogo.
 
