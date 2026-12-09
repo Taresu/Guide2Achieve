@@ -1,7 +1,7 @@
 [project]
 name = "guide2achieve"
 version = "0.1.0"
-description = "Troféus estilo PlayStation para as conquistas da Steam, por cima do jogo."
+description = "Trophy notifications, a game panel and a Trophy Room for your Steam achievements on Linux."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13"

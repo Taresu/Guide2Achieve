@@ -15,7 +15,7 @@ Guide2Achieve is a Python 3.13+ Linux desktop app that displays Steam achievemen
 
 ## Coding Style & Naming Conventions
 
-Follow existing Python conventions: four-space indentation, `snake_case` for modules and functions, and `PascalCase` for classes. Use type annotations where practical and keep domain logic separate from Qt widgets and external services. Preserve existing Portuguese user-facing copy. No formatter or linter is configured in `pyproject.toml`.
+Follow existing Python conventions: four-space indentation, `snake_case` for modules and functions, and `PascalCase` for classes. Use type annotations where practical and keep domain logic separate from Qt widgets and external services. User-facing text lives in `src/guide2achieve/locales/` (English default, Portuguese (Brazil) option); add every new text to all locales and read it as `strings.NAME`. Code, comments, docs and commit messages are in English. No formatter or linter is configured in `pyproject.toml`.
 
 ## Testing Guidelines
 
@@ -23,7 +23,7 @@ Tests use pytest and pytest-qt. Name files `test_*.py` and test functions `test_
 
 ## Commit & Pull Request Guidelines
 
-Recent commits use short, descriptive Conventional Commit prefixes such as `fix:` and `feat:`, often with Portuguese descriptions. Use atomic commits: each commit should contain one coherent, independently reviewable change. Follow Semantic Versioning for releases; document any breaking changes. Pull requests should describe the change and its motivation, list verification performed, link related issues when available, and include screenshots for visible UI changes.
+Commits use short Conventional Commit prefixes such as `fix:` and `feat:`, written in English (older commits are in Portuguese). Use atomic commits: each commit should contain one coherent, independently reviewable change. Follow Semantic Versioning for releases; document any breaking changes. Pull requests should describe the change and its motivation, list verification performed, link related issues when available, and include screenshots for visible UI changes.
 
 ## Internal Planning Is Never Committed
 

@@ -1,11 +1,11 @@
-# Política de segurança
+# Security Policy
 
-## Como relatar uma vulnerabilidade
+## Reporting a vulnerability
 
-Use a divulgação privada de vulnerabilidades do GitHub: na página do repositório, abra **Security → Advisories → Report a vulnerability**. Inclua uma descrição, versões afetadas e passos mínimos para reproduzir o problema. Não inclua chaves, dados reais da Steam ou informações pessoais no relato; use exemplos sintéticos.
+Use GitHub's private vulnerability reporting: on the repository page, open **Security → Advisories → Report a vulnerability**. Include a description, the affected versions and minimal steps to reproduce the problem. Don't include keys, real Steam data or personal information in the report; use synthetic examples.
 
-Não abra uma issue pública para vulnerabilidades ainda não corrigidas. Se a opção de relato privado não estiver disponível, avise o mantenedor sem divulgar os detalhes técnicos até que um canal privado esteja disponível.
+Don't open a public issue for a vulnerability that isn't fixed yet. If private reporting isn't available, contact the maintainer without disclosing technical details until a private channel is available.
 
-## Versões
+## Supported versions
 
-O projeto está em desenvolvimento. As correções são avaliadas para a versão mais recente; não há garantia de correções para versões antigas.
+The project is under active development. Fixes target the latest version; older versions are not guaranteed to receive fixes.

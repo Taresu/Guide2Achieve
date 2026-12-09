@@ -1,37 +1,41 @@
-# Como contribuir
+# Contributing
 
-Obrigado por ajudar a melhorar o Guide2Achieve! Para mudanças grandes, abra uma issue para discutir a proposta antes de implementá-la.
+Thanks for helping make Guide2Achieve better! For big changes, open an issue to discuss the idea before you build it.
 
-## Preparação
+## Setup
 
-No Linux com X11, instale Python 3.13 ou superior, [uv](https://docs.astral.sh/uv/) e a Steam. Clone o repositório usando o endereço do botão **Code** no GitHub, entre na pasta e execute:
+On Linux with X11, install Python 3.13+, [uv](https://docs.astral.sh/uv/) and Steam. Clone the repository with the address from GitHub's **Code** button, enter the folder and run:
 
 ```bash
 uv sync
 uv run guide2achieve
 ```
 
-## Desenvolvimento e testes
+## Development and tests
 
-Crie uma branch para a mudança. Mantenha a lógica de conquistas em `core/`, a integração com Steam em `steam/` ou `services/` e a interface em `ui/`. Siga o estilo Python existente e inclua testes para alterações de comportamento.
+Create a branch for your change. Keep achievement logic in `core/`, Steam integration in `steam/` or `services/`, and the interface in `ui/`. Follow the existing Python style and add tests for behavior changes.
 
 ```bash
 QT_QPA_PLATFORM=offscreen uv run pytest
 QT_QPA_PLATFORM=offscreen uv run pytest tests/core/test_detector.py
 ```
 
-Alguns testes de entrada usam `pynput` e ainda precisam de acesso a uma sessão X11, mesmo com Qt em modo offscreen.
+Some input tests use `pynput` and still need access to an X11 session, even with Qt in offscreen mode.
 
-Use dados sintéticos e as fixtures de `tests/conftest.py`; nunca envie arquivos reais da Steam, chaves, tokens, configurações pessoais ou logs com dados privados. A interface é em português brasileiro.
+Use synthetic data and the fixtures in `tests/conftest.py`; never commit real Steam files, keys, tokens, personal settings or logs with private data.
 
-## Commits e pull requests
+## Translations
 
-Faça commits atômicos: cada commit deve representar uma alteração coerente e revisável. Use mensagens curtas no padrão observado no projeto, como `fix: corrige ordenação` ou `feat: adiciona filtro`. Descreva o problema e a solução no pull request, informe como testou, vincule a issue quando houver e inclua capturas para mudanças visuais. Não inclua informações pessoais nas capturas.
+The interface is in English by default, with Portuguese (Brazil) available from the tray's **Language / Idioma** menu. All texts live in `src/guide2achieve/locales/`: one module per language, all with the same names. To add a language, copy `en.py`, translate the values, and register it in `LANGUAGES` and `_MODULES` in `src/guide2achieve/strings.py`. `tests/test_strings.py` checks that every language defines the same texts.
 
-As versões seguem [SemVer 2.0.0](https://semver.org/lang/pt-BR/). Enquanto a versão for `0.y.z`, a API pública ainda pode mudar; descreva incompatibilidades nas notas de lançamento. Após `1.0.0`, aumente MAJOR para incompatibilidades, MINOR para funcionalidades compatíveis e PATCH para correções compatíveis. Uma versão já lançada não deve ser alterada.
+## Commits and pull requests
 
-## Licença e recursos
+Make atomic commits: each one should be a single coherent, reviewable change. Use short Conventional Commit messages, such as `fix: keep sort order after refresh` or `feat: add rarity filter`. In the pull request, describe the problem and the solution, say how you tested it, link the issue when there is one, and include screenshots for visual changes. Keep personal information out of screenshots.
 
-Ao contribuir, envie apenas conteúdo que você tem direito de compartilhar sob a licença aplicável. O código e os ícones originais do projeto usam MIT.
+Versions follow [SemVer 2.0.0](https://semver.org/). While the version is `0.y.z`, the public behavior may still change; describe incompatibilities in the release notes. After `1.0.0`, bump MAJOR for incompatible changes, MINOR for compatible features and PATCH for compatible fixes. A released version is never changed.
 
-Para relatar problemas de segurança, use o procedimento privado em [SECURITY.md](SECURITY.md).
+## License and assets
+
+Only contribute content you have the right to share under the applicable license. The code and the project's original icons use MIT.
+
+To report a security issue, follow the private process in [SECURITY.md](SECURITY.md).
