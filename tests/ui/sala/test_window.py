@@ -144,3 +144,72 @@ def test_key_card_text_is_not_clipped(qtbot, tmp_path):
     assert w._key.width() >= 600
     assert steps.height() >= steps.heightForWidth(steps.width())  # nenhuma linha cortada
     assert "3." in steps.text()
+
+
+def test_saved_key_shows_status_before_explicit_replacement(qtbot, tmp_path):
+    c, _ = ctx(tmp_path, key="SAVED")
+    w = SalaWindow(c)
+    qtbot.addWidget(w)
+    w.show()
+    w.show_key_card()
+    assert w.key_card_visible()
+    assert not w._key.field.isVisible()
+    assert not w._key.steps.isVisible()
+    assert w._key.change.isVisible() and w._key.remove.isVisible() and w._key.test.isVisible()
+    assert "salva" in w._key.status.text().lower()
+    from PySide6.QtCore import Qt
+    qtbot.mouseClick(w._key.change, Qt.LeftButton)
+    assert w._key.field.isVisible() and w._key.steps.isVisible()
+    assert c.key_path.read_text() == "SAVED"
+
+
+def test_rejected_saved_key_prompts_for_replacement(qtbot, tmp_path):
+    from guide2achieve.app.library_sync import SyncReport
+    c, _ = ctx(tmp_path, key="SAVED")
+    w = SalaWindow(c)
+    qtbot.addWidget(w)
+    w.show()
+    w._on_sync_finished(SyncReport(error_kind="invalid_key"))
+    assert w.key_card_visible() and w._key.field.isVisible()
+    assert "inválida" in w.key_message().lower()
+    assert c.key_path.read_text() == "SAVED"
+
+
+def test_removing_key_opens_registration(qtbot, tmp_path):
+    c, _ = ctx(tmp_path, key="SAVED")
+    w = SalaWindow(c)
+    qtbot.addWidget(w)
+    w.show()
+    w.show_key_card()
+    w.remove_key()
+    assert not c.key_path.exists()
+    assert w._key.field.isVisible() and not w._key.change.isVisible()
+
+
+def test_saved_key_can_be_tested_without_reentering_it(qtbot, tmp_path):
+    from PySide6.QtCore import Qt
+    FakeApi.fail = None
+    c, _ = ctx(tmp_path, key="SAVED")
+    w = SalaWindow(c)
+    qtbot.addWidget(w)
+    w.show()
+    w.show_key_card()
+    qtbot.mouseClick(w._key.test, Qt.LeftButton)
+    qtbot.waitUntil(lambda: w.game_count() == 1, timeout=5000)
+    assert c.key_path.read_text() == "SAVED" and not w.key_card_visible()
+
+
+def test_failed_saved_key_test_opens_replacement_form(qtbot, tmp_path):
+    from PySide6.QtCore import Qt
+    FakeApi.fail = "invalid_key"
+    try:
+        c, _ = ctx(tmp_path, key="SAVED")
+        w = SalaWindow(c)
+        qtbot.addWidget(w)
+        w.show()
+        w.show_key_card()
+        qtbot.mouseClick(w._key.test, Qt.LeftButton)
+        qtbot.waitUntil(lambda: "inválida" in w.key_message().lower(), timeout=3000)
+        assert w._key.field.isVisible() and c.key_path.read_text() == "SAVED"
+    finally:
+        FakeApi.fail = None

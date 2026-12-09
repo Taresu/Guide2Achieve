@@ -62,7 +62,9 @@ class _KeyCard(QFrame):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(32, 28, 32, 28)
         lay.setSpacing(16)
-        title = QLabel(f"<h2 style='margin:0'>{strings.KEY_TITLE}</h2>")
+        self.title = QLabel(f"<h2 style='margin:0'>{strings.KEY_TITLE}</h2>")
+        self.status = QLabel("Há uma chave salva neste computador. Teste a conexão ou escolha trocar ou remover a chave.")
+        self.status.setWordWrap(True)
         steps = QLabel(strings.KEY_STEPS)
         steps.setWordWrap(True)
         steps.setTextFormat(Qt.RichText)
@@ -70,7 +72,8 @@ class _KeyCard(QFrame):
         steps.setStyleSheet("font-size: 14px;")
         inner = CARD_W - 64
         steps.setFixedWidth(inner)
-        steps.setMinimumHeight(steps.heightForWidth(inner))  # altura pela largura: nenhuma linha cortada
+        steps.ensurePolished()
+        steps.setMinimumHeight(steps.heightForWidth(inner) + 20)  # altura pela largura: nenhuma linha cortada
         self.steps = steps
         self.field = QLineEdit()
         self.field.setPlaceholderText(strings.KEY_PLACEHOLDER)
@@ -81,11 +84,15 @@ class _KeyCard(QFrame):
         self.validate = QPushButton(strings.KEY_VALIDATE)
         self.skip = QPushButton(strings.KEY_SKIP)
         self.remove = QPushButton(strings.KEY_REMOVE)
+        self.test = QPushButton("Testar chave")
+        self.change = QPushButton("Trocar chave")
         row.addWidget(self.validate)
+        row.addWidget(self.test)
+        row.addWidget(self.change)
         row.addWidget(self.skip)
         row.addStretch(1)
         row.addWidget(self.remove)
-        for w in (title, steps, self.field, self.message):
+        for w in (self.title, self.status, steps, self.field, self.message):
             lay.addWidget(w)
         lay.addSpacing(4)
         lay.addLayout(row)
@@ -139,8 +146,10 @@ class SalaWindow(QMainWindow):
         kl.addStretch(1)
         self._key.validate.clicked.connect(lambda: self.submit_key(self._key.field.text()))
         self._key.field.returnPressed.connect(lambda: self.submit_key(self._key.field.text()))
-        self._key.skip.clicked.connect(self.skip_key)
+        self._key.skip.clicked.connect(self._leave_key_card)
         self._key.remove.clicked.connect(self.remove_key)
+        self._key.change.clicked.connect(lambda: self._set_key_form(True))
+        self._key.test.clicked.connect(lambda: self.submit_key(load_key(self.ctx.key_path) or ""))
         self._pages = QStackedWidget()
         self.overview = OverviewView(ctx.icons, ctx.covers)
         self.next = NextView(ctx.icons, ctx.covers)
@@ -194,11 +203,32 @@ class SalaWindow(QMainWindow):
         return len(self.db.games())
 
     # ---------- chave ----------
-    def show_key_card(self, allow_remove: bool = True) -> None:
-        self._key.remove.setVisible(allow_remove and load_key(self.ctx.key_path) is not None)
-        self._key.message.setText("")
+    def _set_key_form(self, show: bool) -> None:
+        saved = load_key(self.ctx.key_path) is not None
+        self._key.status.setVisible(saved and not show)
+        self._key.steps.setVisible(show)
+        self._key.field.setVisible(show)
+        self._key.validate.setVisible(show)
+        self._key.test.setVisible(saved and not show)
+        self._key.change.setVisible(saved and not show)
+        self._key.remove.setVisible(saved)
+        self._key.skip.setText("Voltar" if saved else strings.KEY_SKIP)
+        self._key.title.setText("<h2 style='margin:0'>Chave da Steam</h2>" if saved and not show
+                                else f"<h2 style='margin:0'>{strings.KEY_TITLE}</h2>")
+        self._key.message.clear()
+        if show:
+            self._key.field.setFocus()
+
+    def _leave_key_card(self) -> None:
+        if load_key(self.ctx.key_path) is not None:
+            self._outer_stack.setCurrentWidget(self._pages)
+        else:
+            self.skip_key()
+
+    def show_key_card(self, allow_remove: bool = True, invalid: bool = False) -> None:
+        saved = allow_remove and load_key(self.ctx.key_path) is not None
         self._outer_stack.setCurrentWidget(self._key_page)
-        self._key.field.setFocus()
+        self._set_key_form(not saved or invalid)
 
     def key_card_visible(self) -> bool:
         return self._outer_stack.currentWidget() is self._key_page
@@ -232,6 +262,8 @@ class SalaWindow(QMainWindow):
             if kind:
                 self._show_banner(strings.PROFILE_PRIVATE)
             return
+        if kind == "invalid_key" and load_key(self.ctx.key_path) is not None:
+            self._set_key_form(True)
         self._key.message.setText(strings.KEY_INVALID if kind == "invalid_key" else strings.KEY_NETWORK)
 
     def skip_key(self) -> None:
@@ -294,7 +326,7 @@ class SalaWindow(QMainWindow):
         if report.error_kind == "profile_private":
             self._show_banner(strings.PROFILE_PRIVATE)
         elif report.error_kind == "invalid_key":
-            self.show_key_card(allow_remove=True)
+            self.show_key_card(allow_remove=True, invalid=True)
             self._key.message.setText(strings.KEY_INVALID)
         elif report.error_kind:
             self._show_banner(strings.KEY_NETWORK)
