@@ -2,3 +2,37 @@
 __pycache__/
 *.pyc
 .venv/
+
+# Local credentials, configuration, and user data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+steam_api_key
+settings.json
+*.db
+*.db-*
+*.sqlite*
+
+# Python and build artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Local agent, editor, and OS state
+.agents/
+.codex/
+.claude/
+.aws/
+.vscode/
+.idea/
+.DS_Store
+
+# Local sanitized publication checkout
+.public-release/
