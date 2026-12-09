@@ -35,7 +35,7 @@ def test_toggle_without_games_shows_message(qtbot):
     panel, watcher, c = setup(qtbot, lambda: None)
     c.toggle()
     qtbot.waitUntil(panel.isVisible, timeout=2000)
-    assert "Nenhum jogo com conquistas encontrado ainda." in panel.header_text()
+    assert "No game with achievements found yet." in panel.header_text()
 
 
 def test_loader_error_shows_message(qtbot):
@@ -44,7 +44,7 @@ def test_loader_error_shows_message(qtbot):
     panel, watcher, c = setup(qtbot, boom)
     c.toggle()
     qtbot.waitUntil(panel.isVisible, timeout=2000)
-    assert "Nenhum jogo" in panel.header_text()
+    assert "No game" in panel.header_text()
 
 
 class FakePauser:

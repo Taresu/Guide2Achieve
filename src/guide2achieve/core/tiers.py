@@ -54,4 +54,4 @@ def band_for(percent: float | None) -> RarityBand | None:
 
 
 def format_percent(percent: float) -> str:
-    return f"{percent:.1f}".replace(".", ",") + "%"
+    return strings.decimal(f"{percent:.1f}") + "%"

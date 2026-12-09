@@ -84,7 +84,7 @@ def test_validate_invalid_key_shows_message(qtbot, tmp_path):
     qtbot.addWidget(w)
     w.open()
     w.submit_key("BAD")
-    qtbot.waitUntil(lambda: "inválida" in w.key_message().lower(), timeout=3000)
+    qtbot.waitUntil(lambda: "invalid" in w.key_message().lower(), timeout=3000)
     assert not c.key_path.exists() and w.key_card_visible()
     FakeApi.fail = None
 
@@ -156,7 +156,7 @@ def test_saved_key_shows_status_before_explicit_replacement(qtbot, tmp_path):
     assert not w._key.field.isVisible()
     assert not w._key.steps.isVisible()
     assert w._key.change.isVisible() and w._key.remove.isVisible() and w._key.test.isVisible()
-    assert "salva" in w._key.status.text().lower()
+    assert "saved" in w._key.status.text().lower()
     from PySide6.QtCore import Qt
     qtbot.mouseClick(w._key.change, Qt.LeftButton)
     assert w._key.field.isVisible() and w._key.steps.isVisible()
@@ -171,7 +171,7 @@ def test_rejected_saved_key_prompts_for_replacement(qtbot, tmp_path):
     w.show()
     w._on_sync_finished(SyncReport(error_kind="invalid_key"))
     assert w.key_card_visible() and w._key.field.isVisible()
-    assert "inválida" in w.key_message().lower()
+    assert "invalid" in w.key_message().lower()
     assert c.key_path.read_text() == "SAVED"
 
 
@@ -209,7 +209,7 @@ def test_failed_saved_key_test_opens_replacement_form(qtbot, tmp_path):
         w.show()
         w.show_key_card()
         qtbot.mouseClick(w._key.test, Qt.LeftButton)
-        qtbot.waitUntil(lambda: "inválida" in w.key_message().lower(), timeout=3000)
+        qtbot.waitUntil(lambda: "invalid" in w.key_message().lower(), timeout=3000)
         assert w._key.field.isVisible() and c.key_path.read_text() == "SAVED"
     finally:
         FakeApi.fail = None

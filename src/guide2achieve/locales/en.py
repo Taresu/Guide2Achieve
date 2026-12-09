@@ -1,0 +1,138 @@
+"""User-facing text in English (default language)."""
+
+TIER_LABELS = {"BRONZE": "Bronze", "SILVER": "Silver", "GOLD": "Gold", "PLATINUM": "Platinum"}
+BAND_LABELS = {"ULTRA_RARE": "Ultra rare", "VERY_RARE": "Very rare", "RARE": "Rare", "COMMON": "Common"}
+
+TROPHY_HEADLINE = "You earned a trophy"
+PLATINUM_TITLE = "PLATINUM"
+PLATINUM_COUNT = "{n}/{n} achievements"
+PLATINUM_RARITY = "You're among the {pct} who completed it"
+DETAIL_SEP = " · "
+
+APP_NAME = "Guide2Achieve"
+MENU_NOTIFICATIONS = "Notifications enabled"
+MENU_SOUND = "Sound"
+MENU_TEST = "Test notification"
+MENU_TEST_PLATINUM = "Test Platinum"
+MENU_AUTOSTART = "Start with the system"
+MENU_QUIT = "Quit"
+TRAY_TOOLTIP = "Guide2Achieve — tracking your achievements"
+
+STEAM_NOT_FOUND_TITLE = "Steam not found"
+STEAM_NOT_FOUND = (
+    "Couldn't find a Steam installation or a logged-in user on this computer.\n"
+    "Open Steam, log in once and try again."
+)
+
+FIRST_RUN_TITLE = "Welcome to Guide2Achieve"
+FIRST_RUN = (
+    "Guide2Achieve shows your trophies on top of the game, in fullscreen or windowed mode.\n\n"
+    "To avoid seeing two notifications per achievement, you can turn off Steam's achievement "
+    "notification in its notification settings.\n\n"
+    "The app lives in the system tray icon."
+)
+
+DEMO_TROPHY_TITLE = "First trophy"
+DEMO_TROPHY_DETAIL = "Gold · Ultra rare · 0.8%"
+DEMO_PLATINUM_GAME = "Guide2Achieve"
+DEMO_PLATINUM_DETAIL = "42/42 achievements · You're among the 4.1% who completed it"
+
+ALREADY_RUNNING = "Guide2Achieve is already running. Look for the trophy icon in the system tray."
+
+FILTER_LABELS = {"ALL": "All", "PENDING": "Locked", "UNLOCKED": "Unlocked", "HIDDEN": "Hidden"}
+SORT_LABELS = {"DEFAULT": "Default", "RARITY": "Rarity", "DATE": "Date", "NAME": "Name"}
+UNLOCKED_ON = "Unlocked on {date}"
+UNLOCKED_NO_DATE = "Unlocked"
+
+PANEL_LAST_GAME = "Last game: {game}"
+PANEL_PROGRESS = "{unlocked}/{total} · {pct}%"
+PANEL_SORT = "Sort: {label}"
+PANEL_SEARCH = "Search achievements…"
+PANEL_SECRET = "Hidden achievement — confirm to reveal"
+PANEL_FOOTER = "▼ Confirm   ▶ Back   ◀ Sort   ▲ Reveal hidden   LB/RB Filters"
+PANEL_NO_GAME = "No game with achievements found yet."
+
+MENU_OPEN_PANEL = "Open panel"
+MENU_RECORD_COMBO = "Record controller shortcut…"
+COMBO_TITLE = "Controller shortcut"
+COMBO_PROMPT = "Hold the button combination that will open the panel (2 to 4 buttons), then release."
+COMBO_DONE = "Shortcut recorded"
+COMBO_TIMEOUT = "No combination detected"
+
+DEMO_TROPHY_DESC = "This is where the achievement's short description appears."
+
+SORT_ASC = "Ascending"
+SORT_DESC = "Descending"
+PANEL_FOOTER_2 = "Start Reverse order   ·   F2 reverses on the keyboard"
+
+MENU_PAUSE_GAME = "Pause the game when opening the panel"
+
+MENU_RESTART = "Restart"
+
+BAR_TOOLTIP = "{tier}: {got} of {total} ({pct}%)"
+
+GUIDE_STEAM = "Steam guides"
+GUIDE_YOUTUBE = "YouTube video"
+GUIDE_WEB = "Search the web"
+CARD_CLOSE = "Close"
+CARD_HINT = "D-pad / arrows: choose  ·  bottom button / Enter: open  ·  right button / Esc: close"
+CARD_HOW = "How to get it"
+
+OPEN_SALA = "🏆 Trophy Room"
+
+SALA_TITLE = "Trophy Room"
+MISSING_TABS = {"pending": "Locked", "all": "All", "unlocked": "Unlocked"}
+MISSING_SORTS = {"percent": "Global %", "name": "Name", "game": "Game", "date": "Date"}
+MISSING_MODES = {"list": "List", "compact": "Compact"}
+MISSING_COUNT = "{n} achievements"
+
+OV_LEVEL = "Level {level}"
+OV_CLOSEST = "Closest to Platinum"
+OV_EASIEST = "Easiest to Platinum"
+OV_RAREST = "Your rarest achievements"
+OV_SEE_ALL = "See all"
+NEXT_BY_GAME = "By game"
+NEXT_OVERALL = "Easiest overall"
+NEXT_STARTED_ONLY = "Only games I've started"
+NEXT_EMPTY = "Nothing here yet — play a bit and come back!"
+GAMES_SORTS = {"percent": "% complete", "name": "Name", "playtime": "Playtime", "last": "Last played"}
+GAMES_FILTERS = {"all": "All", "with": "With achievements", "complete": "Complete", "in_progress": "In progress", "not_started": "Not started"}
+
+SALA_SECTIONS = ["Overview", "What to unlock next", "All missing achievements", "Games"]
+SALA_SYNCING = "Syncing {done}/{total} games…"
+SALA_SYNC_DONE = "Library updated"
+SALA_REFRESH = "Refresh"
+KEY_TITLE = "Connect your Steam library"
+KEY_STEPS = (
+    "<div>"
+    "<p style='margin:0 0 12px 0; line-height:140%'><b>1.</b> Open <a href=\"https://steamcommunity.com/dev/apikey\" style=\"color:#9fb4ff\">"
+    "steamcommunity.com/dev/apikey</a>. The account must have spent at least US$5 on Steam.</p>"
+    "<p style='margin:0 0 12px 0; line-height:140%'><b>2.</b> In <b>Domain Name</b>, type <b>localhost</b> and generate the key.</p>"
+    "<p style='margin:0; line-height:140%'><b>3.</b> Paste the key below. It is stored only on this computer and only used to read your library.</p>"
+    "</div>"
+)
+KEY_PLACEHOLDER = "Paste your Steam Web API key here"
+KEY_VALIDATE = "Validate"
+KEY_SKIP = "Not now"
+KEY_REMOVE = "Remove key"
+KEY_CHECKING = "Validating…"
+KEY_INVALID = "Invalid key. Make sure you copied the whole key."
+PROFILE_PRIVATE = ("Your profile's game details are private. On Steam: Profile → Edit Profile → Privacy → "
+                   "\"Game details\" = Public. Meanwhile, we're showing the games on this computer.")
+KEY_NETWORK = "Couldn't reach Steam right now. Try again in a moment."
+KEY_MISSING_BANNER = "Showing only the games on this computer. Set up your Steam key to see your whole library."
+MENU_SALA = "Trophy Room"
+MENU_KEY = "Steam key…"
+
+KEY_SAVED_TITLE = "Steam key"
+KEY_SAVED_STATUS = "A key is saved on this computer. Test the connection, or choose to change or remove the key."
+KEY_TEST = "Test key"
+KEY_CHANGE = "Change key"
+KEY_BACK = "Back"
+
+NEXT_GAME_LINE = "{pct}% · {left} left  —  next: {name}"
+
+MENU_LANGUAGE = "Language / Idioma"
+
+DECIMAL_SEP = "."
+DATE_FORMAT = "%Y-%m-%d"

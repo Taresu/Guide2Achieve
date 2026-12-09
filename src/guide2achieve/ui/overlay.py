@@ -14,6 +14,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QWidget
 
+from guide2achieve import strings
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.trophies import trophy_pixmap
@@ -273,13 +274,11 @@ def _demo() -> None:  # verificação visual manual
 
     app = QApplication.instance() or QApplication([])
     q = NotificationQueue(SoundPlayer(assets_dir() / "sounds"))
-    q.enqueue(TrophyNotification("trophy", "Senhor Elden", "Você ganhou um troféu",
-                                 "Ouro · Muito raro · 12,4%", Tier.GOLD, None,
-                                 "Derrote o Lorde Elden e torne-se o novo senhor"))
-    q.enqueue(TrophyNotification("trophy", "Primeiros passos", "Você ganhou um troféu",
-                                 "Bronze", Tier.BRONZE, None))
-    q.enqueue(TrophyNotification("platinum", "PLATINA", "Elden Ring",
-                                 "42/42 conquistas · Você está entre os 4,1% que completaram",
-                                 Tier.PLATINUM, None))
+    q.enqueue(TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, strings.TROPHY_HEADLINE,
+                                 strings.DEMO_TROPHY_DETAIL, Tier.GOLD, None, strings.DEMO_TROPHY_DESC))
+    q.enqueue(TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, strings.TROPHY_HEADLINE,
+                                 strings.TIER_LABELS["BRONZE"], Tier.BRONZE, None))
+    q.enqueue(TrophyNotification("platinum", strings.PLATINUM_TITLE, strings.DEMO_PLATINUM_GAME,
+                                 strings.DEMO_PLATINUM_DETAIL, Tier.PLATINUM, None))
     QTimer.singleShot(5000 * 2 + 7000 + 1500, app.quit)
     app.exec()

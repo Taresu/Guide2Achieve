@@ -161,7 +161,7 @@ def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
 def format_unlock_date(ts: int) -> str:
     if not ts:
         return strings.UNLOCKED_NO_DATE
-    return strings.UNLOCKED_ON.format(date=datetime.fromtimestamp(ts).strftime("%d/%m/%Y"))
+    return strings.UNLOCKED_ON.format(date=datetime.fromtimestamp(ts).strftime(strings.DATE_FORMAT))
 
 
 def tier_segments(stats: PanelStats) -> list[tuple[Tier, float, float]]:

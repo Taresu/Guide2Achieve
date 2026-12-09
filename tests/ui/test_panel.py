@@ -43,7 +43,7 @@ def test_header_texts(qtbot):
     w = make(qtbot)
     assert "Jogo Teste" in w.header_text() and "2/4 · 50%" in w.header_text()
     w.show_data(data(is_running=False))
-    assert "Último jogo: Jogo Teste" in w.header_text()
+    assert "Last game: Jogo Teste" in w.header_text()
 
 
 def test_tabs_sort_and_collapse(qtbot):
@@ -182,9 +182,9 @@ def test_click_links_change_filter_sort_and_direction(qtbot):
     assert w.filter is Filter.UNLOCKED
     w._on_link("sort")
     assert w.sort is Sort.RARITY
-    assert "Crescente" in w.sort_text()
+    assert "Ascending" in w.sort_text()
     w._on_link("dir")
-    assert w.reverse and "Decrescente" in w.sort_text()
+    assert w.reverse and "Descending" in w.sort_text()
 
 
 def test_reverse_by_key_and_gamepad(qtbot):

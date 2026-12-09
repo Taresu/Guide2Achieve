@@ -9,9 +9,9 @@ def test_tooltip_per_segment(qtbot):
     qtbot.addWidget(bar)
     bar.resize(500, bar.sizeHint().height())
     bar.set_stats(panel_stats(rows3()))
-    assert bar.tooltip_at(10).startswith("Bronze: 1 de 2")
-    assert bar.tooltip_at(bar.bar_width() * 0.6).startswith("Prata: 0 de 1")
-    assert bar.tooltip_at(bar.bar_width() * 0.95).startswith("Ouro: 1 de 1")
+    assert bar.tooltip_at(10).startswith("Bronze: 1 of 2")
+    assert bar.tooltip_at(bar.bar_width() * 0.6).startswith("Silver: 0 of 1")
+    assert bar.tooltip_at(bar.bar_width() * 0.95).startswith("Gold: 1 of 1")
 
 
 def test_platinum_lit_only_when_mastered(qtbot):

@@ -63,7 +63,7 @@ class _KeyCard(QFrame):
         lay.setContentsMargins(32, 28, 32, 28)
         lay.setSpacing(16)
         self.title = QLabel(f"<h2 style='margin:0'>{strings.KEY_TITLE}</h2>")
-        self.status = QLabel("Há uma chave salva neste computador. Teste a conexão ou escolha trocar ou remover a chave.")
+        self.status = QLabel(strings.KEY_SAVED_STATUS)
         self.status.setWordWrap(True)
         steps = QLabel(strings.KEY_STEPS)
         steps.setWordWrap(True)
@@ -84,8 +84,8 @@ class _KeyCard(QFrame):
         self.validate = QPushButton(strings.KEY_VALIDATE)
         self.skip = QPushButton(strings.KEY_SKIP)
         self.remove = QPushButton(strings.KEY_REMOVE)
-        self.test = QPushButton("Testar chave")
-        self.change = QPushButton("Trocar chave")
+        self.test = QPushButton(strings.KEY_TEST)
+        self.change = QPushButton(strings.KEY_CHANGE)
         row.addWidget(self.validate)
         row.addWidget(self.test)
         row.addWidget(self.change)
@@ -212,8 +212,8 @@ class SalaWindow(QMainWindow):
         self._key.test.setVisible(saved and not show)
         self._key.change.setVisible(saved and not show)
         self._key.remove.setVisible(saved)
-        self._key.skip.setText("Voltar" if saved else strings.KEY_SKIP)
-        self._key.title.setText("<h2 style='margin:0'>Chave da Steam</h2>" if saved and not show
+        self._key.skip.setText(strings.KEY_BACK if saved else strings.KEY_SKIP)
+        self._key.title.setText(f"<h2 style='margin:0'>{strings.KEY_SAVED_TITLE}</h2>" if saved and not show
                                 else f"<h2 style='margin:0'>{strings.KEY_TITLE}</h2>")
         self._key.message.clear()
         if show:

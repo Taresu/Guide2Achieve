@@ -10,7 +10,7 @@ def test_combo_dialog_records(qtbot):
         for e in (JsEvent("button", 6, 1), JsEvent("button", 2, 1), JsEvent("button", 2, 0), JsEvent("button", 6, 0)):
             w.raw.emit(e)
     assert sig.args[0] == [2, 6]
-    assert "Atalho gravado" in dlg.status_text()
+    assert "Shortcut recorded" in dlg.status_text()
 
 
 def test_combo_dialog_timeout_does_not_emit(qtbot):
@@ -21,5 +21,5 @@ def test_combo_dialog_timeout_does_not_emit(qtbot):
     dlg.recorded.connect(got.append)
     w.raw.emit(JsEvent("button", 6, 1))
     w.raw.emit(JsEvent("button", 6, 0))  # um botão só: ignorado
-    qtbot.waitUntil(lambda: "Nenhuma combinação detectada" in dlg.status_text(), timeout=2000)
+    qtbot.waitUntil(lambda: "No combination detected" in dlg.status_text(), timeout=2000)
     assert got == []

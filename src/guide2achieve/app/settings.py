@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 from guide2achieve.services.http import atomic_write
+from guide2achieve.strings import DEFAULT_LANGUAGE, LANGUAGES
 
 APP_NAME = "Guide2Achieve"
 DEFAULT_PAD_COMBO = (6, 3)  # Select + botão de cima
@@ -32,10 +33,13 @@ class Settings:
     pause_key: str = "esc"
     pause_hold_ms: int = 200
     sala_geometry: str = ""
+    language: str = "en"
 
     def __post_init__(self) -> None:
         if not _valid_combo(self.pad_combo):
             self.pad_combo = list(DEFAULT_PAD_COMBO)
+        if self.language not in LANGUAGES:
+            self.language = DEFAULT_LANGUAGE
 
     @classmethod
     def load(cls, path: Path) -> "Settings":

@@ -116,7 +116,7 @@ class NextView(QWidget):
                 self._entries.append((g.appid, label))
                 item = QListWidgetItem()
                 item.setData(Qt.UserRole, (g.appid, ""))
-                sub = f"{int(g.percent)}% · faltam {g.total - g.unlocked}  —  próxima: {a.name}"
+                sub = strings.NEXT_GAME_LINE.format(pct=int(g.percent), left=g.total - g.unlocked, name=a.name)
                 sub += f" ({format_percent(a.percent)})" if a.percent is not None else ""
                 w = _GameRowWidget(g.name, sub, stats_from_game(g),
                                    lambda _c=False, i=len(self._entries) - 1: self.hide_game_at(i))

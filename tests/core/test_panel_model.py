@@ -99,13 +99,13 @@ def test_is_desc_visible():
 
 
 def test_format_unlock_date():
-    assert format_unlock_date(0) == "Obtida"
-    assert format_unlock_date(int(datetime(2026, 11, 11, 12).timestamp())) == "Obtida em 11/11/2026"
+    assert format_unlock_date(0) == "Unlocked"
+    assert format_unlock_date(int(datetime(2026, 11, 11, 12).timestamp())) == "Unlocked on 2026-11-11"
 
 
 def test_labels():
-    assert [f.label for f in Filter] == ["Todas", "Pendentes", "Obtidas", "Secretas"]
-    assert [s.label for s in Sort] == ["Padrão", "Raridade", "Data", "Nome"]
+    assert [f.label for f in Filter] == ["All", "Locked", "Unlocked", "Hidden"]
+    assert [s.label for s in Sort] == ["Default", "Rarity", "Date", "Name"]
 
 
 def test_section_count_uses_tier_totals_even_when_filtered():

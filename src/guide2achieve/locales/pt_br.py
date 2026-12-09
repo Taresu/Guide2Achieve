@@ -1,0 +1,138 @@
+"""User-facing text in Brazilian Portuguese (pt-BR)."""
+
+TIER_LABELS = {"BRONZE": "Bronze", "SILVER": "Prata", "GOLD": "Ouro", "PLATINUM": "Platina"}
+BAND_LABELS = {"ULTRA_RARE": "Ultra raro", "VERY_RARE": "Muito raro", "RARE": "Raro", "COMMON": "Comum"}
+
+TROPHY_HEADLINE = "Você ganhou um troféu"
+PLATINUM_TITLE = "PLATINA"
+PLATINUM_COUNT = "{n}/{n} conquistas"
+PLATINUM_RARITY = "Você está entre os {pct} que completaram"
+DETAIL_SEP = " · "
+
+APP_NAME = "Guide2Achieve"
+MENU_NOTIFICATIONS = "Notificações ativas"
+MENU_SOUND = "Som"
+MENU_TEST = "Testar notificação"
+MENU_TEST_PLATINUM = "Testar Platina"
+MENU_AUTOSTART = "Iniciar com o sistema"
+MENU_QUIT = "Sair"
+TRAY_TOOLTIP = "Guide2Achieve — acompanhando suas conquistas"
+
+STEAM_NOT_FOUND_TITLE = "Steam não encontrada"
+STEAM_NOT_FOUND = (
+    "Não encontrei a instalação da Steam ou um usuário logado neste computador.\n"
+    "Abra a Steam, faça login uma vez e tente de novo."
+)
+
+FIRST_RUN_TITLE = "Bem-vindo ao Guide2Achieve"
+FIRST_RUN = (
+    "O Guide2Achieve mostra seus troféus por cima do jogo, em tela cheia ou em janela.\n\n"
+    "Para não ver duas notificações por conquista, você pode desativar o aviso de conquistas "
+    "da Steam nas configurações de notificação dela.\n\n"
+    "O app fica no ícone da bandeja do sistema."
+)
+
+DEMO_TROPHY_TITLE = "Primeiro troféu"
+DEMO_TROPHY_DETAIL = "Ouro · Ultra raro · 0,8%"
+DEMO_PLATINUM_GAME = "Guide2Achieve"
+DEMO_PLATINUM_DETAIL = "42/42 conquistas · Você está entre os 4,1% que completaram"
+
+ALREADY_RUNNING = "O Guide2Achieve já está rodando. Procure o ícone de troféu na bandeja do sistema."
+
+FILTER_LABELS = {"ALL": "Todas", "PENDING": "Pendentes", "UNLOCKED": "Obtidas", "HIDDEN": "Secretas"}
+SORT_LABELS = {"DEFAULT": "Padrão", "RARITY": "Raridade", "DATE": "Data", "NAME": "Nome"}
+UNLOCKED_ON = "Obtida em {date}"
+UNLOCKED_NO_DATE = "Obtida"
+
+PANEL_LAST_GAME = "Último jogo: {game}"
+PANEL_PROGRESS = "{unlocked}/{total} · {pct}%"
+PANEL_SORT = "Ordenar: {label}"
+PANEL_SEARCH = "Buscar conquista…"
+PANEL_SECRET = "Conquista secreta — confirme para revelar"
+PANEL_FOOTER = "▼ Confirmar   ▶ Voltar   ◀ Ordenar   ▲ Revelar secretas   LB/RB Filtros"
+PANEL_NO_GAME = "Nenhum jogo com conquistas encontrado ainda."
+
+MENU_OPEN_PANEL = "Abrir painel"
+MENU_RECORD_COMBO = "Gravar atalho do controle…"
+COMBO_TITLE = "Atalho do controle"
+COMBO_PROMPT = "Segure no controle a combinação que vai abrir o painel (2 a 4 botões) e solte."
+COMBO_DONE = "Atalho gravado"
+COMBO_TIMEOUT = "Nenhuma combinação detectada"
+
+DEMO_TROPHY_DESC = "Assim aparece a descrição curta da conquista."
+
+SORT_ASC = "Crescente"
+SORT_DESC = "Decrescente"
+PANEL_FOOTER_2 = "Start Inverter ordem   ·   F2 inverte no teclado"
+
+MENU_PAUSE_GAME = "Pausar o jogo ao abrir o painel"
+
+MENU_RESTART = "Reiniciar"
+
+BAR_TOOLTIP = "{tier}: {got} de {total} ({pct}%)"
+
+GUIDE_STEAM = "Guias da Steam"
+GUIDE_YOUTUBE = "Vídeo no YouTube"
+GUIDE_WEB = "Buscar na web"
+CARD_CLOSE = "Fechar"
+CARD_HINT = "D-pad / setas: escolher  ·  botão de baixo / Enter: abrir  ·  botão da direita / Esc: fechar"
+CARD_HOW = "Como conseguir"
+
+OPEN_SALA = "🏆 Sala de Troféus"
+
+SALA_TITLE = "Sala de Troféus"
+MISSING_TABS = {"pending": "Pendentes", "all": "Todas", "unlocked": "Obtidas"}
+MISSING_SORTS = {"percent": "% global", "name": "Nome", "game": "Jogo", "date": "Data"}
+MISSING_MODES = {"list": "Lista", "compact": "Compacto"}
+MISSING_COUNT = "{n} conquistas"
+
+OV_LEVEL = "Nível {level}"
+OV_CLOSEST = "Mais perto da Platina"
+OV_EASIEST = "Mais fáceis de platinar"
+OV_RAREST = "Suas conquistas mais raras"
+OV_SEE_ALL = "Ver tudo"
+NEXT_BY_GAME = "Por jogo"
+NEXT_OVERALL = "Mais fáceis no geral"
+NEXT_STARTED_ONLY = "Só jogos que já comecei"
+NEXT_EMPTY = "Nada por aqui — jogue um pouco e volte!"
+GAMES_SORTS = {"percent": "% concluída", "name": "Nome", "playtime": "Tempo jogado", "last": "Último jogado"}
+GAMES_FILTERS = {"all": "Todos", "with": "Com conquistas", "complete": "Completos", "in_progress": "Em andamento", "not_started": "Não iniciados"}
+
+SALA_SECTIONS = ["Visão geral", "O que desbloquear a seguir", "Todas as conquistas que faltam", "Jogos"]
+SALA_SYNCING = "Sincronizando {done}/{total} jogos…"
+SALA_SYNC_DONE = "Biblioteca atualizada"
+SALA_REFRESH = "Atualizar"
+KEY_TITLE = "Conecte sua biblioteca da Steam"
+KEY_STEPS = (
+    "<div>"
+    "<p style='margin:0 0 12px 0; line-height:140%'><b>1.</b> Abra <a href=\"https://steamcommunity.com/dev/apikey\" style=\"color:#9fb4ff\">"
+    "steamcommunity.com/dev/apikey</a>. A conta precisa ter pelo menos US$ 5 gastos na Steam.</p>"
+    "<p style='margin:0 0 12px 0; line-height:140%'><b>2.</b> Em <b>Domain Name</b>, escreva <b>localhost</b> e gere a chave.</p>"
+    "<p style='margin:0; line-height:140%'><b>3.</b> Cole a chave abaixo. Ela fica salva só neste computador e só é usada para ler a sua biblioteca.</p>"
+    "</div>"
+)
+KEY_PLACEHOLDER = "Cole aqui a chave da Steam Web API"
+KEY_VALIDATE = "Validar"
+KEY_SKIP = "Agora não"
+KEY_REMOVE = "Remover chave"
+KEY_CHECKING = "Validando…"
+KEY_INVALID = "Chave inválida. Confira se copiou a chave inteira."
+PROFILE_PRIVATE = ("Seu perfil está com os detalhes de jogo privados. Na Steam: Perfil → Editar perfil → Privacidade → "
+                   "\"Detalhes dos jogos\" = Público. Enquanto isso, mostramos os jogos deste computador.")
+KEY_NETWORK = "Não foi possível falar com a Steam agora. Tente de novo em instantes."
+KEY_MISSING_BANNER = "Mostrando só os jogos deste computador. Configure a chave da Steam para ver a biblioteca inteira."
+MENU_SALA = "Sala de Troféus"
+MENU_KEY = "Chave da Steam…"
+
+KEY_SAVED_TITLE = "Chave da Steam"
+KEY_SAVED_STATUS = "Há uma chave salva neste computador. Teste a conexão ou escolha trocar ou remover a chave."
+KEY_TEST = "Testar chave"
+KEY_CHANGE = "Trocar chave"
+KEY_BACK = "Voltar"
+
+NEXT_GAME_LINE = "{pct}% · faltam {left}  —  próxima: {name}"
+
+MENU_LANGUAGE = "Idioma / Language"
+
+DECIMAL_SEP = ","
+DATE_FORMAT = "%d/%m/%Y"

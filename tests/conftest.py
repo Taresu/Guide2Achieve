@@ -70,3 +70,13 @@ def defA():
 @pytest.fixture
 def defs3():
     return [_def(f"A{b}", 1, b, f"Ach {b}") for b in range(3)]
+
+
+@pytest.fixture(autouse=True)
+def _default_language():
+    """Every test starts and ends in English, the default language."""
+    from guide2achieve import strings
+
+    strings.set_language("en")
+    yield
+    strings.set_language("en")

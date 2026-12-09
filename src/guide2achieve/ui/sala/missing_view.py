@@ -194,7 +194,7 @@ class MissingView(QWidget):
         chips = QGridLayout()
         self._chips: dict[str, QPushButton] = {}
         for i, (label, _lo, _hi) in enumerate(BANDS):
-            b = QPushButton(label)
+            b = QPushButton(strings.decimal(label))
             b.setCheckable(True)
             b.setFocusPolicy(Qt.NoFocus)
             b.toggled.connect(lambda on, lb=label: self._toggle_band(lb, on))

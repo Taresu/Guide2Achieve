@@ -4,7 +4,7 @@ from guide2achieve.core.guides import guide_links
 def test_guide_links_are_filtered_by_achievement_and_encoded():
     links = guide_links(1020470, "Evoland Legendary Edition", "Master Collector & Co")
     labels = [l.label for l in links]
-    assert labels == ["Guias da Steam", "Vídeo no YouTube", "Buscar na web"]
+    assert labels == ["Steam guides", "YouTube video", "Search the web"]
     steam, yt, web = (l.url for l in links)
     assert steam == ("https://steamcommunity.com/app/1020470/guides/"
                      "?searchText=Master+Collector+%26+Co&browsefilter=trend")

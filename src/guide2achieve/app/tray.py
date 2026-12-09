@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtGui import QAction, QCursor, QIcon
+from PySide6.QtGui import QAction, QActionGroup, QCursor, QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from guide2achieve import strings
@@ -51,6 +51,17 @@ class Tray:
         menu.addSeparator()
         self._check(menu, strings.MENU_AUTOSTART, is_autostart(), self._toggle_autostart)
         menu.addSeparator()
+        self._restart = restart
+        lang_menu = menu.addMenu(strings.MENU_LANGUAGE)
+        self.language_actions: dict[str, QAction] = {}
+        group = QActionGroup(lang_menu)
+        for code, name in strings.LANGUAGES.items():
+            act = lang_menu.addAction(name)
+            act.setCheckable(True)
+            act.setChecked(code == settings.language)
+            group.addAction(act)
+            act.triggered.connect(lambda _on=False, c=code: self.set_language(c))
+            self.language_actions[code] = act
         if restart is not None:
             menu.addAction(strings.MENU_RESTART).triggered.connect(lambda: restart())
         menu.addAction(strings.MENU_QUIT).triggered.connect(QApplication.quit)
@@ -72,6 +83,15 @@ class Tray:
 
     def show(self) -> None:
         self.icon.show()
+
+    def set_language(self, code: str) -> None:
+        """Save the new language and restart so every window is rebuilt with it."""
+        if code == self._settings.language:
+            return
+        self._settings.language = code
+        self._save()
+        if self._restart is not None:
+            self._restart()
 
     def _toggle_notifications(self, on: bool) -> None:
         self._settings.notifications_enabled = on

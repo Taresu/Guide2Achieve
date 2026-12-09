@@ -44,3 +44,12 @@ def test_pause_hold_default():
 
 def test_sala_geometry_default():
     assert Settings().sala_geometry == ""
+
+
+def test_language_defaults_to_english_and_rejects_unknown(tmp_path):
+    assert Settings().language == "en"
+    assert Settings(language="pt-BR").language == "pt-BR"
+    assert Settings(language="fr").language == "en"
+    p = tmp_path / "s.json"
+    Settings(language="pt-BR").save(p)
+    assert Settings.load(p).language == "pt-BR"

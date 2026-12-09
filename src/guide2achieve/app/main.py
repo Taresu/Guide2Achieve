@@ -56,6 +56,10 @@ def main() -> int:
     app.setQuitOnLastWindowClosed(False)
     app.setWindowIcon(trophy_icon())
 
+    settings_path = config_dir() / "settings.json"
+    settings = Settings.load(settings_path)
+    strings.set_language(settings.language)
+
     # num reinício, espera a instância anterior liberar a trava
     lock = acquire_single_instance(config_dir() / "instance.lock", wait_ms=8000 if is_restart() else 100)
     if lock is None:
@@ -67,9 +71,6 @@ def main() -> int:
     if root is None or user is None:
         QMessageBox.warning(None, strings.STEAM_NOT_FOUND_TITLE, strings.STEAM_NOT_FOUND)
         return 1
-
-    settings_path = config_dir() / "settings.json"
-    settings = Settings.load(settings_path)
 
     def save() -> None:
         settings.save(settings_path)

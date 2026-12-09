@@ -17,13 +17,13 @@ def test_band_for(p, band):
 
 
 def test_format_percent():
-    assert format_percent(12.4) == "12,4%"
-    assert format_percent(73.8) == "73,8%"
-    assert format_percent(0.04) == "0,0%"
+    assert format_percent(12.4) == "12.4%"
+    assert format_percent(73.8) == "73.8%"
+    assert format_percent(0.04) == "0.0%"
 
 
-def test_labels_ptbr():
-    assert Tier.GOLD.label == "Ouro" and Tier.SILVER.label == "Prata"
-    assert Tier.BRONZE.label == "Bronze" and Tier.PLATINUM.label == "Platina"
-    assert RarityBand.VERY_RARE.label == "Muito raro" and RarityBand.ULTRA_RARE.label == "Ultra raro"
-    assert RarityBand.RARE.label == "Raro" and RarityBand.COMMON.label == "Comum"
+def test_labels_english():
+    assert Tier.GOLD.label == "Gold" and Tier.SILVER.label == "Silver"
+    assert Tier.BRONZE.label == "Bronze" and Tier.PLATINUM.label == "Platinum"
+    assert RarityBand.VERY_RARE.label == "Very rare" and RarityBand.ULTRA_RARE.label == "Ultra rare"
+    assert RarityBand.RARE.label == "Rare" and RarityBand.COMMON.label == "Common"
