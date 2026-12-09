@@ -399,7 +399,11 @@ def main() -> None:
         cache = Path(tmp)
         (cache / "covers").mkdir()
         lib = build_library(cache)
-        write_gif(notification_frames(cache), OUT / "notification.gif")
+        frames = notification_frames(cache)
+        write_gif(frames, OUT / "notification.gif")
+        # A still of the settled gold toast, for viewers who turn off motion.
+        settled = round((700 + 1500) * FPS / 1000)
+        frames[settled].scaledToWidth(720, Qt.SmoothTransformation).save(str(OUT / "notification-still.png"))
         TrophyToast(TrophyNotification(
             "trophy", "Lore Keeper", strings.TROPHY_HEADLINE, "Gold · Ultra rare · 0.4%", Tier.GOLD,
             cache / "icons" / "1006" / "ACH_03.png", "Read the whole README")).grab().save(str(OUT / "readme-trophy.png"))
