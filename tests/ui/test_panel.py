@@ -334,3 +334,16 @@ def test_embedded_esc_goes_back_not_close(qtbot):
     w.setFocus()
     with qtbot.waitSignal(w.back_requested):
         qtbot.keyClick(w, Qt.Key_Escape)
+
+
+def test_meta_column_fits_the_longest_text(qtbot):
+    from PySide6.QtGui import QFont, QFontMetrics
+
+    from guide2achieve.ui.panel import meta_column_width
+
+    f = QFont()
+    f.setPixelSize(11)
+    fm = QFontMetrics(f)
+    long = "Unlocked on 2026-11-11"
+    assert meta_column_width(fm, ["", ""]) == 130
+    assert meta_column_width(fm, ["Common · 90.7%", long]) >= fm.horizontalAdvance(long) + 14

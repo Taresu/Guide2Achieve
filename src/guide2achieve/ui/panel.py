@@ -143,7 +143,11 @@ class _Delegate(QStyledItemDelegate):
                 p.setBrush(QColor(0, 0, 0, 120))
                 p.drawRoundedRect(icon, 6, 6)
 
-        right_w = 130
+        meta_font = _font(11)
+        parts = [row.band.label if row.band else "", format_percent(row.percent) if row.percent is not None else ""]
+        rarity = " · ".join(x for x in parts if x)
+        date = format_unlock_date(row.unlocked_at or 0) if done else ""
+        right_w = meta_column_width(QFontMetrics(meta_font), [rarity, date])
         x = icon.right() + 12
         text_w = r.right() - right_w - x
         name_font = _font(14, QFont.DemiBold)
@@ -160,13 +164,15 @@ class _Delegate(QStyledItemDelegate):
                    QFontMetrics(desc_font).elidedText(desc, Qt.ElideRight, text_w))
 
         rx = r.right() - right_w
-        p.setFont(_font(11))
-        parts = [row.band.label if row.band else "", format_percent(row.percent) if row.percent is not None else ""]
-        p.drawText(QRect(rx, r.top() + 10, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter,
-                   " · ".join(x for x in parts if x))
+        p.setFont(meta_font)
+        p.drawText(QRect(rx, r.top() + 10, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, rarity)
         if done:
-            p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter,
-                       format_unlock_date(row.unlocked_at or 0))
+            p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, date)
+
+
+def meta_column_width(metrics: QFontMetrics, texts: list[str], minimum: int = 130) -> int:
+    """Width of a row's right column: fits its longest text (dates are longer in English)."""
+    return max([minimum] + [metrics.horizontalAdvance(t) + 24 for t in texts if t])
 
 
 class _DetailCard(QFrame):
