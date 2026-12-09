@@ -46,8 +46,8 @@ def test_trophy_includes_short_description(defA):
 def test_hidden_achievement_description_shown_once_unlocked():
     from guide2achieve.steam.schema import AchievementDef
 
-    secret = AchievementDef("S", 1, 0, {"english": "Segredo"}, {"english": "Fale com o rei"}, True, "", "")
-    assert build_trophy(UnlockEvent(10, secret, "S", 1), {}, "english", None).description == "Fale com o rei"
+    secret = AchievementDef("S", 1, 0, {"english": "Segredo"}, {"english": "Talk to the king"}, True, "", "")
+    assert build_trophy(UnlockEvent(10, secret, "S", 1), {}, "english", None).description == "Talk to the king"
 
 
 def test_missing_schema_has_empty_description():

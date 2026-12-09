@@ -52,12 +52,12 @@ def sync(tmp_path, api, **kw):
 
 
 def test_full_sync_populates_and_second_run_is_incremental(tmp_path):
-    api = FakeApi([OwnedGame(10, "Jogo", 5, 900)], {10: sch("A", "B")}, {10: {"A": 50, "B": None}})
+    api = FakeApi([OwnedGame(10, "Game", 5, 900)], {10: sch("A", "B")}, {10: {"A": 50, "B": None}})
     db, s = sync(tmp_path, api)
     rep = s.run()
     assert rep.error_kind is None and rep.synced == 1
     g = db.games()[0]
-    assert (g.name, g.total, g.unlocked) == ("Jogo", 2, 1)
+    assert (g.name, g.total, g.unlocked) == ("Game", 2, 1)
     assert {a.api_name: a.percent for a in db.achievements(10)} == {"A": 50.0, "B": 3.0}
     assert db.get_meta("persona") == "Fire" and db.get_meta("last_full_sync") == "1000"
     api.calls.clear()
@@ -66,7 +66,7 @@ def test_full_sync_populates_and_second_run_is_incremental(tmp_path):
 
 
 def test_games_without_achievements_are_marked_and_skipped(tmp_path):
-    api = FakeApi([OwnedGame(20, "Sem", 0, 0), OwnedGame(30, "NoStats", 0, 0)], {20: []}, {},
+    api = FakeApi([OwnedGame(20, "NoAch", 0, 0), OwnedGame(30, "NoStats", 0, 0)], {20: []}, {},
                   fail={("schema", 30): "no_stats"})
     db, s = sync(tmp_path, api)
     s.run()
@@ -77,7 +77,7 @@ def test_games_without_achievements_are_marked_and_skipped(tmp_path):
 def test_sync_private_profile_reports_and_keeps_local(tmp_path, make_schema, make_userstats):
     make_schema(10, [{"stat": 1, "bit": 0, "name": "A"}])
     make_userstats(5, 10, {1: {"data": 1, "times": {0: 77}}})
-    api = FakeApi([OwnedGame(10, "Jogo", 5, 900)], {10: sch("A")}, {}, fail={("player", 10): "profile_private"})
+    api = FakeApi([OwnedGame(10, "Game", 5, 900)], {10: sch("A")}, {}, fail={("player", 10): "profile_private"})
     db, s = sync(tmp_path, api)
     rep = s.run()
     assert rep.error_kind == "profile_private"

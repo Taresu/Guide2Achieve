@@ -29,7 +29,7 @@ def test_same_app_many_processes_keeps_newest(tmp_path):
 
 def test_none_and_unreadable(tmp_path):
     assert current_game(tmp_path) is None
-    (tmp_path / "33").mkdir()  # processo sumiu no meio da leitura
+    (tmp_path / "33").mkdir()  # process vanished mid-read
     (tmp_path / "self").mkdir()
     assert current_game(tmp_path) is None
 

@@ -15,7 +15,7 @@ def test_parses_string_percent_and_caches(tmp_path):
 
 def test_cache_survives_new_instance(tmp_path):
     RarityCache(tmp_path, get=lambda u: BODY, now=lambda: 0).percentages(10)
-    def boom(u): raise AssertionError("não deveria buscar")
+    def boom(u): raise AssertionError("should not fetch")
     assert RarityCache(tmp_path, get=boom, now=lambda: 100).percentages(10)["A"] == 12.4
 
 

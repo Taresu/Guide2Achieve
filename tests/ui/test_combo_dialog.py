@@ -20,6 +20,6 @@ def test_combo_dialog_timeout_does_not_emit(qtbot):
     got = []
     dlg.recorded.connect(got.append)
     w.raw.emit(JsEvent("button", 6, 1))
-    w.raw.emit(JsEvent("button", 6, 0))  # um botão só: ignorado
+    w.raw.emit(JsEvent("button", 6, 0))  # a single button: ignored
     qtbot.waitUntil(lambda: "No combination detected" in dlg.status_text(), timeout=2000)
     assert got == []

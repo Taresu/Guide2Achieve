@@ -1,4 +1,4 @@
-"""Cálculos puros da Sala de Troféus: nível, listas e faixas de % (spec Sala §4.4)."""
+"""Pure Trophy Room calculations: level, lists and % ranges."""
 
 from __future__ import annotations
 

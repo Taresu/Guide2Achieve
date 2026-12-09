@@ -1,16 +1,11 @@
-"""Pausa o jogo ao abrir o painel enviando uma tecla (padrão Esc ≈ Start na maioria dos jogos de PC).
-
-A tecla é enviada via XTest (pynput) ANTES de o painel pegar o foco e de novo DEPOIS que o
-foco volta ao jogo. Não dá para "apertar Start" no controle: criar um controle virtual exige
-/dev/uinput (root).
-"""
+"""Pauses the game when the panel opens by sending a key (default Esc ≈ Start in most PC games).\n\nThe key is sent via XTest (pynput) BEFORE the panel takes focus and again AFTER focus\nreturns to the game. We can't "press Start" on the controller: a virtual controller needs\n/dev/uinput (root).\n"""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
 
-HOLD_MS = 200  # jogos leem o teclado por quadro: um toque de 0 ms é perdido; 200 ms cobre FPS baixo
+HOLD_MS = 200  # games read the keyboard per frame: a 0 ms tap is lost; 200 ms covers low FPS
 
 
 def tap_key(key: str, hold_ms: int = HOLD_MS, keyboard=None) -> None:
@@ -46,7 +41,7 @@ class GamePauser:
         self.paused = False
 
     def focus_delay_ms(self) -> int:
-        """Quando o painel pode pegar o foco: depois do soltar da tecla + folga."""
+        """When the panel may take focus: after the key release plus a margin."""
         return self.hold_ms + 60
 
     def _tap(self) -> bool:

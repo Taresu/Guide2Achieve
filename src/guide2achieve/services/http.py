@@ -1,4 +1,4 @@
-"""HTTP mínimo (stdlib) usado pelos caches."""
+"""Minimal HTTP (stdlib) used by the caches."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ HttpGet = Callable[[str], bytes]
 
 
 class HttpError(Exception):
-    """Resposta HTTP não-2xx. Não guarda a URL (pode conter a chave da API)."""
+    """Non-2xx HTTP response. Does not keep the URL (it may contain the API key)."""
 
     def __init__(self, status: int, body: bytes = b"") -> None:
         super().__init__(f"HTTP {status}")

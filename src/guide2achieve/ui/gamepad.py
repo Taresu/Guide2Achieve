@@ -1,8 +1,4 @@
-"""Entrada pelo controle via API de joystick do Linux (/dev/input/js*) — spec §9.
-
-Índices por posição (mapeamento xpad): 0 baixo, 1 direita, 2 esquerda, 3 cima,
-4 LB, 5 RB, 6 Select/Back, 7 Start, 8 Guide. D-pad = eixos 6/7; analógico esquerdo = 0/1.
-"""
+"""Controller input via the Linux joystick API (/dev/input/js*).\n\nIndices by position (xpad mapping): 0 bottom, 1 right, 2 left, 3 top,\n4 LB, 5 RB, 6 Select/Back, 7 Start, 8 Guide. D-pad = axes 6/7; left stick = 0/1.\n"""
 
 from __future__ import annotations
 
@@ -60,7 +56,7 @@ class ComboTracker:
             self._held.discard(ev.number)
             return False
         if ev.number in self._held:
-            return False  # repetição sem soltar
+            return False  # repeat without release
         self._held.add(ev.number)
         return ev.number in self._combo and self._combo <= self._held
 
@@ -82,7 +78,7 @@ class NavAction(Enum):
 _BUTTON_ACTIONS = {0: NavAction.CONFIRM, 1: NavAction.BACK, 2: NavAction.SORT,
                    3: NavAction.REVEAL_ALL, 4: NavAction.PREV_TAB, 5: NavAction.NEXT_TAB,
                    7: NavAction.REVERSE}
-# eixo → (ação negativa, ação positiva)
+# axis → (negative action, positive action)
 _AXIS_ACTIONS = {6: (NavAction.LEFT, NavAction.RIGHT), 0: (NavAction.LEFT, NavAction.RIGHT),
                  7: (NavAction.UP, NavAction.DOWN), 1: (NavAction.UP, NavAction.DOWN)}
 
@@ -116,12 +112,7 @@ class NavMapper:
 
 
 class ComboGate:
-    """Combina ComboTracker + NavMapper sem vazar navegação dos botões do combo.
-
-    A ação de navegação de um botão que faz parte do combo só sai quando ele é
-    solto sem que o combo tenha se completado (evita, p.ex., "revelar secretas"
-    ao fechar o painel com Select + ▲ apertados fora de ordem).
-    """
+    """Combines ComboTracker + NavMapper without leaking navigation from the combo buttons.\n\n    The navigation action of a button that is part of the combo only fires when it is\n    released without the combo completing (avoids, e.g., "reveal hidden"\n    when closing the panel with Select + ▲ pressed out of order).\n    """
 
     def __init__(self, combo: list[int]) -> None:
         self.tracker = ComboTracker(combo)
@@ -176,7 +167,7 @@ class ComboRecorder:
 
 
 class _Device:
-    """Estado de um controle: um ComboGate compartilhado entre o leitor js e o evdev agarrado."""
+    """State of one controller: a ComboGate shared by the js reader and the grabbed evdev."""
 
     def __init__(self, path: str, combo: list[int]) -> None:
         self.path = path
@@ -195,7 +186,7 @@ class GamepadWatcher(QObject):
     combo_pressed = Signal()
     nav = Signal(object)
     raw = Signal(object)
-    _hold = Signal(object)  # NavAction vertical segurada, ou None ao soltar
+    _hold = Signal(object)  # vertical NavAction being held, or None on release
 
     def __init__(self, combo: list[int], pattern: str = "/dev/input/js*", scan_ms: int = 2000,
                  repeat_delay_ms: int = 350, repeat_ms: int = 60, grab_factory=_AUTO) -> None:
@@ -224,7 +215,7 @@ class GamepadWatcher(QObject):
         self._timer.setInterval(scan_ms)
         self._timer.timeout.connect(self._scan)
 
-    # ---- navegação + captura exclusiva enquanto o painel está aberto ----
+    # ---- navigation + exclusive capture while the panel is open ----
     @property
     def nav_enabled(self) -> bool:
         return self._nav
@@ -234,12 +225,12 @@ class GamepadWatcher(QObject):
         self.set_nav(value, grab=True)
 
     def set_nav(self, enabled: bool, grab: bool = True) -> None:
-        """Liga a navegação. `grab=False` (Sala de Troféus, fora do jogo) nunca agarra o controle."""
+        """Enables navigation. `grab=False` (Trophy Room, outside games) never grabs the controller."""
         self._nav = bool(enabled)
         self._grab_on_nav = bool(grab)
         if self._nav and grab:
             for dev in self._snapshot():
-                self._maybe_grab(dev)  # se algum botão estiver seguro, o leitor js agarra ao soltar
+                self._maybe_grab(dev)  # if a button is held, the js reader grabs on release
 
     def _snapshot(self) -> list[_Device]:
         with self._lock:
@@ -253,7 +244,7 @@ class GamepadWatcher(QObject):
                 return
             grab = self._grab_factory(dev.path)
             if not grab.start():
-                dev.grab_failed = True  # sem permissão etc.: segue só com o js (jogo também recebe)
+                dev.grab_failed = True  # no permission etc.: continue with js only (the game also receives input)
                 return
             dev.grab = grab
         threading.Thread(target=self._read_grab, args=(dev, grab), daemon=True,
@@ -338,7 +329,7 @@ class GamepadWatcher(QObject):
                         break
                     for ev in parse_js(data):
                         self._process(dev, ev)
-                    self._maybe_grab(dev)  # combo solto com o painel aberto → agora agarra
+                    self._maybe_grab(dev)  # combo released with the panel open → grab now
         except OSError:
             pass
         finally:

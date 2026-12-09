@@ -1,4 +1,4 @@
-"""Ícone na bandeja e menu."""
+"""Tray icon and menu."""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ class Tray:
         self.icon.activated.connect(self._on_activated)
 
     def _on_activated(self, reason) -> None:
-        # botão esquerdo também abre o menu (o direito o Qt já trata via setContextMenu)
+        # left click also opens the menu (Qt already handles right click via setContextMenu)
         if reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick):
             self._menu.popup(QCursor.pos())
 

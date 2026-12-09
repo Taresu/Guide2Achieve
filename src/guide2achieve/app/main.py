@@ -1,4 +1,4 @@
-"""Ponto de entrada: monta detector, caches, fila e bandeja."""
+"""Entry point: builds the detector, caches, queue and tray."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def main() -> int:
     settings = Settings.load(settings_path)
     strings.set_language(settings.language)
 
-    # num reinício, espera a instância anterior liberar a trava
+    # on restart, wait for the previous instance to release the lock
     lock = acquire_single_instance(config_dir() / "instance.lock", wait_ms=8000 if is_restart() else 100)
     if lock is None:
         QMessageBox.information(None, strings.APP_NAME, strings.ALREADY_RUNNING)
@@ -94,7 +94,7 @@ def main() -> int:
     watcher.events.connect(controller.handle)
     watcher.start()
 
-    # ---- painel do jogo atual (plano 2) ----
+    # ---- current game panel ----
     rarity = RarityCache(cdir)
     lang = steam_language()
 
@@ -108,7 +108,7 @@ def main() -> int:
     gamepad = GamepadWatcher(settings.pad_combo)
     panel = PanelWindow(IconCache(cdir))
     pauser = GamePauser(settings.pause_key, enabled=settings.pause_game, hold_ms=settings.pause_hold_ms)
-    sala_box: dict = {}  # SalaWindow criada só na 1ª abertura
+    sala_box: dict = {}  # SalaWindow is created only when first opened
 
     def sala_active() -> bool:
         w = sala_box.get("w")
@@ -121,7 +121,7 @@ def main() -> int:
     hotkey = GlobalHotkey(settings.panel_hotkey)
     hotkey.pressed.connect(panel_ctl.key_pressed)
     hotkey.activated.connect(panel_ctl.key_released)
-    hotkey.start()  # sem X/pynput o painel ainda abre pelo controle e pela bandeja
+    hotkey.start()  # without X/pynput the panel still opens from the controller and the tray
     gamepad.start()
 
     dialogs: list[ComboDialog] = []
@@ -139,7 +139,7 @@ def main() -> int:
         dialogs.append(dlg)
         dlg.show()
 
-    # ---- Sala de Troféus (plano 3) — só fora do jogo ----
+    # ---- Trophy Room — outside games only ----
     covers = CoverCache(cdir)
 
     def get_sala() -> SalaWindow:
@@ -162,7 +162,7 @@ def main() -> int:
         open_sala()
 
     panel.open_sala_requested.connect(sala_from_panel)
-    # desbloqueio detectado: a coleção fica em dia sem esperar a sincronização
+    # unlock detected: the collection stays current without waiting for a sync
     watcher.events.connect(lambda _evs: sala_box["w"].refresh_local() if "w" in sala_box else None)
 
     tray = Tray(settings, save, controller, queue, sound,

@@ -6,8 +6,8 @@ from guide2achieve.ui.sala.missing_view import MissingModel, MissingView
 from tests.helpers import FakeIcons
 
 
-def r(i, pct, unlocked=None, name=None, desc="d", hidden=False, game="Jogo"):
-    return AchRow(i % 3, game, f"A{i}", name or f"Conquista {i}", desc, hidden, "", "", pct, unlocked)
+def r(i, pct, unlocked=None, name=None, desc="d", hidden=False, game="Game"):
+    return AchRow(i % 3, game, f"A{i}", name or f"Achievement {i}", desc, hidden, "", "", pct, unlocked)
 
 
 def names(m):
@@ -31,7 +31,7 @@ def test_missing_model_sorts_and_reverses(qtbot):
     m = MissingModel()
     m.set_rows([r(1, 30.0, name="b"), r(2, 70.0, name="a"), r(3, None, name="c")])
     m.apply("pending", set(), "", "percent", True)
-    assert names(m) == ["A2", "A1", "A3"]          # sem % sempre no fim
+    assert names(m) == ["A2", "A1", "A3"]          # no % always at the end
     m.apply("pending", set(), "", "percent", False)
     assert names(m) == ["A1", "A2", "A3"]
     m.apply("pending", set(), "", "name", False)
@@ -42,16 +42,16 @@ def test_hidden_desc_not_shown_or_searchable(qtbot):
     m = MissingModel()
     m.set_rows([r(1, 10.0, desc="spoiler", hidden=True), r(2, 10.0, desc="spoiler", hidden=True, unlocked=3)])
     m.apply("all", set(), "spoiler", "percent", True)
-    assert names(m) == ["A2"]                       # a obtida pode; a pendente secreta não vaza
+    assert names(m) == ["A2"]                       # the unlocked one may; the locked hidden one doesn't leak
 
 
 def test_missing_view_handles_10k_rows_quickly(qtbot):
-    rows = [AchRow(i % 300, f"Jogo {i % 300}", f"A{i}", f"Conquista {i}", "d", False, "", "", float(i % 100), None)
+    rows = [AchRow(i % 300, f"Game {i % 300}", f"A{i}", f"Achievement {i}", "d", False, "", "", float(i % 100), None)
             for i in range(10_000)]
     m = MissingModel()
     m.set_rows(rows)
     t = time.perf_counter()
-    m.apply("pending", {"50–75%"}, "conquista 9", "percent", True)
+    m.apply("pending", {"50–75%"}, "achievement 9", "percent", True)
     assert time.perf_counter() - t < 0.3
     assert m.rows() and all(50 <= x.percent < 75 for x in m.rows())
 

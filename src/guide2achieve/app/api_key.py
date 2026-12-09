@@ -1,4 +1,4 @@
-"""Chave da Steam Web API do usuário: arquivo próprio com permissão 0600, nunca em log."""
+"""User's Steam Web API key: its own file with 0600 permissions, never logged."""
 
 from __future__ import annotations
 

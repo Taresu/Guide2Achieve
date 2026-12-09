@@ -9,7 +9,7 @@ def _avg_sat_of_metal(img):
     for y in range(0, img.height(), 3):
         for x in range(0, img.width(), 3):
             c = QColor(img.pixelColor(x, y))
-            if c.alpha() > 200 and y < img.height() * 0.6:  # parte de cima = taça (metal)
+            if c.alpha() > 200 and y < img.height() * 0.6:  # top part = cup (metal)
                 sats.append(c.hsvSaturation())
     return sum(sats) / len(sats)
 

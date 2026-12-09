@@ -1,4 +1,4 @@
-"""Painel do jogo atual: janela com foco por cima do jogo (spec §5.3, §5.5, §9)."""
+"""Current game panel: focused window on top of the game."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from guide2achieve.ui.trophies import trophy_pixmap
 WIDTH = 560
 ROW_H = 68
 SECTION_H = 40
-BG = QColor(10, 18, 40, 250)  # quase opaco: o jogo não "vaza" atrás do texto
+BG = QColor(10, 18, 40, 250)  # almost opaque: the game doesn't "leak" behind the text
 TEXT = QColor(238, 240, 246)
 MUTED = QColor(255, 255, 255, 150)
 _FILTERS = list(Filter)
@@ -51,7 +51,7 @@ _LINK = "color:#eef0f6; text-decoration:none;"
 
 
 def selection_color(it: ViewItem, selected: bool) -> QColor:
-    """Fundo: título de seção quase transparente; fundo cheio só no item com foco."""
+    """Background: section title almost transparent; solid background only on the focused item."""
     _a, _b, dark = TIER_COLORS[it.tier]
     c = QColor(dark)
     if selected:
@@ -62,7 +62,7 @@ def selection_color(it: ViewItem, selected: bool) -> QColor:
 
 
 def focus_outline(it: ViewItem) -> QColor:
-    """Contorno de foco na cor clara da medalha — inconfundível na navegação pelo controle."""
+    """Focus outline in the medal's light color — unmistakable when navigating with a controller."""
     return QColor(TIER_COLORS[it.tier][0])
 
 
@@ -112,7 +112,7 @@ class _Delegate(QStyledItemDelegate):
         p.setBrush(bg if bg.alpha() else Qt.NoBrush)
         if selected or bg.alpha():
             p.drawRoundedRect(QRectF(box).adjusted(1, 1, -1, -1), 8, 8)
-        if it.kind == "section":  # faixa fina na cor da medalha à esquerda
+        if it.kind == "section":  # thin strip in the medal's color on the left
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(TIER_COLORS[it.tier][1]))
             p.drawRoundedRect(QRect(box.left() + 2, box.top() + 7, 3, box.height() - 14), 1, 1)
@@ -170,12 +170,12 @@ class _Delegate(QStyledItemDelegate):
 
 
 class _DetailCard(QFrame):
-    """Cartão de detalhes de uma conquista com atalhos de busca de guia."""
+    """Achievement details card with guide search shortcuts."""
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.setObjectName("card")
-        self.setAttribute(Qt.WA_StyledBackground, True)  # pinta o fundo: a lista não aparece atrás
+        self.setAttribute(Qt.WA_StyledBackground, True)  # paint the background: the list doesn't show behind
         self.setStyleSheet(
             "QLabel { color: #eef0f6; background: transparent; }"
             "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.08); border: 2px solid transparent;"
@@ -217,7 +217,7 @@ class _DetailCard(QFrame):
         lay.addWidget(hint)
         self.hide()
 
-    def paintEvent(self, _e) -> None:  # noqa: N802 — fundo opaco: a lista não aparece atrás
+    def paintEvent(self, _e) -> None:  # noqa: N802 — opaque background: the list doesn't show behind
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.setPen(QPen(QColor(255, 255, 255, 46), 1))
@@ -234,8 +234,8 @@ class _DetailCard(QFrame):
 class PanelWindow(QWidget):
     closed = Signal()
     reveal_all_changed = Signal(bool)
-    back_requested = Signal()       # modo embutido: "voltar" (▶/Esc) pede à janela dona para sair
-    open_sala_requested = Signal()  # botão "Sala de Troféus" do rodapé
+    back_requested = Signal()       # embedded mode: "back" (▶/Esc) asks the owner window to leave
+    open_sala_requested = Signal()  # footer "Trophy Room" button
     _icon_ready = Signal(str, str)
 
     def __init__(self, icons, reveal_all: bool = False, reveal_ms: int = 5000, open_url=None,
@@ -272,7 +272,7 @@ class PanelWindow(QWidget):
             b.clicked.connect(lambda _c=False, i=i: self._card_activate(i))
         self._place()
 
-    # ---------- construção ----------
+    # ---------- construction ----------
     def _build_ui(self) -> None:
         lay = QVBoxLayout(self)
         lay.setContentsMargins(20, 22, 12, 14)
@@ -341,7 +341,7 @@ class PanelWindow(QWidget):
         self._data = data
         self.filter, self.sort, self.query, self.reverse = Filter.ALL, Sort.DEFAULT, "", False
         self.collapsed, self.revealed = set(), set()
-        self.reveal_all = False  # secretas sempre começam ocultas (spec §10)
+        self.reveal_all = False  # hidden achievements always start concealed
         self.close_card()
         self._index = 0
         self._search.setText("")
@@ -353,7 +353,7 @@ class PanelWindow(QWidget):
         self._progress_text.setText(progress)
         self._tier_bar.set_stats(stats)
         self._tier_bar.show()
-        self._sala_button.setVisible(not self.embedded and not data.is_running)  # a Sala é para fora do jogo
+        self._sala_button.setVisible(not self.embedded and not data.is_running)  # the Trophy Room is for outside games
         self._rebuild()
 
     def show_message(self, text: str) -> None:
@@ -420,7 +420,7 @@ class PanelWindow(QWidget):
             self._list.scrollTo(self._model.index(self._index))
         self._list.viewport().update()
 
-    # ---------- ícones ----------
+    # ---------- icons ----------
     def icon_pixmap(self, icon: str) -> QPixmap | None:
         if not icon or self._data is None:
             return None
@@ -450,12 +450,12 @@ class PanelWindow(QWidget):
         self.activate()
 
     def show_passive(self) -> None:
-        """Mostra por cima sem tirar o foco do jogo (ele ainda precisa receber a tecla de pausa)."""
+        """Shows on top without taking focus from the game (it still needs to get the pause key)."""
         self._place()
         self.setAttribute(Qt.WA_ShowWithoutActivating, True)
         self.show()
         self.raise_()
-        QTimer.singleShot(0, self._scroll)  # depois do layout real da janela
+        QTimer.singleShot(0, self._scroll)  # after the window's real layout
 
     def activate(self) -> None:
         self.setAttribute(Qt.WA_ShowWithoutActivating, False)
@@ -478,7 +478,7 @@ class PanelWindow(QWidget):
     def toggle(self) -> None:
         self.close_panel() if self.isVisible() else self.open()
 
-    # ---------- navegação ----------
+    # ---------- navigation ----------
     def _move(self, delta: int) -> None:
         if self._model.items:
             self._index = max(0, min(self._index + delta, len(self._model.items) - 1))
@@ -518,7 +518,7 @@ class PanelWindow(QWidget):
         if not index.isValid():
             return
         self._index = index.row()
-        self._confirm()  # seção: abre/fecha; secreta oculta: revela por alguns segundos
+        self._confirm()  # section: expand/collapse; concealed hidden achievement: reveal for a few seconds
         self._list.viewport().update()
         self.setFocus()
 
@@ -527,7 +527,7 @@ class PanelWindow(QWidget):
             self.revealed.discard(api)
             self._rebuild()
 
-    # ---------- cartão de detalhes ----------
+    # ---------- details card ----------
     def open_card(self, row) -> None:
         if self._data is None:
             return
@@ -647,10 +647,10 @@ class PanelWindow(QWidget):
             super().keyPressEvent(e)
 
     def focusNextPrevChild(self, _next: bool) -> bool:  # noqa: N802
-        return False  # Tab troca o filtro, não o foco
+        return False  # Tab switches the filter, not the focus
 
 
-def _demo() -> None:  # verificação visual manual com dados reais
+def _demo() -> None:  # manual visual check with real data
     from PySide6.QtWidgets import QApplication
 
     from guide2achieve.app.panel_data import load_panel_data, pick_appid

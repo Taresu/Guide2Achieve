@@ -1,4 +1,4 @@
-"""Transforma eventos em conteúdo de notificação (spec §5.9)."""
+"""Turns events into notification content."""
 
 from __future__ import annotations
 

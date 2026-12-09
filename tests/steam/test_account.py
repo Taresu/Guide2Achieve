@@ -1,6 +1,6 @@
 from guide2achieve.steam.account import current_user, steam_language
 
-# Formato real da Steam: uma chave por linha (o parser `vdf` não aceita chaves inline).
+# Real Steam format: one key per line (the `vdf` parser doesn't accept inline keys).
 LOGIN = '''"users"
 {
 	"76561197960265729"

@@ -1,4 +1,4 @@
-"""Jogo da Steam em execução (Linux): processos `reaper SteamLaunch AppId=N`."""
+"""Running Steam game (Linux): `reaper SteamLaunch AppId=N` processes."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def _start_ticks(stat_text: str) -> int:
-    # campo 22 de /proc/<pid>/stat; o nome (campo 2) pode conter espaços e parênteses
+    # field 22 of /proc/<pid>/stat; the name (field 2) may contain spaces and parentheses
     rest = stat_text[stat_text.rindex(")") + 2:].split()
     return int(rest[19])
 

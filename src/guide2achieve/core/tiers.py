@@ -1,4 +1,4 @@
-"""Tipos de troféu e faixas de raridade derivados da % global (spec §5.4)."""
+"""Trophy tiers and rarity bands derived from the global %."""
 
 from __future__ import annotations
 

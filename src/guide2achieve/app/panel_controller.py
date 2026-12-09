@@ -1,4 +1,4 @@
-"""Abre/fecha o painel: carrega os dados numa thread e liga a navegação do controle."""
+"""Opens/closes the panel: loads data in a thread and enables controller navigation."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from guide2achieve import strings
 
 
-PAUSE_BUTTONS = {6, 7}  # Select/Back e Start: pausam a maioria dos jogos sozinhos
+PAUSE_BUTTONS = {6, 7}  # Select/Back and Start: pause most games on their own
 
 
 def combo_pauses_game(combo: list[int]) -> bool:
-    """O combo do controle já aperta o botão de pausa do jogo? Então não mandamos Esc."""
+    """Does the controller combo already press the game's pause button? Then we don't send Esc."""
     return bool(PAUSE_BUTTONS & set(combo))
 
 
@@ -26,7 +26,7 @@ class PanelController(QObject):
                  focus_delay_ms: int = 180, running: Callable[[], bool] | None = None,
                  blocked: Callable[[], bool] = lambda: False) -> None:
         super().__init__()
-        self._blocked = blocked  # ex.: Sala de Troféus em foco — o atalho do painel não abre nada
+        self._blocked = blocked  # e.g. Trophy Room focused — the panel shortcut does nothing
         self._running = running
         self._paused_at = 0.0
         self._pauser = pauser
@@ -45,7 +45,7 @@ class PanelController(QObject):
         panel.closed.connect(self._on_closed)
         watcher.nav.connect(self._on_nav)
 
-    # ---- teclado: mostra no aperto, pausa e foca ao soltar (o Esc não vira Ctrl+Shift+Esc) ----
+    # ---- keyboard: show on press, pause and focus on release (Esc doesn't become Ctrl+Shift+Esc) ----
     def key_pressed(self) -> None:
         if self._blocked() and not self._panel.isVisible():
             self._await_release = False
@@ -70,7 +70,7 @@ class PanelController(QObject):
         if self._panel.isVisible():
             self._commit_open()
         else:
-            self._commit_on_show = True  # dados ainda carregando: finaliza ao mostrar
+            self._commit_on_show = True  # data still loading: finish when shown
 
     def _commit_open(self) -> None:
         game_running = False
@@ -97,7 +97,7 @@ class PanelController(QObject):
             return
         self._loading = True
         self._skip_pause = skip_pause
-        # pausa JÁ (em paralelo ao carregamento) se sabemos que há um jogo rodando
+        # pause NOW (in parallel with loading) if we know a game is running
         if self._running is not None and self._pauser is not None and not skip_pause:
             try:
                 game_running = self._running()
@@ -119,7 +119,7 @@ class PanelController(QObject):
             self._panel.show_message(strings.PANEL_NO_GAME)
         else:
             self._panel.show_data(data)
-        if self._await_release or self._commit_on_show:  # fluxo do teclado
+        if self._await_release or self._commit_on_show:  # keyboard flow
             self._panel.show_passive()
             self._watcher.nav_enabled = True
             if self._commit_on_show:
@@ -130,7 +130,7 @@ class PanelController(QObject):
                 and self._pauser is not None and not self._skip_pause):
             self._pause_now()
         if self._paused_by_us:
-            # aparece JÁ, mas só pega o foco depois que o jogo recebeu a tecla de pausa inteira
+            # appears NOW, but takes focus only after the game got the whole pause key
             self._panel.show_passive()
             self._watcher.nav_enabled = True
             elapsed = (time.monotonic() - self._paused_at) * 1000
@@ -144,7 +144,7 @@ class PanelController(QObject):
             self._panel.activate()
 
     def _pause_now(self) -> None:
-        self._pauser.pause()  # o jogo ainda tem o foco: a tecla chega nele
+        self._pauser.pause()  # the game still has focus: the key reaches it
         self._paused_by_us = True
         self._paused_at = time.monotonic()
 
@@ -161,7 +161,7 @@ class PanelController(QObject):
         self._watcher.nav_enabled = False
         if self._paused_by_us:
             self._paused_by_us = False
-            # espera o foco voltar ao jogo antes de despausar
+            # wait for focus to return to the game before unpausing
             QTimer.singleShot(self._focus_delay_ms, self._pauser.resume)
 
     def shutdown(self) -> None:

@@ -1,4 +1,4 @@
-"""Carrega ícones de conquista em segundo plano (IconCache) e avisa quando ficam prontos."""
+"""Loads achievement icons in the background (IconCache) and signals when they are ready."""
 
 from __future__ import annotations
 

@@ -42,13 +42,13 @@ def test_owned_games_empty_response_means_private():
 
 
 def test_schema_and_player_achievements():
-    schema = (b'{"game":{"availableGameStats":{"achievements":[{"name":"A1","displayName":"Um",'
+    schema = (b'{"game":{"availableGameStats":{"achievements":[{"name":"A1","displayName":"One",'
               b'"description":"d","hidden":1,"icon":"https://x/apps/10/abc.jpg","icongray":"https://x/apps/10/def.jpg"}]}}}')
     player = (b'{"playerstats":{"success":true,"achievements":[{"apiname":"A1","achieved":1,"unlocktime":99},'
               b'{"apiname":"A2","achieved":0,"unlocktime":0},{"apiname":"A3","achieved":1,"unlocktime":0}]}}')
     urls = []
     api = SteamApi("K", 1, lang="brazilian", get=lambda u: urls.append(u) or (schema if "Schema" in u else player))
-    assert api.schema(10) == [SchemaAchievement("A1", "Um", "d", True, "abc.jpg", "def.jpg")]
+    assert api.schema(10) == [SchemaAchievement("A1", "One", "d", True, "abc.jpg", "def.jpg")]
     assert api.player_achievements(10) == {"A1": 99, "A2": None, "A3": 0}
     assert all("l=brazilian" in u for u in urls)
 
@@ -77,7 +77,7 @@ def test_error_kinds(exc, kind):
 
 
 def test_schema_403_with_empty_game_means_no_achievements():
-    # visto na vida real: betas/playtests/jogos fora da loja → 403 {"game":{}}
+    # seen in real life: betas/playtests/delisted games → 403 {"game":{}}
     def get(u):
         raise HttpError(403, b'{"game":{}}')
     assert SteamApi("K", 1, get=get).schema(1271140) == []

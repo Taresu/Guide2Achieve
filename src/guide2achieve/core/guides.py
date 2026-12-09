@@ -1,7 +1,4 @@
-"""Atalhos de busca de guia por conquista (etapa A das dicas; spec §10).
-
-Nenhuma API pública dá dicas por conquista: abrimos buscas já filtradas pela conquista.
-"""
+"""Guide search shortcuts per achievement.\n\nNo public API gives per-achievement tips: we open searches already filtered by the achievement.\n"""
 
 from __future__ import annotations
 

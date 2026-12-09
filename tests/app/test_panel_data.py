@@ -21,8 +21,8 @@ def test_pick_running_game_with_schema(tmp_path, make_schema, make_userstats):
 def test_pick_falls_back_to_last_played_with_schema(tmp_path, make_schema, make_userstats):
     make_schema(20, [{"stat": 1, "bit": 0, "name": "A"}])
     make_userstats(5, 20, {1: {"data": 0}})
-    make_userstats(5, 30, {1: {"data": 0}})  # mais recente, mas sem schema
-    make_userstats(6, 20, {1: {"data": 0}})  # outra conta
+    make_userstats(5, 30, {1: {"data": 0}})  # most recent, but without a schema
+    make_userstats(6, 20, {1: {"data": 0}})  # another account
     assert pick_appid(tmp_path, 5, 99) == (20, False)
     assert pick_appid(tmp_path, 5, None) == (20, False)
     assert pick_appid(tmp_path / "vazio", 5, None) is None
@@ -47,6 +47,6 @@ def test_pick_prefers_newest_running_game_with_schema(tmp_path, make_schema, mak
     make_schema(10, [{"stat": 1, "bit": 0, "name": "A"}])
     make_schema(20, [{"stat": 1, "bit": 0, "name": "A"}])
     make_userstats(5, 20, {1: {"data": 0}})
-    # 431960 (Wallpaper Engine reiniciado, sem schema) é o mais novo; o jogo 10 está rodando
+    # 431960 (Wallpaper Engine restarted, no schema) is the newest; game 10 is running
     assert pick_appid(tmp_path, 5, [431960, 10]) == (10, True)
     assert pick_appid(tmp_path, 5, []) == (20, False)

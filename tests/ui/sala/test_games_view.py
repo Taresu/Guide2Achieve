@@ -14,18 +14,18 @@ def test_games_view_filters_and_opens_game(qtbot):
     v = GamesView(FakeIcons(), FakeCovers())
     qtbot.addWidget(v)
     v.set_data(*library())
-    assert v.names() == ["Completo", "Quase", "Começado", "Novo"]          # % concluída decrescente
+    assert v.names() == ["Completo", "Almost", "Started", "Novo"]          # % complete descending
     v.set_filter("in_progress")
-    assert v.names() == ["Quase", "Começado"]
+    assert v.names() == ["Almost", "Started"]
     v.set_filter("all")
-    v.handle_nav(NavAction.RIGHT)                                          # move para o 2º cartão
+    v.handle_nav(NavAction.RIGHT)                                          # move to the 2nd card
     v.handle_nav(NavAction.CONFIRM)
-    assert v.showing_game() and v.panel.header_text().startswith("Último jogo: Quase") is False
-    assert "Quase" in v.panel.header_text()
+    assert v.showing_game() and v.panel.header_text().startswith("Last game: Almost") is False
+    assert "Almost" in v.panel.header_text()
     v.panel.handle_nav(NavAction.BACK)
     assert not v.showing_game()
     v.open_game(2)
-    assert v.showing_game() and "Começado" in v.panel.header_text()
+    assert v.showing_game() and "Started" in v.panel.header_text()
     v.grab()
 
 

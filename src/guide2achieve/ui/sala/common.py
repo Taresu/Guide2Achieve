@@ -1,4 +1,4 @@
-"""Utilidades compartilhadas pelas seções da Sala."""
+"""Utilities shared by the Trophy Room sections."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def rows_from_achs(achs: list[AchRow]) -> list[AchievementRow]:
 
 
 class CoverIcons:
-    """Adapta CoverCache à interface path_for(appid, icon) usada pelo IconLoader."""
+    """Adapts CoverCache to the path_for(appid, icon) interface used by IconLoader."""
 
     def __init__(self, covers) -> None:
         self._covers = covers

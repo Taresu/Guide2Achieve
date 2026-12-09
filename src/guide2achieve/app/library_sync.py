@@ -1,4 +1,4 @@
-"""Sincronização incremental da biblioteca (Steam Web API + arquivos locais) — spec Sala §4.3."""
+"""Incremental library sync (Steam Web API + local files)."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ from guide2achieve.steam.paths import game_name
 from guide2achieve.steam.schema import load_schema, schema_game_name, schema_path
 from guide2achieve.steam.userstats import UserStatsError, load_unlocks, parse_userstats_name
 
-_STOP_KINDS = ("invalid_key", "profile_private")  # só nas chamadas da conta (perfil / lista de jogos)
-_GAME_STOP_KINDS = ("profile_private",)            # por jogo: 401/403 de um app nunca derruba a sincronização
+_STOP_KINDS = ("invalid_key", "profile_private")  # only on account calls (profile / game list)
+_GAME_STOP_KINDS = ("profile_private",)            # per game: a 401/403 from one app never breaks the sync
 _DEFAULT = object()
 
 
@@ -40,7 +40,7 @@ class LibrarySync:
         self._sdir = sdir
         self._account = account_id
         self._root = root
-        self._limiter = RateLimiter(4.0) if limiter is _DEFAULT else limiter  # None = sem limite (testes)
+        self._limiter = RateLimiter(4.0) if limiter is _DEFAULT else limiter  # None = no limit (tests)
         self._sleep = sleep
         self._now = now
 
@@ -68,7 +68,7 @@ class LibrarySync:
                 continue
             if create_missing and (appid not in known or known[appid].has_achievements is None):
                 name = game_name(self._root, appid) if self._root else f"App {appid}"
-                if name == f"App {appid}":  # jogo não instalado: tenta o nome do schema local
+                if name == f"App {appid}":  # game not installed: try the name from the local schema
                     name = schema_game_name(schema_path(self._sdir, appid), appid) or name
                 self._db.upsert_games([OwnedGame(appid, name, 0, 0)])
                 self._db.set_schema(appid, [SchemaAchievement(d.api_name, d.name("english"), d.desc("english"),
@@ -115,7 +115,7 @@ class LibrarySync:
                     if e.kind in _GAME_STOP_KINDS:
                         raise
                     if e.kind in ("no_stats", "invalid_key"):
-                        self._db.set_schema(appid, [])  # app sem schema acessível: trata como sem conquistas
+                        self._db.set_schema(appid, [])  # app without an accessible schema: treat it as having no achievements
                     else:
                         report.skipped += 1
                 done += 1
@@ -180,7 +180,7 @@ class SyncWorker(QObject):
     def _emit(self, signal, *args) -> None:
         try:
             signal.emit(*args)
-        except RuntimeError:  # o dono foi destruído enquanto sincronizava
+        except RuntimeError:  # the owner was destroyed while syncing
             self._cancel.set()
 
     def _run(self) -> None:

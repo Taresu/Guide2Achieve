@@ -15,7 +15,7 @@ def test_toggle_opens_with_data_then_closes(qtbot):
     panel, watcher, c = setup(qtbot, lambda: data())
     c.toggle()
     qtbot.waitUntil(panel.isVisible, timeout=2000)
-    assert watcher.nav_enabled and "Jogo Teste" in panel.header_text()
+    assert watcher.nav_enabled and "Test Game" in panel.header_text()
     watcher.nav.emit(NavAction.DOWN)
     qtbot.waitUntil(lambda: panel.current_index() == 1, timeout=1000)
     c.toggle()
@@ -68,7 +68,7 @@ def test_pauses_running_game_before_open_and_resumes_after_close(qtbot):
     c = PanelController(panel, lambda: data(is_running=True), watcher, pauser=pauser, focus_delay_ms=20)
     c.toggle()
     qtbot.waitUntil(panel.isVisible, timeout=2000)
-    assert pauser.calls == ["pause"] and seen_visible == [False]  # pausou com o jogo ainda em foco
+    assert pauser.calls == ["pause"] and seen_visible == [False]  # paused with the game still focused
     c.toggle()
     qtbot.waitUntil(lambda: pauser.calls == ["pause", "resume"], timeout=2000)
 
@@ -92,7 +92,7 @@ def test_skip_pause_when_requested(qtbot):
     watcher = GamepadWatcher([6, 3], pattern="/nonexistent/js*")
     pauser = FakePauser()
     c = PanelController(panel, lambda: data(is_running=True), watcher, pauser=pauser, focus_delay_ms=20)
-    c.toggle(skip_pause=True)  # ex.: combo com Select/Start (o jogo já pausou) ou bandeja
+    c.toggle(skip_pause=True)  # e.g. combo with Select/Start (the game already paused) or the tray
     qtbot.waitUntil(panel.isVisible, timeout=2000)
     c.toggle()
     qtbot.wait(100)
@@ -122,7 +122,7 @@ def test_pause_is_sent_before_loading_finishes(qtbot):
     c = PanelController(panel, slow_loader, watcher, pauser=pauser, focus_delay_ms=20,
                         running=lambda: True)
     c.toggle()
-    qtbot.waitUntil(lambda: pauser.calls == ["pause"], timeout=1000)  # pausa já, em paralelo
+    qtbot.waitUntil(lambda: pauser.calls == ["pause"], timeout=1000)  # pause right away, in parallel
     assert not panel.isVisible()
     gate.set()
     qtbot.waitUntil(panel.isVisible, timeout=2000)
@@ -139,8 +139,8 @@ def test_panel_shows_immediately_and_takes_focus_after_pause_key(qtbot, monkeypa
     c = PanelController(panel, lambda: data(is_running=True), watcher, pauser=pauser,
                         focus_delay_ms=400, running=lambda: True)
     c.toggle()
-    qtbot.waitUntil(panel.isVisible, timeout=300)   # aparece já, sem esperar a pausa
-    assert activations == []                         # mas ainda sem pegar o foco do jogo
+    qtbot.waitUntil(panel.isVisible, timeout=300)   # appears right away, without waiting for the pause
+    assert activations == []                         # but still without taking the game's focus
     qtbot.waitUntil(lambda: activations == [1], timeout=2000)
 
 
@@ -155,11 +155,11 @@ def test_keyboard_press_shows_then_release_pauses_and_focuses(qtbot, monkeypatch
                         focus_delay_ms=50, running=lambda: True)
     c.key_pressed()
     qtbot.waitUntil(panel.isVisible, timeout=500)     # aparece no aperto
-    assert pauser.calls == [] and activations == []    # Ctrl/Shift ainda seguros: nada de Esc
+    assert pauser.calls == [] and activations == []    # Ctrl/Shift still held: no Esc
     c.key_released()
     assert pauser.calls == ["pause"]
     qtbot.waitUntil(lambda: activations == [1], timeout=1000)
-    # segundo atalho: aperto não faz nada, soltar fecha e despausa
+    # second shortcut: press does nothing, release closes and unpauses
     c.key_pressed()
     assert panel.isVisible()
     c.key_released()

@@ -26,11 +26,11 @@ class FakeIcons:
 
 def test_controller_preserves_order_and_enqueues(qtbot, defA):
     q = FakeQueue()
-    c = Controller(q, FakeRarity({"A": 4.0}), FakeIcons(), "english", name_for=lambda a: "Jogo")
+    c = Controller(q, FakeRarity({"A": 4.0}), FakeIcons(), "english", name_for=lambda a: "Game")
     c.handle([UnlockEvent(10, defA, "A", 1), PlatinumEvent(10, 1)])
     qtbot.waitUntil(lambda: [x.kind for x in q.items] == ["trophy", "platinum"], timeout=2000)
     assert q.items[0].tier is Tier.GOLD and q.items[0].title == "Elden Lord"
-    assert q.items[1].headline == "Jogo"
+    assert q.items[1].headline == "Game"
 
 
 def test_controller_disabled_drops(qtbot, defA):

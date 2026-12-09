@@ -1,8 +1,4 @@
-"""Barra de progresso segmentada por tipo de troféu (spec §10).
-
-Cada trecho tem largura proporcional ao total do tipo; a parte obtida usa o tom claro da
-medalha e o restante um trilho neutro. Platina apagada no fim, acesa a 100%.
-"""
+"""Progress bar segmented by trophy tier.\n\nEach segment's width is proportional to the tier's total; the unlocked part uses the medal's\nlight tone and the rest a neutral track. Platinum dimmed at the end, lit at 100%.\n"""
 
 from __future__ import annotations
 
@@ -15,7 +11,7 @@ from guide2achieve.core.panel_model import PanelStats, tier_segments
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.trophies import trophy_pixmap
 
-# (claro início, claro fim, escuro) por tipo
+# (light start, light end, dark) per tier
 TIER_COLORS = {
     Tier.BRONZE: ("#e0a46a", "#a8682f", "#4a3020"),
     Tier.SILVER: ("#eef1f6", "#a9b1bd", "#3c424b"),
@@ -28,7 +24,7 @@ TROPHY = 22
 
 
 def remaining_color(tier: Tier) -> QColor:
-    """Trilho do que falta: neutro, com só um toque da cor da medalha."""
+    """Track for what is missing: neutral, with just a touch of the medal's color."""
     neutral = QColor(62, 66, 74)
     tint = QColor(TIER_COLORS[tier][2])
     return QColor((neutral.red() * 4 + tint.red()) // 5, (neutral.green() * 4 + tint.green()) // 5,
@@ -104,7 +100,7 @@ class TierBar(QWidget):
                 g.setColorAt(1, QColor(light_b))
                 p.fillRect(fill, g)
             p.restore()
-        # Platina no fim: apagada até 100%
+        # Platinum at the end: dimmed until 100%
         trophy_rect = QRectF(self.width() - TROPHY, 0, TROPHY, TROPHY)
         p.setOpacity(1.0 if self.mastered else 0.3)
         p.drawPixmap(trophy_rect.toRect(), trophy_pixmap(Tier.PLATINUM, TROPHY * 2))

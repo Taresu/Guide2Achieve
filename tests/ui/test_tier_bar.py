@@ -23,7 +23,7 @@ def test_platinum_lit_only_when_mastered(qtbot):
     bar.set_stats(panel_stats(done))
     assert bar.mastered
     bar.resize(500, bar.sizeHint().height())
-    bar.grab()  # pinta sem erro
+    bar.grab()  # paints without error
 
 
 def test_bar_has_no_legend_and_fits_its_height(qtbot):
@@ -32,7 +32,7 @@ def test_bar_has_no_legend_and_fits_its_height(qtbot):
     bar = TierBar()
     qtbot.addWidget(bar)
     bar.set_stats(panel_stats(rows3()))
-    assert not hasattr(bar, "legend")          # a legenda repetia os títulos das seções
+    assert not hasattr(bar, "legend")          # the legend repeated the section titles
     assert bar.height() == TROPHY              # nada cortado embaixo
 
 
@@ -43,4 +43,4 @@ def test_remaining_track_is_neutral():
 
     for tier in (Tier.BRONZE, Tier.SILVER, Tier.GOLD):
         c = QColor(remaining_color(tier))
-        assert c.hsvSaturation() < 60             # o que falta não pode parecer "preenchido"
+        assert c.hsvSaturation() < 60             # what is missing must not look "filled"

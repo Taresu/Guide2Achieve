@@ -1,4 +1,4 @@
-"""Ícones das conquistas, baixados uma vez da CDN da Steam."""
+"""Achievement icons, downloaded once from the Steam CDN."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ COVER_URL = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/
 
 
 class CoverCache:
-    """Capa (header 460×215) de cada jogo, baixada uma vez."""
+    """Cover (460×215 header) of each game, downloaded once."""
 
     def __init__(self, cache_dir: Path, get: HttpGet = http_get) -> None:
         self._dir = cache_dir / "covers"

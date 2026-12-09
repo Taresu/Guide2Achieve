@@ -1,4 +1,4 @@
-"""Leitura de UserGameStats_{accountId}_{appid}.bin: estado das conquistas do jogador."""
+"""Reads UserGameStats_{accountId}_{appid}.bin: the player's achievement state."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ _NAME = re.compile(r"^UserGameStats_(\d+)_(\d+)\.bin$")
 
 
 class UserStatsError(Exception):
-    """Arquivo ausente, incompleto ou ilegível."""
+    """Missing, incomplete or unreadable file."""
 
 
 def parse_userstats_name(name: str) -> tuple[int, int] | None:
@@ -29,10 +29,10 @@ def load_unlocks(path: Path) -> Unlocks:
     try:
         data = vdf.binary_loads(path.read_bytes())
         cache = data["cache"]
-    except Exception as exc:  # leitura no meio da escrita, arquivo truncado etc.
+    except Exception as exc:  # read mid-write, truncated file, etc.
         raise UserStatsError(f"{path.name}: {exc}") from exc
     if not isinstance(cache, dict):
-        raise UserStatsError(f"{path.name}: sem bloco cache")
+        raise UserStatsError(f"{path.name}: no cache block")
     unlocks: Unlocks = {}
     for key, block in cache.items():
         if not str(key).isdigit() or not isinstance(block, dict) or "data" not in block:
@@ -48,5 +48,5 @@ def load_unlocks(path: Path) -> Unlocks:
                 if bits >> bit & 1:
                     unlocks[(stat, bit)] = int(times.get(str(bit), 0) or 0)
         except (AttributeError, TypeError, ValueError) as exc:
-            raise UserStatsError(f"{path.name}: AchievementTimes inválido ({exc})") from exc
+            raise UserStatsError(f"{path.name}: invalid AchievementTimes ({exc})") from exc
     return unlocks

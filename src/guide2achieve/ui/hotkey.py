@@ -1,4 +1,4 @@
-"""Atalho de teclado global (X11, via pynput). Não bloqueia a tecla: o jogo também a recebe."""
+"""Global keyboard shortcut (X11, via pynput). Does not block the key: the game also receives it."""
 
 from __future__ import annotations
 
@@ -20,11 +20,7 @@ def is_valid_hotkey(spec: str) -> bool:
 
 
 class ReleaseHotKey:
-    """Reconhece o atalho e só dispara quando TODAS as teclas forem soltas.
-
-    Assim a tecla de pausa enviada depois não chega ao jogo junto com Ctrl/Shift
-    (Ctrl+Shift+Esc não pausa nada).
-    """
+    """Recognizes the shortcut and fires only when ALL keys are released.\n\n    That way the pause key sent afterwards does not reach the game together with Ctrl/Shift\n    (Ctrl+Shift+Esc pauses nothing).\n    """
 
     def __init__(self, spec: str) -> None:
         from pynput.keyboard import HotKey
@@ -42,7 +38,7 @@ class ReleaseHotKey:
         return False
 
     def pressed_now(self, key) -> bool:
-        """Como press(), mas diz se ESTE aperto completou o atalho (para mostrar o painel já)."""
+        """Like press(), but tells whether THIS press completed the shortcut (to show the panel right away)."""
         was = self._armed
         self.press(key)
         return self._armed and not was
@@ -57,8 +53,8 @@ class ReleaseHotKey:
 
 
 class GlobalHotkey(QObject):
-    pressed = Signal()    # atalho completo (teclas ainda seguras)
-    activated = Signal()  # todas as teclas soltas
+    pressed = Signal()    # shortcut complete (keys still held)
+    activated = Signal()  # all keys released
 
     def __init__(self, spec: str) -> None:
         super().__init__()
@@ -104,4 +100,4 @@ class GlobalHotkey(QObject):
         self.pressed.emit()
 
     def _fire(self) -> None:
-        self.activated.emit()  # vem da thread do pynput → conexão enfileirada
+        self.activated.emit()  # comes from the pynput thread → queued connection

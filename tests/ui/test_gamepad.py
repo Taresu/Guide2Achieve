@@ -23,9 +23,9 @@ def test_combo_tracker_fires_once_on_completion():
     t = ComboTracker([6, 3])
     assert t.feed(ev("button", 3, 1)) is False and t.feed(ev("button", 3, 0)) is False
     assert t.feed(ev("button", 6, 1)) is False and t.feed(ev("button", 3, 1)) is True
-    assert t.feed(ev("button", 3, 1)) is False  # repetição sem soltar não dispara
+    assert t.feed(ev("button", 3, 1)) is False  # repeat without release doesn't fire
     t.feed(ev("button", 3, 0))
-    assert t.feed(ev("button", 3, 1)) is True   # soltou e apertou de novo com Select seguro
+    assert t.feed(ev("button", 3, 1)) is True   # released and pressed again with Select held
     t.set_combo([2, 6])
     t.feed(ev("button", 3, 0))
     assert t.feed(ev("button", 2, 1)) is True
@@ -40,7 +40,7 @@ def test_nav_mapper_buttons_and_axis_hysteresis():
     assert m.feed(ev("axis", 7, 30000)) == []
     assert m.feed(ev("axis", 7, 0)) == [] and m.feed(ev("axis", 1, -20000)) == [NavAction.UP]
     assert m.feed(ev("axis", 6, -32767)) == [NavAction.LEFT] and m.feed(ev("axis", 0, 20000)) == [NavAction.RIGHT]
-    assert m.feed(ev("axis", 3, 32767)) == []  # analógico direito ignorado
+    assert m.feed(ev("axis", 3, 32767)) == []  # right stick ignored
 
 
 def test_recorder_requires_two_buttons():
@@ -61,16 +61,16 @@ def test_watcher_drops_dead_device_and_picks_up_new_one(qtbot, tmp_path):
     os.mkfifo(js0)
     w = GamepadWatcher([6, 3], pattern=str(tmp_path / "js*"), scan_ms=100)
     w.start()
-    fd = os.open(js0, os.O_WRONLY)  # bloqueia até a thread do watcher abrir para leitura
+    fd = os.open(js0, os.O_WRONLY)  # blocks until the watcher thread opens it for reading
     with qtbot.waitSignal(w.combo_pressed, timeout=3000):
         _write(fd, (6, 1), (3, 1))
-    js0.unlink()  # some do glob antes do EOF (evita reabrir o FIFO na varredura)
+    js0.unlink()  # disappears from the glob before EOF (avoids reopening the FIFO on the scan)
     os.close(fd)  # EOF → dispositivo removido
     qtbot.waitUntil(lambda: w.active_devices() == [], timeout=3000)
 
     js1 = tmp_path / "js1"
     os.mkfifo(js1)
-    # a varredura roda num QTimer: deixa o loop do Qt achar o js1 antes de bloquear no open
+    # the scan runs on a QTimer: let Qt's loop find js1 before blocking on open
     qtbot.waitUntil(lambda: str(js1) in w.active_devices(), timeout=3000)
     fd = os.open(js1, os.O_WRONLY)
     with qtbot.waitSignal(w.combo_pressed, timeout=3000):
@@ -103,7 +103,7 @@ def test_combo_gate_drops_nav_of_combo_buttons_when_combo_completes():
     from guide2achieve.ui.gamepad import ComboGate
 
     g = ComboGate([6, 3])
-    # ▲ (3) chega uns ms antes do Select (6): não pode virar REVEAL_ALL
+    # ▲ (3) arrives a few ms before Select (6): must not become REVEAL_ALL
     assert g.feed(ev("button", 3, 1)) == (False, [])
     assert g.feed(ev("button", 6, 1)) == (True, [])
     assert g.feed(ev("button", 3, 0)) == (False, [])
@@ -180,7 +180,7 @@ def test_grab_while_panel_open_and_release_on_close(qtbot, tmp_path):
     w.start()
     fd = os.open(js0, os.O_WRONLY)
     qtbot.waitUntil(lambda: str(js0) in w.active_devices(), timeout=2000)
-    w.nav_enabled = True                       # painel abriu, nenhum botão seguro → agarra já
+    w.nav_enabled = True                       # panel opened, no button held → grab right away
     qtbot.waitUntil(lambda: len(FakeGrab.instances) == 1, timeout=2000)
     g = FakeGrab.instances[0]
     g.queue += [JsEvent("button", 0, 1), JsEvent("button", 0, 0)]
@@ -202,7 +202,7 @@ def test_grab_waits_until_combo_buttons_released(qtbot, tmp_path):
     with qtbot.waitSignal(w.combo_pressed, timeout=2000):
         _write(fd, (6, 1), (3, 1))
     qtbot.wait(150)
-    assert FakeGrab.instances == []             # ainda segurando: não agarra (evita botão preso no jogo)
+    assert FakeGrab.instances == []             # still holding: no grab (avoids a stuck button in the game)
     _write(fd, (3, 0), (6, 0))
     qtbot.waitUntil(lambda: len(FakeGrab.instances) == 1, timeout=2000)
     w.nav_enabled = False

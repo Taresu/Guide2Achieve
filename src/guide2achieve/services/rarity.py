@@ -1,4 +1,4 @@
-"""Porcentagem global de cada conquista, com cache em disco (spec §5.1)."""
+"""Global percentage of each achievement, cached on disk."""
 
 from __future__ import annotations
 

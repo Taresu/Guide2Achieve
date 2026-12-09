@@ -1,4 +1,4 @@
-"""Usuário atual da Steam e idioma configurado."""
+"""Current Steam user and configured language."""
 
 from __future__ import annotations
 

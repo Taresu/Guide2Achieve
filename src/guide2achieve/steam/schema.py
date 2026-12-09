@@ -1,4 +1,4 @@
-"""Leitura de UserGameStatsSchema_{appid}.bin (KeyValues binário)."""
+"""Reads UserGameStatsSchema_{appid}.bin (binary KeyValues)."""
 
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def load_schema(path: Path, appid: int) -> list[AchievementDef]:
 
 
 def schema_game_name(path: Path, appid: int) -> str | None:
-    """Nome do jogo gravado no schema local (nem todo schema tem; ignora nomes internos)."""
+    """Game name stored in the local schema (not every schema has one; ignores internal names)."""
     try:
         data = vdf.binary_loads(path.read_bytes())
     except Exception:

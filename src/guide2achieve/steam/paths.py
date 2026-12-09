@@ -1,4 +1,4 @@
-"""Localiza a instalação da Steam e seus arquivos (somente leitura)."""
+"""Finds the Steam installation and its files (read-only)."""
 
 from __future__ import annotations
 

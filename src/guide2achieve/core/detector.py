@@ -1,4 +1,4 @@
-"""Compara o estado salvo pela Steam com o último conhecido e gera eventos (spec §5.2)."""
+"""Compares the state saved by Steam with the last known one and emits events."""
 
 from __future__ import annotations
 
@@ -82,11 +82,11 @@ class StatsDiffer:
             mtime = path.stat().st_mtime_ns
             current = load_unlocks(path)
         except (OSError, UserStatsError):
-            return []  # mantém o snapshot; tenta de novo na próxima mudança/varredura
+            return []  # keep the snapshot; retry on the next change/scan
         try:
             schema = self._schema_for(appid)
         except Exception:
-            return []  # sem schema: não avança o snapshot, para emitir quando ele existir
+            return []  # no schema: don't advance the snapshot, so it is emitted once the schema exists
         self._mtimes[path] = mtime
         known = appid in self._snapshot
         previous = self._snapshot.get(appid, {})

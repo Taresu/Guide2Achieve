@@ -1,4 +1,4 @@
-"""Limite de requisições por segundo e retry com backoff para a Steam Web API."""
+"""Requests-per-second limit and retry with backoff for the Steam Web API."""
 
 from __future__ import annotations
 
@@ -42,4 +42,4 @@ def call_with_retry(fn: Callable[[], T], *, tries: int = 3, backoff: tuple[float
             if not retry_on(e) or attempt == tries - 1:
                 raise
             sleep(backoff[min(attempt, len(backoff) - 1)])
-    raise AssertionError("inalcançável")
+    raise AssertionError("unreachable")

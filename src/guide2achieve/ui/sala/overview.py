@@ -1,4 +1,4 @@
-"""Sala de Troféus — Visão geral: perfil, nível e três faixas de cartões."""
+"""Trophy Room — Overview: profile, level and three rows of cards."""
 
 from __future__ import annotations
 

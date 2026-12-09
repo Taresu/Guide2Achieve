@@ -1,4 +1,4 @@
-"""Banco SQLite da biblioteca (um arquivo por conta). União por conquista entre API e arquivo local."""
+"""SQLite library database (one file per account). Per-achievement union of API and local file."""
 
 from __future__ import annotations
 
@@ -136,7 +136,7 @@ class LibraryDb:
                                   [(p, appid, api) for api, p in pct.items()])
             self._con.commit()
 
-    # ---------- leitura ----------
+    # ---------- reading ----------
     def achievements(self, appid: int | None = None) -> list[AchRow]:
         sql = ("SELECT a.appid, g.name, a.api_name, a.name, a.description, a.hidden, a.icon, a.icon_gray, "
                "a.percent, a.api_unlocked_at, a.local_unlocked_at FROM achievements a JOIN games g USING(appid)")

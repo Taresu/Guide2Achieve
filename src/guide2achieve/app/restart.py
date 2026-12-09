@@ -1,4 +1,4 @@
-"""Reinicia o app (item "Reiniciar" da bandeja) carregando o código mais recente."""
+"""Restarts the app (tray "Restart" item) loading the latest code."""
 
 from __future__ import annotations
 

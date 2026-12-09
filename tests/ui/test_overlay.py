@@ -6,7 +6,7 @@ from guide2achieve.ui.overlay import NotificationQueue, PlatinumBanner, TrophyTo
 
 
 def n(kind="trophy", tier=Tier.GOLD):
-    return TrophyNotification(kind, "T", "Você ganhou um troféu", "Ouro", tier, None)
+    return TrophyNotification(kind, "T", "You earned a trophy", "Gold", tier, None)
 
 
 def _click_through(w):
@@ -54,9 +54,9 @@ def test_queue_plays_sound_per_kind(qtbot):
 
 
 def test_toast_grows_for_description(qtbot):
-    with_desc = TrophyToast(TrophyNotification("trophy", "T", "Você ganhou um troféu", "Ouro", Tier.GOLD, None,
+    with_desc = TrophyToast(TrophyNotification("trophy", "T", "You earned a trophy", "Gold", Tier.GOLD, None,
                                                "Bake 100 billion cookies in one ascension."))
     without = TrophyToast(n())
     qtbot.addWidget(with_desc); qtbot.addWidget(without)
     assert with_desc.height() > without.height()
-    with_desc.grab()  # pinta sem erro
+    with_desc.grab()  # paints without error

@@ -14,8 +14,8 @@ def test_overview_counts_and_rows(qtbot):
     games, achs = library()
     v.set_data(("Fire", None), games, achs)
     assert "Fire" in v.header_text() and "Level" in v.header_text()
-    assert v.row_items("closest") == ["Quase", "Começado"]
-    assert v.row_items("easiest")[0] == "Quase" or v.row_items("easiest")[0] == "Começado"
+    assert v.row_items("closest") == ["Almost", "Started"]
+    assert v.row_items("easiest")[0] == "Almost" or v.row_items("easiest")[0] == "Started"
     assert v.row_items("rarest")[0] == "Nome i"
     v.grab()
 

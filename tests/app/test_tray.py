@@ -16,7 +16,7 @@ def test_left_click_opens_menu(qtbot, monkeypatch, tmp_path):
     monkeypatch.setattr(tray._menu, "popup", lambda pos: opened.append(pos))
     tray.icon.activated.emit(QSystemTrayIcon.Trigger)
     assert len(opened) == 1
-    tray.icon.activated.emit(QSystemTrayIcon.Context)  # botão direito: o próprio Qt abre o menu
+    tray.icon.activated.emit(QSystemTrayIcon.Context)  # right click: Qt itself opens the menu
     assert len(opened) == 1
 
 
@@ -61,11 +61,11 @@ def test_tray_has_sala_and_key_items(qtbot, monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     calls = []
     tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(),
-                open_sala=lambda: calls.append("sala"), open_key=lambda: calls.append("key"))
+                open_sala=lambda: calls.append("room"), open_key=lambda: calls.append("key"))
     acts = {a.text(): a for a in tray._menu.actions()}
     acts["Trophy Room"].trigger()
     acts["Steam key…"].trigger()
-    assert calls == ["sala", "key"]
+    assert calls == ["room", "key"]
 
 
 def test_language_menu_saves_choice_and_restarts(qtbot, monkeypatch, tmp_path):

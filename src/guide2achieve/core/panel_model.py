@@ -1,4 +1,4 @@
-"""Modelo puro do painel: linhas, estatísticas e itens de lista (spec §5.5)."""
+"""Pure panel model: rows, statistics and list items."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from guide2achieve.core.tiers import RarityBand, Tier, band_for, tier_for
 from guide2achieve.steam.schema import AchievementDef
 from guide2achieve.steam.userstats import Unlocks
 
-SECTION_ORDER = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)  # mais fáceis primeiro (spec §10)
+SECTION_ORDER = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)  # easiest first
 
 
 @dataclass(frozen=True)
@@ -115,7 +115,7 @@ def _passes(row: AchievementRow, filt: Filter) -> bool:
 
 
 def _sort_key(sort: Sort):
-    def pct_desc(r):  # pendentes: mais fácil (maior %) primeiro; sem % no fim
+    def pct_desc(r):  # locked: easiest (highest %) first; no % at the end
         return -(r.percent if r.percent is not None else -1.0)
 
     if sort is Sort.RARITY:
@@ -124,14 +124,14 @@ def _sort_key(sort: Sort):
         return lambda r: (r.unlocked_at is None, -(r.unlocked_at or 0), pct_desc(r))
     if sort is Sort.NAME:
         return lambda r: _fold(r.name)
-    return pct_desc  # padrão: % global decrescente, obtidas e pendentes juntas (spec §10)
+    return pct_desc  # default: global % descending, unlocked and locked together
 
 
 _NATURAL_DESC = {Sort.DEFAULT: True, Sort.RARITY: False, Sort.DATE: True, Sort.NAME: False}
 
 
 def is_descending(sort: Sort, reverse: bool) -> bool:
-    """Direção efetiva da ordenação (cada modo tem uma direção natural)."""
+    """Effective sort direction (each mode has a natural direction)."""
     return _NATURAL_DESC[sort] != reverse
 
 
@@ -165,7 +165,7 @@ def format_unlock_date(ts: int) -> str:
 
 
 def tier_segments(stats: PanelStats) -> list[tuple[Tier, float, float]]:
-    """(tipo, fatia do total, fração obtida no tipo) — para a barra segmentada (spec §10)."""
+    """(tier, share of the total, unlocked fraction within the tier) — for the segmented bar."""
     if not stats.total:
         return []
     out = []
@@ -175,4 +175,4 @@ def tier_segments(stats: PanelStats) -> list[tuple[Tier, float, float]]:
             out.append((tier, total / stats.total, got / total))
     return out
 
-fold = _fold  # usado também pela Sala de Troféus
+fold = _fold  # also used by the Trophy Room

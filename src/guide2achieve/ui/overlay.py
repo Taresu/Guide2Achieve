@@ -1,4 +1,4 @@
-"""Notificação estilo PS5, banner de Platina e fila de exibição (spec §5.9)."""
+"""Trophy notification, Platinum banner and display queue."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def _font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
 
 
 class _Overlay(QWidget):
-    """Janela sem borda, translúcida, sempre no topo, sem foco e transparente a cliques."""
+    """Frameless, translucent, always-on-top, focusless, click-through window."""
 
     finished = Signal()
 
@@ -267,7 +267,7 @@ class NotificationQueue(QObject):
         QTimer.singleShot(150, self._next)
 
 
-def _demo() -> None:  # verificação visual manual
+def _demo() -> None:  # manual visual check
     from PySide6.QtWidgets import QApplication
 
     from guide2achieve.ui.sound import SoundPlayer, assets_dir

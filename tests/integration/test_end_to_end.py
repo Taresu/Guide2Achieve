@@ -1,4 +1,4 @@
-"""Fluxos integrados com dados sintéticos; não acessa a conta nem a rede Steam."""
+"""Integrated flows with synthetic data; never touches the Steam account or network."""
 
 import json
 import os
@@ -27,7 +27,7 @@ def test_key_sync_403_and_reopen_persisted_library(qtbot, tmp_path):
         if "GetOwnedGames" in parsed.path:
             data = {"response": {"games": [
                 {"appid": 1, "name": "Beta", "rtime_last_played": 900},
-                {"appid": 2, "name": "Jogo", "rtime_last_played": 900},
+                {"appid": 2, "name": "Game", "rtime_last_played": 900},
             ]}}
         elif "GetPlayerSummaries" in parsed.path:
             data = {"response": {"players": [{"steamid": "1", "personaname": "Jogador"}]}}
@@ -35,7 +35,7 @@ def test_key_sync_403_and_reopen_persisted_library(qtbot, tmp_path):
             if query["appid"] == ["1"]:
                 raise HttpError(403, b'{"game":{}}')
             data = {"game": {"availableGameStats": {"achievements": [
-                {"name": "A", "displayName": "Conquista", "description": "Teste"}
+                {"name": "A", "displayName": "Achievement", "description": "Test"}
             ]}}}
         elif "GetPlayerAchievements" in parsed.path:
             data = {"playerstats": {"success": True, "achievements": [
@@ -51,14 +51,14 @@ def test_key_sync_403_and_reopen_persisted_library(qtbot, tmp_path):
     qtbot.addWidget(window)
     window.open()
     assert window.key_card_visible()
-    window.submit_key("  CHAVE-DE-TESTE  ")
+    window.submit_key("  TEST-KEY  ")
     qtbot.waitUntil(lambda: window._worker is not None, timeout=5000)
     worker = window._worker
     qtbot.waitUntil(lambda: not worker.is_running(), timeout=10000)
     qtbot.waitUntil(lambda: not window.banner_text(), timeout=3000)
 
     assert window.isVisible() and not window.key_card_visible()
-    assert context.key_path.read_text() == "CHAVE-DE-TESTE"
+    assert context.key_path.read_text() == "TEST-KEY"
     assert {g.appid: (g.total, g.unlocked) for g in window.db.games()} == {1: (0, 0), 2: (1, 1)}
     assert any("GetSchemaForGame" in path and appid == "1" for path, appid in requests)
     assert any("GetPlayerAchievements" in path and appid == "2" for path, appid in requests)
@@ -66,12 +66,12 @@ def test_key_sync_403_and_reopen_persisted_library(qtbot, tmp_path):
     window.close()
     window.db.close()
 
-    # Outro processo valida que chave e banco sobreviveram ao fim da sessão Qt.
+    # Another process checks that the key and database survived the end of the Qt session.
     script = """from pathlib import Path
 from guide2achieve.app.api_key import load_key
 from guide2achieve.services.library_db import LibraryDb
 import sys
-assert load_key(Path(sys.argv[1])) == 'CHAVE-DE-TESTE'
+assert load_key(Path(sys.argv[1])) == 'TEST-KEY'
 db = LibraryDb(Path(sys.argv[2]))
 assert [(g.appid, g.total, g.unlocked) for g in db.games()] == [(1, 0, 0), (2, 1, 1)]
 db.close()
@@ -95,7 +95,7 @@ def test_new_achievement_reaches_trophy_then_platinum_overlay(qtbot, tmp_path, m
     differ = StatsDiffer(tmp_path, 5, lambda _appid: defs3, now=lambda: 10000)
     differ.prime()
     queue = NotificationQueue(None, toast_ms=100, platinum_ms=100)
-    controller = Controller(queue, Rarity(), FakeIcons(), "english", name_for=lambda _: "Jogo")
+    controller = Controller(queue, Rarity(), FakeIcons(), "english", name_for=lambda _: "Game")
     watcher = StatsWatcher(differ, tmp_path, poll_ms=50)
     watcher.events.connect(controller.handle)
     watcher.start()
@@ -104,7 +104,7 @@ def test_new_achievement_reaches_trophy_then_platinum_overlay(qtbot, tmp_path, m
         qtbot.waitUntil(lambda: isinstance(queue.current, TrophyToast), timeout=3000)
         assert queue.current.n.title == "Ach 2"
         qtbot.waitUntil(lambda: isinstance(queue.current, PlatinumBanner), timeout=5000)
-        assert queue.current.n.headline == "Jogo"
+        assert queue.current.n.headline == "Game"
         qtbot.waitUntil(lambda: queue.current is None and queue.pending() == 0, timeout=5000)
     finally:
         watcher.stop()

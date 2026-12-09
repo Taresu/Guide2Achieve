@@ -1,17 +1,10 @@
-"""Iniciar com o sistema (Linux: ~/.config/autostart)."""
+"""Start with the system (Linux: ~/.config/autostart)."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-DESKTOP = """[Desktop Entry]
-Type=Application
-Name=Guide2Achieve
-Comment=Troféus estilo PlayStation para as conquistas da Steam
-Exec={command}
-Terminal=false
-X-GNOME-Autostart-enabled=true
-"""
+DESKTOP = """[Desktop Entry]\nType=Application\nName=Guide2Achieve\nComment=Trophy notifications for your Steam achievements\nExec={command}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"""
 
 
 def _file(home: Path | None) -> Path:
@@ -32,7 +25,7 @@ def set_autostart(enabled: bool, home: Path | None = None, command: str = "guide
 
 
 def launch_command() -> str:
-    """Comando para relançar o app: o script instalado, ou o Python atual com -m."""
+    """Command to relaunch the app: the installed script, or the current Python with -m."""
     import shutil
     import sys
 

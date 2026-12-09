@@ -17,7 +17,7 @@ def test_new_bit_emits_unlock(tmp_path, make_userstats, defs3):
     make_userstats(5, 10, {1: {"data": 0b011, "times": {0: 9_000, 1: 9_990}}})
     ev = d.check(p)
     assert names(ev) == ["A1"] and ev[0].unlocked_at == 9_990 and ev[0].achievement is defs3[1]
-    assert d.check(p) == []  # não repete
+    assert d.check(p) == []  # doesn't repeat
 
 
 def test_completing_all_emits_platinum_last(tmp_path, make_userstats, defs3):
@@ -37,7 +37,7 @@ def test_multiple_unlocks_sorted_by_time(tmp_path, make_userstats, defs3):
 
 
 def test_old_unlocks_are_not_notified(tmp_path, make_userstats, defs3):
-    d = differ(tmp_path, defs3); d.prime()  # arquivo ainda não existe
+    d = differ(tmp_path, defs3); d.prime()  # file doesn't exist yet
     p = make_userstats(5, 10, {1: {"data": 0b111, "times": {0: 1_000, 1: 2_000, 2: 3_000}}})
     assert d.check(p) == []  # nem Platina
 

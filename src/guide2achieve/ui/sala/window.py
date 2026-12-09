@@ -1,4 +1,4 @@
-"""Janela da Sala de Troféus: barra lateral, seções, chave da API e sincronização (fora do jogo)."""
+"""Trophy Room window: sidebar, sections, API key and sync (outside games)."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ class _KeyCard(QFrame):
         inner = CARD_W - 64
         steps.setFixedWidth(inner)
         steps.ensurePolished()
-        steps.setMinimumHeight(steps.heightForWidth(inner) + 20)  # altura pela largura: nenhuma linha cortada
+        steps.setMinimumHeight(steps.heightForWidth(inner) + 20)  # height from width: no line gets cut
         self.steps = steps
         self.field = QLineEdit()
         self.field.setPlaceholderText(strings.KEY_PLACEHOLDER)
@@ -99,7 +99,7 @@ class _KeyCard(QFrame):
 
 
 class SalaWindow(QMainWindow):
-    _validated = Signal(str, str)  # (chave, kind de erro ou "")
+    _validated = Signal(str, str)  # (key, error kind or "")
     _local_done = Signal()
 
     def __init__(self, ctx: SalaContext) -> None:
@@ -202,7 +202,7 @@ class SalaWindow(QMainWindow):
     def game_count(self) -> int:
         return len(self.db.games())
 
-    # ---------- chave ----------
+    # ---------- key ----------
     def _set_key_form(self, show: bool) -> None:
         saved = load_key(self.ctx.key_path) is not None
         self._key.status.setVisible(saved and not show)
@@ -276,7 +276,7 @@ class SalaWindow(QMainWindow):
         delete_key(self.ctx.key_path)
         self.show_key_card(allow_remove=False)
 
-    # ---------- sincronização ----------
+    # ---------- sync ----------
     def _sync_local(self) -> None:
         sync = LibrarySync(None, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root)
 
@@ -290,7 +290,7 @@ class SalaWindow(QMainWindow):
         threading.Thread(target=run, daemon=True, name="g2a-local").start()
 
     def refresh_local(self) -> None:
-        """Chamado quando o detector vê um desbloqueio: atualiza o banco sem esperar a sincronização."""
+        """Called when the detector sees an unlock: updates the database without waiting for a sync."""
         self._sync_local()
 
     def start_sync(self, force: bool = False) -> None:
@@ -307,7 +307,7 @@ class SalaWindow(QMainWindow):
         api = self.ctx.api_factory(key, self.ctx.user.steamid64, self.ctx.lang)
         sync = LibrarySync(api, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root)
         self._worker = SyncWorker(sync)
-        self._worker.progress.connect(self._on_sync_progress)  # método (não lambda): o Qt desconecta se a janela morrer
+        self._worker.progress.connect(self._on_sync_progress)  # a method (not a lambda): Qt disconnects it if the window dies
         self._worker.finished.connect(self._on_sync_finished)
         self._show_banner(strings.SALA_SYNCING.format(done=0, total="?"))
         self._worker.start()
@@ -318,7 +318,7 @@ class SalaWindow(QMainWindow):
     def _emit_safely(self, signal, *args) -> None:
         try:
             signal.emit(*args)
-        except RuntimeError:  # janela já destruída enquanto a thread trabalhava
+        except RuntimeError:  # window already destroyed while the thread was working
             pass
 
     def _on_sync_finished(self, report) -> None:
@@ -340,13 +340,13 @@ class SalaWindow(QMainWindow):
     def banner_text(self) -> str:
         return self._banner_label.text() if not self._banner.isHidden() else ""
 
-    # ---------- navegação ----------
+    # ---------- navigation ----------
     def section(self) -> int:
         return self._sidebar.currentRow()
 
     def open_game(self, appid: int) -> None:
         if appid not in {g.appid for g in self.games._all}:
-            self.refresh_from_db()  # sincronização terminou há pouco: a grade ainda não tem o jogo
+            self.refresh_from_db()  # sync just finished: the grid doesn't have the game yet
         self._sidebar.setCurrentRow(3)
         self.games.open_game(appid)
 
@@ -376,7 +376,7 @@ class SalaWindow(QMainWindow):
 
     def set_active(self, active: bool) -> None:
         self._active = active
-        self.ctx.gamepad.set_nav(active, grab=False)  # fora do jogo: navega sem agarrar o controle
+        self.ctx.gamepad.set_nav(active, grab=False)  # outside games: navigate without grabbing the controller
 
     def changeEvent(self, e) -> None:  # noqa: N802
         if e.type() == QEvent.ActivationChange:

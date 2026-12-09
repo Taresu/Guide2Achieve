@@ -1,4 +1,4 @@
-"""Reprodução dos sons de troféu e Platina."""
+"""Playback of the trophy and Platinum sounds."""
 
 from __future__ import annotations
 
@@ -42,4 +42,4 @@ class SoundPlayer(QObject):
     def _play_effect(self, kind: Kind) -> None:
         eff = self._effects.get(kind)
         if eff is not None:
-            eff.play()  # sem dispositivo de áudio: o Qt ignora em silêncio
+            eff.play()  # no audio device: Qt silently ignores it

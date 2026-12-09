@@ -1,4 +1,4 @@
-"""Configurações persistidas em JSON no diretório padrão do SO."""
+"""Settings persisted as JSON in the OS standard directory."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from guide2achieve.services.http import atomic_write
 from guide2achieve.strings import DEFAULT_LANGUAGE, LANGUAGES
 
 APP_NAME = "Guide2Achieve"
-DEFAULT_PAD_COMBO = (6, 3)  # Select + botão de cima
+DEFAULT_PAD_COMBO = (6, 3)  # Select + top button
 
 
 def _valid_combo(combo) -> bool:

@@ -1,4 +1,4 @@
-"""Sala de Troféus — O que desbloquear a seguir (estilo SteamVault)."""
+"""Trophy Room — What to unlock next."""
 
 from __future__ import annotations
 

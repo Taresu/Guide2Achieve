@@ -1,4 +1,4 @@
-"""Cliente da Steam Web API (com a chave do próprio usuário). A chave nunca aparece em erros."""
+"""Steam Web API client (with the user's own key). The key never appears in errors."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ class SteamApi:
             if "Profile is not public" in body:
                 raise SteamApiError("profile_private", e.status, body) from None
             if "no stats" in body.lower() or body.strip().replace(" ", "") == '{"game":{}}':
-                # 403 {"game":{}}: beta/playtest/fora da loja — jogo sem conquistas disponíveis
+                # 403 {"game":{}}: beta/playtest/delisted — game with no available achievements
                 raise SteamApiError("no_stats", e.status, body) from None
             if e.status in (401, 403):
                 raise SteamApiError("invalid_key", e.status, body) from None
@@ -88,13 +88,13 @@ class SteamApi:
         try:
             return json.loads(raw)
         except ValueError:
-            raise SteamApiError("server", None, "resposta inválida") from None
+            raise SteamApiError("server", None, "invalid response") from None
 
     def owned_games(self) -> list[OwnedGame]:
         resp = self._call("IPlayerService/GetOwnedGames/v1/", steamid=self.steamid,
                           include_appinfo=1, include_played_free_games=1).get("response", {})
         if "games" not in resp:
-            raise SteamApiError("profile_private", None, "lista de jogos indisponível")
+            raise SteamApiError("profile_private", None, "game list unavailable")
         return [OwnedGame(int(g["appid"]), str(g.get("name", "")), int(g.get("playtime_forever", 0)),
                           int(g.get("rtime_last_played", 0))) for g in resp["games"]]
 
@@ -102,7 +102,7 @@ class SteamApi:
         players = self._call("ISteamUser/GetPlayerSummaries/v2/", steamids=self.steamid) \
             .get("response", {}).get("players", [])
         if not players:
-            raise SteamApiError("profile_private", None, "perfil não encontrado")
+            raise SteamApiError("profile_private", None, "profile not found")
         p = players[0]
         return Profile(int(p.get("steamid", self.steamid)), str(p.get("personaname", "")), str(p.get("avatarfull", "")))
 

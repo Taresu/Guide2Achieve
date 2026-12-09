@@ -1,10 +1,4 @@
-"""Captura exclusiva do controle (EVIOCGRAB) enquanto o painel está aberto.
-
-O jogo (Proton/winedevice) lê o controle por /dev/input/eventN — o mesmo dispositivo por
-trás do /dev/input/jsN. Com EVIOCGRAB só o nosso processo recebe os eventos; o jsN também
-fica mudo, então lemos o evdev e traduzimos para os mesmos índices do joystick (via
-JSIOCGBTNMAP/JSIOCGAXMAP), reaproveitando ComboGate/NavMapper.
-"""
+"""Exclusive controller capture (EVIOCGRAB) while the panel is open.\n\nThe game (Proton/winedevice) reads the controller through /dev/input/eventN — the same device\nbehind /dev/input/jsN. With EVIOCGRAB only our process receives the events; jsN also goes\nsilent, so we read evdev and translate to the same joystick indices (via\nJSIOCGBTNMAP/JSIOCGAXMAP), reusing ComboGate/NavMapper.\n"""
 
 from __future__ import annotations
 
@@ -77,7 +71,7 @@ def read_joystick_maps(js_path: str) -> tuple[list[int], list[int]]:
 
 
 class EvdevGrab:
-    """Agarra o evdev de um jsN; `read()` devolve JsEvent já traduzidos."""
+    """Grabs the evdev of a jsN; `read()` returns already translated JsEvents."""
 
     def __init__(self, js_path: str) -> None:
         self._js = js_path

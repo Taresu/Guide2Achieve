@@ -23,7 +23,7 @@ def test_translator_buttons_by_joystick_map():
     assert t.translate(1, 0x13a, 1) == JsEvent("button", 6, 1)   # Select
     assert t.translate(1, 0x13d, 0) == JsEvent("button", 9, 0)   # L3 solto
     assert t.translate(1, 0x130, 2) is None                      # autorepeat
-    assert t.translate(1, 0x2ff, 1) is None                      # botão desconhecido
+    assert t.translate(1, 0x2ff, 1) is None                      # unknown button
     assert t.translate(0, 0, 0) is None                          # SYN
 
 

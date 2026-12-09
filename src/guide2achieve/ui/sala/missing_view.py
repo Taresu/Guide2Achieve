@@ -1,4 +1,4 @@
-"""Sala de Troféus — "Todas as conquistas que faltam" (estilo completionist.me)."""
+"""Trophy Room — "All missing achievements"."""
 
 from __future__ import annotations
 
@@ -258,7 +258,7 @@ class MissingView(QWidget):
             self._list.scrollTo(self._model.index(self._index))
         self._list.viewport().update()
 
-    # ---------- interação ----------
+    # ---------- interaction ----------
     def _on_link(self, href: str) -> None:
         if href.startswith("filt:"):
             self.filt = href.split(":", 1)[1]

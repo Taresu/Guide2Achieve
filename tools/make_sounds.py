@@ -15,7 +15,7 @@ OUT = Path(__file__).resolve().parent.parent / "src" / "guide2achieve" / "assets
 
 
 def bell(freq: float, dur: float, start: float, total: float, amp: float = 0.5, decay: float = 6.0):
-    """Nota tipo sino: fundamental + parciais inarmônicas com decaimento exponencial."""
+    """Bell-like note: fundamental + inharmonic partials with exponential decay."""
     n_total = int(total * RATE)
     buf = [0.0] * n_total
     s0 = int(start * RATE)
@@ -56,7 +56,7 @@ def main() -> None:
     save("trophy.wav", trophy)
 
     total = 2.2
-    notes = (783.99, 987.77, 1174.66, 1567.98)  # Sol-Si-Ré-Sol ascendente
+    notes = (783.99, 987.77, 1174.66, 1567.98)  # ascending G-B-D-G
     arp = [bell(f, 1.6, 0.09 * k, total, 0.45, 5.0) for k, f in enumerate(notes)]
     chord = [bell(f, 1.9, 0.45, total, 0.35, 2.2) for f in (783.99, 1174.66, 1567.98, 1975.53)]
     save("platinum.wav", mix(*arp, *chord))

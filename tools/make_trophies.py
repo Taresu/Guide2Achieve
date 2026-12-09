@@ -1,4 +1,4 @@
-"""Gera ícones originais de troféus. Uso: QT_QPA_PLATFORM=offscreen uv run python tools/make_trophies.py."""
+"""Generates original trophy icons. Usage: QT_QPA_PLATFORM=offscreen uv run python tools/make_trophies.py."""
 
 from math import cos, pi, sin
 from pathlib import Path
@@ -16,7 +16,7 @@ COLORS = {
 
 
 def draw_platinum(path: Path, *, small: bool = False) -> None:
-    """Desenha a recompensa de 100%, com silhueta própria e cristal central."""
+    """Draws the 100% reward, with its own silhouette and a central crystal."""
     image = QImage(256, 256, QImage.Format_ARGB32)
     image.fill(Qt.transparent)
     painter = QPainter(image)
@@ -29,7 +29,7 @@ def draw_platinum(path: Path, *, small: bool = False) -> None:
     painter.setPen(QPen(QColor("#4c6988"), 4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
     painter.setBrush(metal)
 
-    # As asas ascendentes criam uma silhueta distinta mesmo sem cor.
+    # The rising wings create a distinct silhouette even without color.
     wing = QPainterPath()
     wing.moveTo(86, 153)
     wing.cubicTo(42, 141, 27, 99, 30, 47)
@@ -111,7 +111,7 @@ def main() -> None:
             gradient = QLinearGradient(0, 30, 0, 175)
             for pos, color in zip((0.0, 0.5, 1.0), colors):
                 gradient.setColorAt(pos, QColor(color))
-            # Formas laterais espelhadas, com abertura crescente por raridade.
+            # Mirrored side shapes, opening wider with rarity.
             wing = QPainterPath()
             if name == "bronze":
                 wing.moveTo(80, 125)
@@ -139,7 +139,7 @@ def main() -> None:
             painter.drawPath(wing)
             painter.restore()
 
-            # A haste fica atrás da taça; o gradiente é compartilhado entre os metais.
+            # The stem sits behind the cup; the gradient is shared by the metals.
             painter.setPen(QPen(QColor(colors[2]), 4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
             painter.setBrush(gradient)
             stem = QPainterPath()
@@ -184,7 +184,7 @@ def main() -> None:
             if not small:
                 painter.drawPath(shine)
 
-            # Estrela discreta gravada na taça, sem logotipos ou texto.
+            # Discreet star engraved on the cup, with no logos or text.
             star = QPainterPath()
             for i in range(10):
                 angle = -pi / 2 + i * pi / 5
@@ -201,7 +201,7 @@ def main() -> None:
             painter.setBrush(star_color)
             painter.drawPath(star)
 
-            # Pedestal escuro comum a todas as categorias.
+            # Dark pedestal shared by every tier.
             painter.setPen(QPen(QColor("#101e32"), 3))
             base_gradient = QLinearGradient(0, 179, 0, 226)
             base_gradient.setColorAt(0, QColor("#405675"))

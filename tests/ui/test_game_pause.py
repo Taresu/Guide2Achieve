@@ -60,7 +60,7 @@ def test_default_sender_holds_key_long_enough_for_games():
     tap_key("esc", hold_ms=120, keyboard=kb)
     (p, kp, t0), (r, kr, t1) = kb.events
     assert (p, r, kp, kr) == ("press", "release", Key.esc, Key.esc)
-    assert (t1 - t0) * 1000 >= 110  # um toque instantâneo some entre dois quadros do jogo
+    assert (t1 - t0) * 1000 >= 110  # an instant tap vanishes between two of the game's frames
     kb2 = FakeKeyboard()
     tap_key("p", hold_ms=0, keyboard=kb2)
     assert [e[1] for e in kb2.events] == ["p", "p"]

@@ -1,4 +1,4 @@
-"""Diálogo para gravar a combinação do controle que abre o painel (spec §9)."""
+"""Dialog to record the controller combination that opens the panel."""
 
 from __future__ import annotations
 

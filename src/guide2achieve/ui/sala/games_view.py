@@ -1,4 +1,4 @@
-"""Sala de Troféus — Jogos: grade de capas e visão do jogo (painel embutido)."""
+"""Trophy Room — Games: cover grid and game view (embedded panel)."""
 
 from __future__ import annotations
 
@@ -192,7 +192,7 @@ class GamesView(QWidget):
             self.descending = not self.descending
         self._apply()
 
-    # ---------- jogo ----------
+    # ---------- game ----------
     def open_game(self, appid: int) -> None:
         game = next((g for g in self._all if g.appid == appid), None)
         if game is None:
@@ -208,7 +208,7 @@ class GamesView(QWidget):
     def showing_game(self) -> bool:
         return self._stack.currentWidget() is self.panel
 
-    # ---------- navegação ----------
+    # ---------- navigation ----------
     def _cols(self) -> int:
         return max(1, self._grid.viewport().width() // CELL.width())
 

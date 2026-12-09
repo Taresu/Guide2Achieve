@@ -12,7 +12,7 @@ def ach(appid, api, pct, unlocked_at=None, game_name=None):
 
 
 def library():
-    games = [game(1, 4, 3, "Quase"), game(2, 4, 1, "Começado"), game(3, 2, 2, "Completo"), game(4, 3, 0, "Novo")]
+    games = [game(1, 4, 3, "Almost"), game(2, 4, 1, "Started"), game(3, 2, 2, "Completo"), game(4, 3, 0, "Novo")]
     achs = [ach(1, "a", 90.0, 1), ach(1, "b", 50.0, 2), ach(1, "c", 30.0, 3), ach(1, "d", 4.0),
             ach(2, "e", 70.0, 4), ach(2, "f", 60.0), ach(2, "g", 20.0), ach(2, "h", 1.0),
             ach(3, "i", 0.5, 5), ach(3, "j", 80.0, 6), ach(4, "k", 95.0), ach(4, "l", 40.0), ach(4, "m", 10.0)]

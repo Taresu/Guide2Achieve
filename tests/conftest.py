@@ -1,4 +1,4 @@
-"""Fábricas de arquivos .bin sintéticos (nunca copiar arquivos reais da Steam)."""
+"""Factories for synthetic .bin files (never copy real Steam files)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import vdf
 
 def _write(path, obj):
     path.write_bytes(vdf.binary_dumps(obj))
-    # garante mtime diferente entre gravações seguidas no mesmo teste
+    # ensures a different mtime between consecutive writes in the same test
     st = path.stat()
     bump = getattr(_write, "_n", 0) + 1
     _write._n = bump

@@ -33,7 +33,7 @@ def test_show_data_and_navigation(qtbot):
     assert w.current_index() == 1
     w.handle_nav(NavAction.UP)
     w.handle_nav(NavAction.UP)
-    assert w.current_index() == 0  # não passa do topo
+    assert w.current_index() == 0  # doesn't go past the top
     for _ in range(20):
         w.handle_nav(NavAction.DOWN)
     assert w.current_index() == len(w.items()) - 1  # nem do fim
@@ -41,9 +41,9 @@ def test_show_data_and_navigation(qtbot):
 
 def test_header_texts(qtbot):
     w = make(qtbot)
-    assert "Jogo Teste" in w.header_text() and "2/4 · 50%" in w.header_text()
+    assert "Test Game" in w.header_text() and "2/4 · 50%" in w.header_text()
     w.show_data(data(is_running=False))
-    assert "Last game: Jogo Teste" in w.header_text()
+    assert "Last game: Test Game" in w.header_text()
 
 
 def test_tabs_sort_and_collapse(qtbot):
@@ -57,7 +57,7 @@ def test_tabs_sort_and_collapse(qtbot):
     assert w.filter is Filter.ALL
     w.handle_nav(NavAction.SORT)
     assert w.sort is Sort.RARITY
-    w.handle_nav(NavAction.CONFIRM)  # índice 0 = seção Bronze
+    w.handle_nav(NavAction.CONFIRM)  # index 0 = Bronze section
     assert w.items()[0].collapsed
     w.handle_nav(NavAction.CONFIRM)
     assert not w.items()[0].collapsed
@@ -78,10 +78,10 @@ def test_reveal_single_and_all(qtbot):
 def test_typing_goes_to_search_and_esc(qtbot):
     w = make(qtbot)
     w.open()
-    qtbot.keyClicks(w, "prata")
-    assert w.query == "prata" and row_names(w) == ["S"]
+    qtbot.keyClicks(w, "silver")
+    assert w.query == "silver" and row_names(w) == ["S"]
     qtbot.keyClick(w, Qt.Key_Backspace)
-    assert w.query == "prat"
+    assert w.query == "silve"
     qtbot.keyClick(w, Qt.Key_Escape)
     assert w.query == "" and w.isVisible()
     with qtbot.waitSignal(w.closed):
@@ -114,16 +114,16 @@ def test_back_closes(qtbot):
 def test_message_mode(qtbot):
     w = PanelWindow(FakeIcons())
     qtbot.addWidget(w)
-    w.show_message("Nenhum jogo com conquistas encontrado ainda.")
-    assert w.items() == [] and "Nenhum jogo" in w.header_text()
-    w.handle_nav(NavAction.DOWN)  # não quebra sem itens
+    w.show_message("No game with achievements found yet.")
+    assert w.items() == [] and "No game" in w.header_text()
+    w.handle_nav(NavAction.DOWN)  # doesn't break without items
     w.handle_nav(NavAction.CONFIRM)
 
 
 def test_paints_without_error(qtbot):
     w = make(qtbot)
     w.open()
-    w.grab()  # força o delegate a pintar seções e linhas
+    w.grab()  # forces the delegate to paint sections and rows
 
 
 def _big_data():
@@ -131,7 +131,7 @@ def _big_data():
     from guide2achieve.core.panel_model import build_rows
     from tests.helpers import d
 
-    defs = [d(f"A{i}", i % 32, f"Conquista {i}", "uma descrição bem comprida " * 4) for i in range(120)]
+    defs = [d(f"A{i}", i % 32, f"Achievement {i}", "a very long description " * 4) for i in range(120)]
     return PanelData(10, "Grande", build_rows(defs, {}, {f"A{i}": float(i % 90) for i in range(120)}, "english"), True)
 
 
@@ -225,7 +225,7 @@ def test_reveal_all_resets_on_each_open(qtbot):
     w = PanelWindow(FakeIcons(), reveal_all=True)
     qtbot.addWidget(w)
     w.show_data(data())
-    assert w.reveal_all is False  # secretas sempre começam ocultas
+    assert w.reveal_all is False  # hidden achievements always start concealed
 
 
 def test_header_uses_tier_bar_and_section_colors(qtbot):
@@ -239,7 +239,7 @@ def test_header_uses_tier_bar_and_section_colors(qtbot):
     assert selection_color(w.items()[0], selected=True) != selection_color(w.items()[0], selected=False)
     bronze_sel = selection_color(w.items()[0], selected=True)
     gold_sec = next(i for i in w.items() if i.kind == "section" and i.tier.name == "GOLD")
-    assert selection_color(gold_sec, selected=True) != bronze_sel  # cor da medalha, não azul fixo
+    assert selection_color(gold_sec, selected=True) != bronze_sel  # medal color, not a fixed blue
     w.show_message("x")
     assert not w._tier_bar.isVisible()
 
@@ -250,8 +250,8 @@ def test_focus_outline_in_medal_color_and_light_sections(qtbot):
     w = make(qtbot)
     sec = w.items()[0]
     idle = selection_color(sec, selected=False)
-    assert idle.alpha() <= 60                       # título leve quando não selecionado
-    assert focus_outline(sec).alpha() == 255        # foco inconfundível (contorno)
+    assert idle.alpha() <= 60                       # light title when not selected
+    assert focus_outline(sec).alpha() == 255        # unmistakable focus (outline)
     gold = next(i for i in w.items() if i.kind == "section" and i.tier.name == "GOLD")
     assert focus_outline(gold) != focus_outline(sec)
 
@@ -274,8 +274,8 @@ def test_confirm_on_row_opens_detail_card_with_links(qtbot):
     w.handle_nav(NavAction.RIGHT)
     assert w.card_index == 1
     w.handle_nav(NavAction.CONFIRM)
-    assert opened and opened[0].startswith("https://www.youtube.com/results?search_query=Jogo+Teste+Prata")
-    w.handle_nav(NavAction.BACK)                     # fecha o cartão, não o painel
+    assert opened and opened[0].startswith("https://www.youtube.com/results?search_query=Test+Game+Silver")
+    w.handle_nav(NavAction.BACK)                     # closes the card, not the panel
     assert w.card_row is None and w.filter is Filter.ALL
 
 
@@ -305,7 +305,7 @@ def test_embedded_panel_is_plain_widget_and_back_signal(qtbot):
     qtbot.addWidget(w)
     w.show_data(data(is_running=False))
     assert not (w.windowFlags() & Qt.WindowStaysOnTopHint)
-    assert not w.sala_button_visible()  # dentro da Sala não faz sentido
+    assert not w.sala_button_visible()  # doesn't make sense inside the Trophy Room
     closed = []
     w.closed.connect(lambda: closed.append(1))
     with qtbot.waitSignal(w.back_requested):

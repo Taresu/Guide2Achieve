@@ -31,7 +31,7 @@ class FakeApi:
     def owned_games(self):
         if FakeApi.fail:
             raise SteamApiError(FakeApi.fail, 403)
-        return [OwnedGame(10, "Jogo", 5, 900)]
+        return [OwnedGame(10, "Game", 5, 900)]
 
     def schema(self, appid):
         return [SchemaAchievement("A", "Aa", "d", False, "", "")]
@@ -142,7 +142,7 @@ def test_key_card_text_is_not_clipped(qtbot, tmp_path):
     qtbot.wait(50)
     steps = w._key.steps
     assert w._key.width() >= 600
-    assert steps.height() >= steps.heightForWidth(steps.width())  # nenhuma linha cortada
+    assert steps.height() >= steps.heightForWidth(steps.width())  # no line gets cut
     assert "3." in steps.text()
 
 

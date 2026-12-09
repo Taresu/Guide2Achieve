@@ -31,9 +31,9 @@ def test_release_hotkey_fires_only_after_all_keys_released():
     h = ReleaseHotKey("<ctrl>+<shift>+a")
     a = KeyCode.from_char("a")
     assert h.press(Key.ctrl) is False and h.press(Key.shift) is False and h.press(a) is False
-    assert h.release(a) is False and h.release(Key.shift) is False  # Ctrl ainda seguro
-    assert h.release(Key.ctrl) is True  # tudo solto: agora sim (Esc não vira Ctrl+Shift+Esc)
-    assert h.press(a) is False and h.release(a) is False  # "a" sozinho não dispara
+    assert h.release(a) is False and h.release(Key.shift) is False  # Ctrl still held
+    assert h.release(Key.ctrl) is True  # all released: now it fires (Esc doesn't become Ctrl+Shift+Esc)
+    assert h.press(a) is False and h.release(a) is False  # "a" alone doesn't fire
 
 
 def test_release_hotkey_reports_press_moment():
@@ -44,9 +44,9 @@ def test_release_hotkey_reports_press_moment():
     h = ReleaseHotKey("<ctrl>+<shift>+a")
     a = KeyCode.from_char("a")
     h.press(Key.ctrl); h.press(Key.shift)
-    assert h.pressed_now(a) is True          # combo completo no aperto → mostra o painel já
+    assert h.pressed_now(a) is True          # combo complete on press → show the panel right away
     assert h.release(a) is False and h.release(Key.shift) is False
-    assert h.release(Key.ctrl) is True       # e só agora manda a pausa
+    assert h.release(Key.ctrl) is True       # and only now send the pause
 
 
 def test_hotkey_emits_pressed_signal(qtbot):

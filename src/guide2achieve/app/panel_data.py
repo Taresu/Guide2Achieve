@@ -1,4 +1,4 @@
-"""Monta os dados do painel para o jogo atual ou o último jogado."""
+"""Builds the panel data for the current or last played game."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ class PanelData:
 
 
 def pick_appid(sdir: Path, account_id: int, running) -> tuple[int, bool] | None:
-    """`running`: appids em execução, do mais novo para o mais antigo (ou um int/None)."""
+    """`running`: running appids, newest first (or an int/None)."""
     if running is None:
         running = []
     elif isinstance(running, int):

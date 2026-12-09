@@ -1,4 +1,4 @@
-"""Liga eventos do detector → dados remotos (em thread) → fila de notificações."""
+"""Wires detector events → remote data (in a thread) → notification queue."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class Controller(QObject):
         self._lang = lang
         self._name_for = name_for
         self.enabled = enabled
-        # um único worker: a ordem dos eventos é preservada
+        # a single worker: event order is preserved
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="g2a-fetch")
         self._ready.connect(self._queue.enqueue)
 
@@ -59,7 +59,7 @@ class Controller(QObject):
                 return
         except Exception:
             return
-        self._ready.emit(n)  # entregue na thread da UI (conexão enfileirada)
+        self._ready.emit(n)  # delivered on the UI thread (queued connection)
 
     def shutdown(self) -> None:
         self._pool.shutdown(wait=False, cancel_futures=True)
