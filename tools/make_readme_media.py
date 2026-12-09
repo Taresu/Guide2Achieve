@@ -411,3 +411,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+    # Every file is saved by now. Qt's teardown of the leftover widgets and
+    # worker threads can hang or crash offscreen, so skip it.
+    sys.stdout.flush()
+    os._exit(0)
