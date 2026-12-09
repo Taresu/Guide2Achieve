@@ -1,21 +1,47 @@
-# Guide2Achieve
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/media/banner-light.png">
+    <img alt="Guide2Achieve: bronze, silver, gold and platinum trophies" src="docs/media/banner-dark.png" width="100%">
+  </picture>
+</p>
 
-Troféus estilo PlayStation para as conquistas da Steam, mostrados **por cima do jogo**, na hora em que você desbloqueia uma conquista.
+<p align="center">
+  <a href="https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml"><img src="https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/Taresu/Guide2Achieve/releases"><img src="https://img.shields.io/github/v/release/Taresu/Guide2Achieve?include_prereleases&sort=semver&label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20X11-5b6ee1" alt="Platform: Linux with X11">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Taresu/Guide2Achieve" alt="License: MIT"></a>
+</p>
 
-- Card de troféu com **Bronze / Prata / Ouro**, calculado pela raridade global, faixa de raridade (Ultra raro, Muito raro, Raro, Comum) e porcentagem.
-- **Momento Platina** quando você completa 100% de um jogo.
-- **Sons próprios**, que podem ser silenciados.
-- Detecção em tempo real **sem login e sem chave de API**: o app lê os arquivos que a própria Steam grava no seu computador.
+<p align="center">
+  <strong>Every Steam achievement you unlock becomes a trophy, right on top of your game.</strong><br>
+  Bronze, silver or gold by global rarity. A Platinum moment when you hit 100%.
+</p>
 
-> **Status:** pré-lançamento 0.1.0 para Linux com X11. Windows e Wayland ainda não são suportados.
+<p align="center">
+  <img src="docs/media/notification.gif" alt="A gold trophy slides in over a game, then the Platinum banner fades in" width="720">
+</p>
 
-[Começar](#como-rodar-linux) · [Painel](#painel-do-jogo-atual) · [Sala de Troféus](#sala-de-troféus) · [Contribuir](CONTRIBUTING.md) · [Licença](#licença)
+<p align="center">
+  <a href="#quest-log">Get started</a> ·
+  <a href="#trophy-tiers">Trophy tiers</a> ·
+  <a href="#in-game-panel">In-game panel</a> ·
+  <a href="#trophy-room">Trophy Room</a> ·
+  <a href="#hidden-achievements">FAQ</a>
+</p>
 
-## Como rodar (Linux)
+## Quest log
 
-Requer Linux com sessão X11, Python 3.13 ou superior, [uv](https://docs.astral.sh/uv/), Steam instalada e uma conta conectada. A interface está em português brasileiro.
+Your first run, as a list of achievements. Rarity is made up; the steps are real.
 
-Clone o repositório usando o endereço exibido no botão **Code** do GitHub e entre na pasta criada:
+| | Achievement | How to unlock | Readers |
+|:-:|---|---|--:|
+| <img src="src/guide2achieve/assets/trophies/bronze.png" width="36" alt="Bronze"> | **First Steps** | Install and run it (below) | 94.2% |
+| <img src="src/guide2achieve/assets/trophies/silver.png" width="36" alt="Silver"> | **Trophy Hunter** | Unlock any Steam achievement and watch the trophy pop | 61.7% |
+| <img src="src/guide2achieve/assets/trophies/source_gold.png" width="36" alt="Gold"> | **Librarian** | Add your Steam Web API key and open the Trophy Room | 12.3% |
+| <img src="src/guide2achieve/assets/trophies/platinum.png" width="36" alt="Platinum"> | **Platinum** | [Send a pull request](CONTRIBUTING.md) | 0.8% |
+
+**First Steps** needs Linux with an X11 session, Python 3.13+, [uv](https://docs.astral.sh/uv/) and Steam with a logged-in account:
 
 ```bash
 git clone https://github.com/Taresu/Guide2Achieve.git
@@ -24,97 +50,170 @@ uv sync
 uv run guide2achieve
 ```
 
-O app fica no ícone da bandeja.
+The app lives in the system tray. Right-click the trophy icon for **Test notification** and **Test Platinum**, sound, start with the system, and **Language / Idioma** (English or Português).
 
-Para usar como comando do sistema, sem `uv run` e de qualquer pasta, instale em modo editável. Ele sempre usa o código mais recente da pasta:
+No login and no key needed for notifications: the app reads the files Steam already writes on your computer.
+
+<details>
+<summary>Install it as a command (run from any folder)</summary>
 
 ```bash
 uv tool install --editable .
 guide2achieve
 ```
 
-Depois de atualizar o código, use **Reiniciar** no menu do troféu. Pelo menu dá para ligar e desligar as notificações e o som, testar a notificação e a Platina, e ativar "Iniciar com o sistema".
+It always runs the latest code in the folder. After updating, use **Restart** in the tray menu.
 
-## Painel do jogo atual
+</details>
 
-Abra por cima do jogo com **Ctrl+Shift+A**, com a combinação do controle (padrão: **Select + botão de cima**) ou pelo menu da bandeja → **Abrir painel**. Sem jogo aberto, o painel mostra o último jogo jogado.
+## Trophy tiers
 
-- Conquistas separadas em **Bronze → Prata → Ouro** (as mais fáceis primeiro, pela raridade), ordenadas pela % global; a seção **Platina** aparece ao completar 100%. Clique no título de uma seção (ou Enter / ▼) para abrir e fechar o grupo.
-- Abas **Todas / Pendentes / Obtidas / Secretas**, ordenação **Padrão / Raridade / Data / Nome** e busca, que ignora acentos e maiúsculas.
-- Secretas ficam ocultas. Confirme numa delas para ver a descrição por 5 s, ou revele todas de vez.
-- **Pausa automática:** pelo **teclado** (Ctrl+Shift+A, que dispara ao soltar as teclas), o app aperta **Esc** no jogo antes de abrir o painel e de novo ao fechar. Pelo **controle**, se a combinação tiver **Select ou Start**, o app não manda Esc, porque o próprio botão já pausa o jogo e fechar com a mesma combinação despausa. Pela **bandeja**, também não manda Esc. Para desligar, use "Pausar o jogo ao abrir o painel" na bandeja. Para trocar a tecla, edite `pause_key` no `settings.json`. Dica: grave uma combinação **sem** o botão de confirmar do jogo (ex.: Select + LB).
+Each achievement's global unlock rate decides its tier. Rarer means shinier.
 
-| Ação | Teclado | Controle (por posição) |
+| | Tier | Global unlock rate | Hunter points |
+|:-:|---|---|--:|
+| <img src="src/guide2achieve/assets/trophies/bronze.png" width="44" alt=""> | **Bronze** | 30% or more | 15 |
+| <img src="src/guide2achieve/assets/trophies/silver.png" width="44" alt=""> | **Silver** | 10% to 30% | 30 |
+| <img src="src/guide2achieve/assets/trophies/source_gold.png" width="44" alt=""> | **Gold** | under 10% | 90 |
+| <img src="src/guide2achieve/assets/trophies/platinum.png" width="52" alt=""> | **Platinum** | 100% of a game | 300 |
+
+Points add up to your **hunter level** in the Trophy Room. Each notification also shows a rarity label: Common, Rare (under 50%), Very rare (under 15%) or Ultra rare (under 5%).
+
+## In-game panel
+
+<img align="right" src="docs/media/panel.png" width="340" alt="The in-game panel listing a game's achievements by tier">
+
+Press **Ctrl+Shift+A**, or **Select + Y** on a controller, to open your current game's achievements on top of it.
+
+- Bronze → Silver → Gold, easiest first
+- Filter: All, Locked, Unlocked, Hidden
+- Search that ignores accents and case
+- Hidden achievements stay hidden until you reveal them
+- Opening the panel pauses the game, and closing it resumes play
+- Each achievement links to Steam guides, YouTube and a web search
+
+<details>
+<summary>Controls</summary>
+
+| Action | Keyboard | Controller (by position) |
 |---|---|---|
-| Mover | ↑ ↓ | D-pad / analógico |
-| Confirmar (recolher seção / revelar secreta / abrir dicas) | Enter ou clique | ▼ botão de baixo |
-| Fechar | Esc | ▶ botão da direita |
-| Trocar filtro (ou clique na aba) | Tab / Shift+Tab | LB / RB (ou ◀ ▶ no D-pad) |
-| Ordenar (ou clique em "Ordenar") | F3 | ◀ botão da esquerda |
-| Inverter crescente/decrescente | F2 | Start |
-| Revelar todas as secretas | F4 | ▲ botão de cima |
-| Buscar | digite | — |
+| Move | ↑ ↓ | D-pad / left stick |
+| Confirm (collapse section, reveal hidden, open guides) | Enter or click | ▼ bottom |
+| Close | Esc | ▶ right |
+| Switch filter | Tab / Shift+Tab | LB / RB |
+| Sort | F3 | ◀ left |
+| Reverse order | F2 | Start |
+| Reveal all hidden | F4 | ▲ top |
+| Search | type | — |
 
-**Dicas de como conseguir:** confirme (Enter / ▼) ou clique numa conquista para abrir o cartão de detalhes, com atalhos para **Guias da Steam**, **Vídeo no YouTube** e **Buscar na web**, todos já filtrados por aquela conquista.
+Record your own controller combo with **Record controller shortcut…** in the tray (2 to 4 buttons). The keyboard shortcut isn't blocked, so the game also receives it; change it with `panel_hotkey` in `~/.config/Guide2Achieve/settings.json`.
 
-**Atalho do controle:** cada controle numera os botões de um jeito (no layout Nintendo, o "Y" fica à esquerda). Em **Gravar atalho do controle…**, na bandeja, segure a combinação que preferir (2 a 4 botões) e solte. Controles ligados depois do app também são detectados.
+**Auto-pause:** with the keyboard shortcut, the app presses **Esc** in the game before opening and again after closing. With a controller combo that includes Select or Start, the button itself already pauses, so no Esc is sent. Turn it off with **Pause the game when opening the panel** in the tray, or change the key with `pause_key`.
 
-> O atalho de teclado não é bloqueado: o jogo também recebe Ctrl+Shift+A. Para trocar o atalho, edite `panel_hotkey` em `~/.config/Guide2Achieve/settings.json`.
+</details>
 
-## Sala de Troféus
+<br clear="right">
 
-Uma janela para usar **fora do jogo**: toda a sua biblioteca, para decidir o que caçar a seguir. Abra pela bandeja (**Sala de Troféus**) ou pelo botão no painel, que só aparece quando nenhum jogo está rodando.
+## Trophy Room
 
-- **Visão geral:** perfil, contagem de 🏆🥇🥈🥉, **nível de caçador**, mais perto da Platina, mais fáceis de platinar e suas conquistas mais raras.
-- **O que desbloquear a seguir:** *por jogo* (a próxima conquista mais fácil de cada jogo quase completo) ou *mais fáceis no geral* (as pendentes mais comuns da biblioteca, com a opção "só jogos que já comecei"). Use "✕" para ocultar um jogo da lista.
-- **Todas as conquistas que faltam:** filtro por faixa de % global (75–100% até 0–0,1%), busca, ordenação e modos **Lista** e **Compacto**.
-- **Jogos:** grade de capas com a barra por tipo. Abra um jogo para ver Bronze → Prata → Ouro e as dicas.
+Your whole library, outside the game, to decide what to hunt next. Open it from the tray.
 
-**Chave da Steam Web API:** na primeira vez, a Sala pede a sua chave. Gere em https://steamcommunity.com/dev/apikey, com *Domain Name* = `localhost`. A chave é salva em `~/.config/Guide2Achieve/steam_api_key` (permissão 0600) e enviada à Steam Web API nas requisições que precisam dela. Não compartilhe a chave. Sem chave, a Sala mostra os jogos deste computador. Para trocar ou remover a chave, use **Chave da Steam…** na bandeja.
+<p align="center">
+  <img src="docs/media/trophy-room.png" alt="Trophy Room overview: hunter level, trophy counts, games closest to Platinum and rarest achievements" width="100%">
+</p>
 
-**Sincronização:** em segundo plano, com no máximo 4 requisições por segundo. A Sala abre na hora com o que já está salvo, atualiza sozinha se a última sincronização tiver mais de 6 h e também tem o botão **Atualizar**. Conquistas obtidas em outro aparelho (ex.: Steam Deck) também entram. Se os *detalhes de jogo* do seu perfil estiverem privados, a Sala avisa como tornar públicos.
+| Section | What you get |
+|---|---|
+| **Overview** | Hunter level, trophy count, games closest to Platinum, easiest Platinums, your rarest achievements |
+| **What to unlock next** | The next easy achievement in each game, or the easiest ones across your library |
+| **All missing achievements** | Every locked achievement, filtered by global % range |
+| **Games** | Cover grid; open a game to see all its trophies |
 
-**Controle na Sala:** LB/RB trocam a seção, o D-pad move, ▼ confirma, ▶ volta, ◀ ordena, Start inverte a ordem e ▲ alterna o modo ou o filtro. A Sala não pausa jogos nem captura o controle. No teclado, Ctrl+Tab troca a seção.
+The Trophy Room needs a free **Steam Web API key** to read your whole library:
 
-## Limitações
+1. Open [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey). Steam requires the account to have spent at least US$5.
+2. Set *Domain Name* to `localhost` and generate the key.
+3. Paste it into the Trophy Room.
 
-- Linux com **X11**. Wayland ainda não é suportado. Windows está planejado.
-- Para não ver duas notificações por conquista, desative o aviso de conquistas nas configurações de notificação da Steam.
+<details>
+<summary>Where the key goes, syncing, and controller navigation</summary>
 
-## Testado com
+The key is stored at `~/.config/Guide2Achieve/steam_api_key` (permission 0600) and only sent to the Steam Web API. Without it, the Trophy Room shows the games on this computer. Test, change or remove it with **Steam key…** in the tray.
 
-| Jogo | Plataforma | Data | Resultado |
-|---|---|---|---|
-| Cookie Clicker (appid 1454400) | Linux Mint/Cinnamon X11, Proton 11.0 | 2026-11-12 | Card de troféu aparece por cima do jogo em tela cheia, em tempo real |
-| Interface e notificações | Linux Mint 22.3, Cinnamon 6.6.9, X11 | 2026-12-09 | Sala de Troféus, painel, notificações e opções de chave verificados no ambiente do mantenedor |
+Syncing runs in the background at no more than 4 requests per second. The Trophy Room opens instantly with saved data, refreshes on its own when the last sync is older than 6 hours, and has a **Refresh** button. Achievements earned on other devices, like a Steam Deck, show up too. If your profile's game details are private, the Trophy Room tells you how to make them public.
 
-> Dica (Big Picture): ao abrir pelo Big Picture, o Proton liga o **Xalia** (navegação por controle), que pode deixar jogos em Electron, como o Cookie Clicker, com **tela preta**. Para evitar, use `PROTON_USE_XALIA=0 %command%` nas Opções de inicialização do jogo.
+Controller: LB/RB switch section, D-pad moves, ▼ confirms, ▶ goes back. Keyboard: Ctrl+Tab switches section.
 
-## Privacidade e segurança
+</details>
 
-- **Somente leitura:** o app nunca altera conquistas nem grava nada na pasta da Steam.
-- O app não injeta código nos jogos. A compatibilidade com sistemas anti-cheat específicos não foi verificada; consulte as regras do jogo antes de usá-lo.
-- As notificações locais não exigem login adicional nem chave de API. A Sala de Troféus pode usar uma chave da Steam Web API para sincronizar a biblioteca. O app consulta dados públicos de conquistas e baixa ícones e capas de serviços da Steam, com cache local. A biblioteca em cache pode conter identificadores de conta, perfil e progresso; não compartilhe esses arquivos sem revisá-los.
-- Links de guias abrem buscas na Steam, no YouTube ou no DuckDuckGo quando solicitados; as buscas incluem o nome do jogo e da conquista.
+## Known boss fights
 
-## Desenvolvimento
+- **Wayland** isn't supported yet; use an X11 session.
+- **Windows** is planned, not here yet.
+- **Double notifications?** Turn off Steam's own achievement notification in its notification settings.
+
+<details>
+<summary>Black screen when launching from Big Picture</summary>
+
+Big Picture enables Proton's **Xalia** (controller navigation), which can turn some Electron games black. Add `PROTON_USE_XALIA=0 %command%` to the game's launch options.
+
+</details>
+
+**Tested on** Linux Mint 22.3 (Cinnamon 6.6.9, X11) with Cookie Clicker under Proton 11.0: the trophy shows over the fullscreen game in real time. Tested it somewhere else? [Tell us](https://github.com/Taresu/Guide2Achieve/issues).
+
+## Hidden achievements
+
+Click to reveal.
+
+<details>
+<summary><strong>Is it safe with anti-cheat?</strong></summary>
+
+The app never injects code into games and never writes to the Steam folder: it only reads the stats files Steam saves. Compatibility with specific anti-cheat systems hasn't been verified, so check a game's rules if you're unsure.
+
+</details>
+
+<details>
+<summary><strong>Does my data leave my computer?</strong></summary>
+
+Notifications work from Steam's local files, plus public achievement percentages and icons from Steam, cached locally. The Trophy Room sends your key only to the Steam Web API. Guide links open a search with the game and achievement names, only when you click them. The local cache can contain your account, profile and progress; review it before sharing.
+
+</details>
+
+<details>
+<summary><strong>Can I use it in Portuguese?</strong></summary>
+
+Yes: tray icon → **Language / Idioma** → Português (Brasil). Want another language? See [Translations](CONTRIBUTING.md#translations).
+
+</details>
+
+<details>
+<summary><strong>Is this a stable release?</strong></summary>
+
+Not yet. 0.x is a pre-release: features and settings may change. From 1.0.0 on, the project will follow [SemVer](https://semver.org/) for its commands and settings. Python modules are not a public API.
+
+</details>
+
+## Contributing
+
+Bug reports, testing on other distros, translations and code are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+<details>
+<summary>Development</summary>
 
 ```bash
 uv sync
 QT_QPA_PLATFORM=offscreen uv run pytest
-uv run python tools/make_sounds.py   # regenera os sons originais
+uv run python tools/make_trophies.py      # regenerate the trophy icons
+uv run python tools/make_sounds.py        # regenerate the sounds
+uv run python tools/make_readme_media.py  # regenerate the README images (needs ffmpeg)
 ```
 
-## Compatibilidade e versões
+The README images are rendered by the app's own drawing code with a fictional library; no real game or account appears in them.
 
-A versão 0.x está em desenvolvimento: recursos, opções de configuração e comportamento podem mudar. Ao chegar a 1.0.0, o projeto documentará quais comandos e configurações serão mantidos compatíveis segundo [SemVer](https://semver.org/lang/pt-BR/). Módulos internos de Python não constituem uma API pública estável.
+</details>
 
-## Contribuição
+## License
 
-Correções, ideias e melhorias são bem-vindas. Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para preparar o ambiente, executar os testes e abrir um pull request. Para relatar vulnerabilidades, siga [SECURITY.md](SECURITY.md).
+[MIT](LICENSE). Code, trophy icons and sounds are original. Dependencies have their own licenses. Guide2Achieve is an independent project, not affiliated with Valve or Sony.
 
-## Licença
-
-O código e os recursos originais são distribuídos sob a [licença MIT](LICENSE). Sons originais são gerados por `tools/make_sounds.py`. Dependências têm licenças próprias. Guide2Achieve é um projeto independente, sem afiliação declarada com a Valve ou a Sony.
-
-Os ícones de troféu são originais, gerados por `tools/make_trophies.py`, e também usam a licença MIT.
+<p align="center"><br><img src="docs/media/readme-trophy.png" width="380" alt="You earned a trophy: Lore Keeper. Read the whole README. Gold, ultra rare, 0.4%"></p>
