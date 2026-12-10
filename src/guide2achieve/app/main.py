@@ -30,6 +30,7 @@ from guide2achieve.ui.combo_dialog import ComboDialog
 from guide2achieve.ui.game_pause import GamePauser
 from guide2achieve.ui.gamepad import GamepadWatcher
 from guide2achieve.ui.hotkey import GlobalHotkey
+from guide2achieve.ui.notice import show_notice
 from guide2achieve.ui.panel import PanelWindow
 from guide2achieve.ui.sala.window import SalaContext, SalaWindow
 from guide2achieve.steam.schema import AchievementDef, load_schema, schema_path
@@ -69,23 +70,23 @@ def main() -> int:
     lock = acquire_single_instance(config_dir() / "instance.lock", wait_ms=8000 if is_restart() else 100)
     if lock is None:
         record_startup_stage("already_running")
-        QMessageBox.information(None, strings.APP_NAME, strings.ALREADY_RUNNING)
+        show_notice(strings.APP_NAME, strings.ALREADY_RUNNING)
         return 0
 
     try:
         cleared = clear_pending_data(config_dir(), cache_dir())
     except OSError:
-        QMessageBox.warning(None, strings.APP_NAME, strings.PRIVACY_CLEAR_FAILED)
+        show_notice(strings.APP_NAME, strings.PRIVACY_CLEAR_FAILED, warning=True)
         return 1
     if cleared:
-        QMessageBox.information(None, strings.APP_NAME, strings.PRIVACY_CLEAR_DONE)
+        show_notice(strings.APP_NAME, strings.PRIVACY_CLEAR_DONE)
 
     def save() -> None:
         settings.save(settings_path)
 
     if not settings.privacy_notice_seen:
         record_startup_stage("showing_privacy_notice")
-        QMessageBox.information(None, strings.PRIVACY_NOTICE_TITLE, strings.PRIVACY_FIRST_RUN)
+        show_notice(strings.PRIVACY_NOTICE_TITLE, strings.PRIVACY_FIRST_RUN)
         settings.privacy_notice_seen = True
         save()
 
@@ -94,12 +95,12 @@ def main() -> int:
     user = current_user(root) if root else None
     if root is None or user is None:
         record_startup_stage("steam_not_found")
-        QMessageBox.warning(None, strings.STEAM_NOT_FOUND_TITLE, strings.STEAM_NOT_FOUND)
+        show_notice(strings.STEAM_NOT_FOUND_TITLE, strings.STEAM_NOT_FOUND, warning=True)
         return 1
 
     if not settings.first_run_done:
         record_startup_stage("showing_first_run_notice")
-        QMessageBox.information(None, strings.FIRST_RUN_TITLE, strings.FIRST_RUN)
+        show_notice(strings.FIRST_RUN_TITLE, strings.FIRST_RUN)
         settings.first_run_done = True
         save()
 
