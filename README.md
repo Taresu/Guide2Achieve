@@ -67,11 +67,16 @@ It always runs the latest code in the folder. After updating, use **Restart** in
 <details>
 <summary>Windows (experimental)</summary>
 
-In PowerShell, with Steam installed and logged in (open a new PowerShell after installing uv; Git is not needed):
+With Steam installed and logged in, open PowerShell. If you don't have [uv](https://docs.astral.sh/uv/) installed, install it with:
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/main.zip guide2achieve
+```
+
+This downloads and runs uv's installer. Open a new PowerShell after installing it, then start the experimental Windows build (Git is not needed):
+
+```powershell
+uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/feat/windows.zip guide2achieve
 ```
 
 The app finds Steam through the registry (`HKCU\Software\Valve\Steam`), falling back to `C:\Program Files (x86)\Steam`. Differences from Linux:
