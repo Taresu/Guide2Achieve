@@ -17,6 +17,7 @@ from guide2achieve.app.privacy import clear_pending_data, schedule_data_removal
 from guide2achieve.app.autostart import is_autostart, launch_command, set_autostart
 from guide2achieve.app.restart import is_restart, restart_app
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
+from guide2achieve.app.startup_trace import record_startup_stage
 from guide2achieve.app.update_manager import UpdateManager
 from guide2achieve.app.tray import Tray, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
@@ -54,6 +55,7 @@ def make_schema_loader(sdir: Path):
 
 
 def main() -> int:
+    record_startup_stage("creating_application")
     app = QApplication(sys.argv)
     app.setApplicationName(strings.APP_NAME)
     app.setQuitOnLastWindowClosed(False)
@@ -85,9 +87,11 @@ def main() -> int:
         settings.privacy_notice_seen = True
         save()
 
+    record_startup_stage("checking_steam")
     root = find_steam_root()
     user = current_user(root) if root else None
     if root is None or user is None:
+        record_startup_stage("steam_not_found")
         QMessageBox.warning(None, strings.STEAM_NOT_FOUND_TITLE, strings.STEAM_NOT_FOUND)
         return 1
 
@@ -98,6 +102,7 @@ def main() -> int:
 
     sdir = stats_dir(root)
     differ = StatsDiffer(sdir, user.account_id, make_schema_loader(sdir))
+    record_startup_stage("reading_steam_stats")
     differ.prime()
 
     cdir = cache_dir()
@@ -203,7 +208,9 @@ def main() -> int:
                 open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
                 restart=restart_app, open_sala=open_sala, open_key=open_key, updates=updates,
                 clear_local_data=clear_local_data)
+    record_startup_stage("creating_tray")
     tray.show()
+    record_startup_stage("tray_shown")
     updates.start()
     app.aboutToQuit.connect(gamepad.stop)
     app.aboutToQuit.connect(hotkey.stop)

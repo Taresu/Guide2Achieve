@@ -18,6 +18,8 @@ def main() -> int:
         if not trophy_path(Tier.GOLD).is_file() or not (assets_dir() / "sounds" / "trophy.wav").is_file():
             return 1
         return 0
+    from guide2achieve.app.startup_trace import record_startup_stage
+    record_startup_stage("loading_application")
     from guide2achieve.app.main import main as app_main
     return app_main()
 
