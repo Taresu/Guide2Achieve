@@ -13,8 +13,10 @@ from guide2achieve.app.api_key import key_path
 from guide2achieve.app.instance import acquire_single_instance
 from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
+from guide2achieve.app.autostart import is_autostart, launch_command, set_autostart
 from guide2achieve.app.restart import is_restart, restart_app
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
+from guide2achieve.app.update_manager import UpdateManager
 from guide2achieve.app.tray import Tray, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
 from guide2achieve.services.icons import CoverCache, IconCache
@@ -165,10 +167,16 @@ def main() -> int:
     # unlock detected: the collection stays current without waiting for a sync
     watcher.events.connect(lambda _evs: sala_box["w"].refresh_local() if "w" in sala_box else None)
 
+    # after an update the app runs from another interpreter: keep "start with the system" pointing at it
+    if settings.autostart and is_autostart():
+        set_autostart(True, command=launch_command())
+
+    updates = UpdateManager(settings, save)
     tray = Tray(settings, save, controller, queue, sound,
                 open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
-                restart=restart_app, open_sala=open_sala, open_key=open_key)
+                restart=restart_app, open_sala=open_sala, open_key=open_key, updates=updates)
     tray.show()
+    updates.start()
     app.aboutToQuit.connect(gamepad.stop)
     app.aboutToQuit.connect(hotkey.stop)
     app.aboutToQuit.connect(panel_ctl.shutdown)

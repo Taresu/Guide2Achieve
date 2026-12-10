@@ -78,3 +78,44 @@ def test_language_menu_saves_choice_and_restarts(qtbot, monkeypatch, tmp_path):
     assert settings.language == "pt-BR" and saved == ["pt-BR"] and restarted == [True]
     tray.set_language("pt-BR")  # same language: nothing to do
     assert restarted == [True]
+
+
+def test_update_appears_on_the_menu_and_installs(qtbot, monkeypatch, tmp_path):
+    import json
+
+    from guide2achieve.app.update_manager import UpdateManager
+    from guide2achieve.app.updater import Installed
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    s = Settings()
+    s.testing_sha = "a" * 40
+    installs = []
+    updates = UpdateManager(s, lambda: None, Installed("0.2.0", branch="feat/windows"),
+                            get=lambda url: json.dumps({"sha": "b" * 40}).encode(),
+                            apply=lambda upd, err: installs.append(upd.ref) or "",
+                            error_file=tmp_path / "e.txt")
+    tray = Tray(s, lambda: None, _Stub(), _Stub(), _Stub(), updates=updates)
+    balloons, quits = [], []
+    monkeypatch.setattr(tray.icon, "showMessage", lambda *a: balloons.append(a[1]))
+    monkeypatch.setattr("guide2achieve.app.tray.QApplication.quit", lambda: quits.append(1))
+    assert not tray.update_action.isVisible()
+    assert tray.channel_actions["testing"].isChecked()
+    assert tray.channel_actions["testing"].text() == "Test builds (feat/windows)"
+    updates.check_now()
+    updates.check_now()  # same version found again: no second balloon
+    assert tray.update_action.isVisible() and tray.update_action.text() == "Update to bbbbbbb and restart"
+    assert balloons == ["Guide2Achieve bbbbbbb is available. Open the tray menu to update."]
+    tray.update_action.trigger()
+    qtbot.waitUntil(lambda: quits == [1], timeout=2000)
+    assert installs == ["b" * 40]
+
+
+def test_development_install_shows_how_to_update(qtbot, monkeypatch, tmp_path):
+    from guide2achieve.app.update_manager import UpdateManager
+    from guide2achieve.app.updater import Installed
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    updates = UpdateManager(Settings(), lambda: None, Installed("0", editable=True), error_file=tmp_path / "e")
+    tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), updates=updates)
+    sub = next(a.menu() for a in tray._menu.actions() if a.menu() and a.text() == "Updates")
+    assert [a.text() for a in sub.actions()] == ["Development install: update it with git pull."]

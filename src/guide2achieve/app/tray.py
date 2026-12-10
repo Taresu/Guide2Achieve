@@ -20,7 +20,7 @@ def trophy_icon() -> QIcon:
 class Tray:
     def __init__(self, settings: Settings, save, controller, queue, sound,
                  open_panel=None, record_combo=None, pauser=None, restart=None,
-                 open_sala=None, open_key=None) -> None:
+                 open_sala=None, open_key=None, updates=None) -> None:
         self._pauser = pauser
         self._settings = settings
         self._save = save
@@ -62,11 +62,72 @@ class Tray:
             group.addAction(act)
             act.triggered.connect(lambda _on=False, c=code: self.set_language(c))
             self.language_actions[code] = act
+        self.updates = updates
+        self.update_action: QAction | None = None
+        if updates is not None:
+            self._build_updates_menu(menu, updates)
         if restart is not None:
             menu.addAction(strings.MENU_RESTART).triggered.connect(lambda: restart())
         menu.addAction(strings.MENU_QUIT).triggered.connect(QApplication.quit)
         self.icon.setContextMenu(menu)
         self.icon.activated.connect(self._on_activated)
+
+    # ---- updates ----
+    def _build_updates_menu(self, menu: QMenu, updates) -> None:
+        sub = menu.addMenu(strings.MENU_UPDATES)
+        if not updates.enabled:
+            sub.addAction(strings.UPDATE_DEV).setEnabled(False)
+            return
+        group = QActionGroup(sub)
+        self.channel_actions: dict[str, QAction] = {}
+        for channel, label in (("stable", strings.MENU_UPDATE_STABLE),
+                               ("testing", strings.MENU_UPDATE_TESTING.format(branch=self._settings.update_branch))):
+            act = sub.addAction(label)
+            act.setCheckable(True)
+            act.setChecked(self._settings.update_channel == channel)
+            group.addAction(act)
+            act.triggered.connect(lambda _on=False, c=channel: updates.set_channel(c))
+            self.channel_actions[channel] = act
+        sub.addSeparator()
+        sub.addAction(strings.MENU_UPDATE_CHECK).triggered.connect(lambda: updates.check(manual=True))
+        # the update itself goes on the main menu, where it's seen
+        self.update_action = QAction(self._menu)
+        self.update_action.setVisible(False)
+        self.update_action.triggered.connect(self._install_update)
+        menu.insertAction(menu.actions()[0], self.update_action)
+        self._notified: set[str] = set()
+        updates.available.connect(self._on_update_available)
+        updates.up_to_date.connect(self._on_up_to_date)
+        updates.failed.connect(self._on_update_failed)
+        updates.install_failed.connect(lambda e: self._message(strings.UPDATE_FAILED.format(error=e)))
+        updates.installed_ok.connect(self._on_installed)
+
+    def _message(self, text: str, title: str = "") -> None:
+        self.icon.showMessage(title or strings.APP_NAME, text, QSystemTrayIcon.Information, 8000)
+
+    def _on_update_available(self, upd) -> None:
+        self.update_action.setText(strings.MENU_UPDATE_APPLY.format(label=upd.label))
+        self.update_action.setVisible(True)
+        if upd.ref not in self._notified:  # one balloon per new version, not one per check
+            self._notified.add(upd.ref)
+            self._message(strings.UPDATE_AVAILABLE.format(label=upd.label), strings.UPDATE_AVAILABLE_TITLE)
+
+    def _on_up_to_date(self, manual: bool) -> None:
+        self.update_action.setVisible(False)
+        if manual:
+            self._message(strings.UPDATE_NONE)
+
+    def _on_update_failed(self, error: str, manual: bool) -> None:
+        if manual:
+            self._message(strings.UPDATE_FAILED.format(error=error))
+
+    def _install_update(self) -> None:
+        self.update_action.setEnabled(False)
+        self._message(strings.UPDATE_INSTALLING)
+        self.updates.install()
+
+    def _on_installed(self) -> None:
+        QApplication.quit()  # the helper waits for this process to exit, reinstalls and starts the app
 
     def _on_activated(self, reason) -> None:
         # left click also opens the menu (Qt already handles right click via setContextMenu)
