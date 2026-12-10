@@ -50,6 +50,8 @@ The app lives in the system tray. Right-click the trophy icon for **Test notific
 
 No login and no key needed for notifications: the app reads the files Steam already writes on your computer.
 
+**Updates:** installed through `uv` (`uvx --from …zip` or `uv tool install`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of a branch, checked every 15 minutes). An install from a branch zip follows that branch's test builds; a development checkout (`uv run`) never updates itself.
+
 <details>
 <summary>Install it as a command (run from any folder)</summary>
 
