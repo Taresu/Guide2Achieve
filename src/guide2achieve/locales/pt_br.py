@@ -111,7 +111,7 @@ KEY_STEPS = (
     "<p style='margin:0 0 12px 0; line-height:140%'><b>1.</b> Abra <a href=\"https://steamcommunity.com/dev/apikey\" style=\"color:#9fb4ff\">"
     "steamcommunity.com/dev/apikey</a>. A conta precisa ter pelo menos US$ 5 gastos na Steam.</p>"
     "<p style='margin:0 0 12px 0; line-height:140%'><b>2.</b> Em <b>Domain Name</b>, escreva <b>localhost</b> e gere a chave.</p>"
-    "<p style='margin:0; line-height:140%'><b>3.</b> Cole a chave abaixo. Ela fica salva só neste computador e só é usada para ler a sua biblioteca.</p>"
+    "<p style='margin:0; line-height:140%'><b>3.</b> Cole a chave abaixo. Ela fica neste computador e é enviada à Steam Web API para ler seu perfil, jogos e conquistas.</p>"
     "</div>"
 )
 KEY_PLACEHOLDER = "Cole aqui a chave da Steam Web API"
@@ -123,7 +123,7 @@ KEY_INVALID = "Chave inválida. Confira se copiou a chave inteira."
 PROFILE_PRIVATE = ("Seu perfil está com os detalhes de jogo privados. Na Steam: Perfil → Editar perfil → Privacidade → "
                    "\"Detalhes dos jogos\" = Público. Enquanto isso, mostramos os jogos deste computador.")
 KEY_NETWORK = "Não foi possível falar com a Steam agora. Tente de novo em instantes."
-KEY_MISSING_BANNER = "Mostrando só os jogos deste computador. Configure a chave da Steam para ver a biblioteca inteira."
+KEY_MISSING_BANNER = "Usando dados locais e em cache. Adicione uma chave da Steam Web API para buscar sua biblioteca e conquistas."
 MENU_SALA = "Sala de Troféus"
 MENU_KEY = "Chave da Steam…"
 

@@ -54,7 +54,7 @@ uv run guide2achieve
 
 The app lives in the system tray. Right-click the trophy icon for **Test notification** and **Test Platinum**, sound, start with the system, and **Language / Idioma** (English or Português).
 
-No login and no key needed for notifications: the app reads the files Steam already writes on your computer.
+Notifications use the Steam files already on your computer and don't need a Steam Web API key. The app also downloads public achievement percentages and icons from Steam. A key is optional: it lets the Trophy Room retrieve your profile, games and achievement progress through the Steam Web API, subject to your Steam privacy settings.
 
 **Updates:** installed through `uv` (`uvx --from …zip` or `uv tool install`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of a branch, checked every 15 minutes). An install from a branch zip follows that branch's test builds; a development checkout (`uv run`) never updates itself.
 
@@ -174,7 +174,7 @@ Your whole library, outside the game, to decide what to hunt next. Open it from 
 | **All missing achievements** | Every locked achievement, filtered by global % range |
 | **Games** | Cover grid; open a game to see all its trophies |
 
-The Trophy Room needs a free **Steam Web API key** to read your whole library:
+Without a key, the Trophy Room uses the Steam data available on this computer. To retrieve your library, profile and achievement progress through the **Steam Web API**, including games not present locally, add a free key and make your Steam game details public:
 
 1. Open [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey). Steam requires the account to have spent at least US$5.
 2. Set *Domain Name* to `localhost` and generate the key.
@@ -183,7 +183,7 @@ The Trophy Room needs a free **Steam Web API key** to read your whole library:
 <details>
 <summary>Where the key goes, syncing, and controller navigation</summary>
 
-The key is stored at `~/.config/Guide2Achieve/steam_api_key` (permission 0600) and only sent to the Steam Web API. Without it, the Trophy Room shows the games on this computer. Test, change or remove it with **Steam key…** in the tray.
+The key is stored locally and only sent to the Steam Web API. Test, change or remove it with **Steam key…** in the tray. Without a key, the room can use locally available game data and previously cached information; public achievement percentages and icons may still be downloaded from Steam.
 
 Syncing runs in the background at no more than 4 requests per second. The Trophy Room opens instantly with saved data, refreshes on its own when the last sync is older than 6 hours, and has a **Refresh** button. Achievements earned on other devices, like a Steam Deck, show up too. If your profile's game details are private, the Trophy Room tells you how to make them public.
 

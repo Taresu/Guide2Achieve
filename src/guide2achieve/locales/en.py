@@ -111,7 +111,7 @@ KEY_STEPS = (
     "<p style='margin:0 0 12px 0; line-height:140%'><b>1.</b> Open <a href=\"https://steamcommunity.com/dev/apikey\" style=\"color:#9fb4ff\">"
     "steamcommunity.com/dev/apikey</a>. The account must have spent at least US$5 on Steam.</p>"
     "<p style='margin:0 0 12px 0; line-height:140%'><b>2.</b> In <b>Domain Name</b>, type <b>localhost</b> and generate the key.</p>"
-    "<p style='margin:0; line-height:140%'><b>3.</b> Paste the key below. It is stored only on this computer and only used to read your library.</p>"
+    "<p style='margin:0; line-height:140%'><b>3.</b> Paste the key below. It stays on this computer and is sent to the Steam Web API to read your profile, games and achievements.</p>"
     "</div>"
 )
 KEY_PLACEHOLDER = "Paste your Steam Web API key here"
@@ -123,7 +123,7 @@ KEY_INVALID = "Invalid key. Make sure you copied the whole key."
 PROFILE_PRIVATE = ("Your profile's game details are private. On Steam: Profile → Edit Profile → Privacy → "
                    "\"Game details\" = Public. Meanwhile, we're showing the games on this computer.")
 KEY_NETWORK = "Couldn't reach Steam right now. Try again in a moment."
-KEY_MISSING_BANNER = "Showing only the games on this computer. Set up your Steam key to see your whole library."
+KEY_MISSING_BANNER = "Using local and cached data. Add a Steam Web API key to retrieve your library and achievements."
 MENU_SALA = "Trophy Room"
 MENU_KEY = "Steam key…"
 
