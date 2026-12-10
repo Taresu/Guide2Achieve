@@ -44,7 +44,7 @@ class Settings:
     @classmethod
     def load(cls, path: Path) -> "Settings":
         try:
-            raw = json.loads(path.read_text())
+            raw = json.loads(path.read_text(encoding="utf-8"))
             known = {f.name for f in fields(cls)}
             return cls(**{k: v for k, v in raw.items() if k in known})
         except (OSError, ValueError, TypeError, AttributeError):

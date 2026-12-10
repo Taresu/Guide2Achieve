@@ -22,7 +22,7 @@ class RarityCache:
 
     def _read(self, appid: int) -> tuple[float, dict[str, float]] | None:
         try:
-            raw = json.loads((self._dir / f"{appid}.json").read_text())
+            raw = json.loads((self._dir / f"{appid}.json").read_text(encoding="utf-8"))
             return float(raw["fetched_at"]), {str(k): float(v) for k, v in raw["data"].items()}
         except (OSError, ValueError, KeyError, TypeError):
             return None
