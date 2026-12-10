@@ -95,6 +95,8 @@ def launch_command(platform: str = sys.platform) -> str:
     """Command to relaunch the app: the installed script, or the current Python with -m."""
     import shutil
 
+    if getattr(sys, "frozen", False):
+        return f'"{sys.executable}"'
     if platform == "win32":
         # the console guide2achieve.exe would open a black window at login
         return f'"{gui_python()}" -m guide2achieve'

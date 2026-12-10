@@ -76,6 +76,8 @@ def parse_direct_url(raw: str | None, version: str) -> Installed:
 
 
 def installed() -> Installed:
+    if getattr(sys, "frozen", False):
+        return Installed("0", editable=True)  # portable builds are updated manually
     from importlib import metadata
 
     try:

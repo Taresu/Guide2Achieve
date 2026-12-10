@@ -28,3 +28,16 @@ def test_restart_on_windows_detaches_without_console():
     args, env, kw = spawned[0]
     assert args[1:] == ["-m", "guide2achieve"] and env[RESTART_ENV] == "1"
     assert "start_new_session" not in kw and kw["creationflags"] & 0x00000008  # DETACHED_PROCESS
+
+
+def test_frozen_restart_runs_the_executable_directly(monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    spawned = []
+    restart_app(popen=lambda args, **kw: spawned.append(args), quit=lambda: None, platform="win32")
+    assert spawned == [[sys.executable]]
+
+
+def test_frozen_autostart_uses_executable_only(monkeypatch):
+    from guide2achieve.app.autostart import launch_command
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    assert launch_command("win32") == f'"{sys.executable}"'

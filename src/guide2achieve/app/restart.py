@@ -15,6 +15,10 @@ _CREATE_NEW_PROCESS_GROUP = 0x00000200
 
 
 def _spawn_args(platform: str) -> tuple[list[str], dict]:
+    if getattr(sys, "frozen", False):
+        extra = ({"creationflags": _DETACHED_PROCESS | _CREATE_NEW_PROCESS_GROUP}
+                 if platform == "win32" else {"start_new_session": True})
+        return [sys.executable], extra
     if platform == "win32":
         from guide2achieve.app.autostart import gui_python
 

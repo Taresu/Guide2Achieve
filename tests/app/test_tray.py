@@ -136,3 +136,16 @@ def test_development_install_shows_how_to_update(qtbot, monkeypatch, tmp_path):
     tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), updates=updates)
     sub = next(a.menu() for a in tray._menu.actions() if a.menu() and a.text() == "Updates")
     assert [a.text() for a in sub.actions()] == ["Development install: update it with git pull."]
+
+
+def test_portable_install_shows_manual_update_instructions(qtbot, monkeypatch, tmp_path):
+    import sys
+    from guide2achieve.app.update_manager import UpdateManager
+    from guide2achieve.app.updater import Installed
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    updates = UpdateManager(Settings(), lambda: None, Installed("0", editable=True), error_file=tmp_path / "e")
+    tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), updates=updates)
+    sub = next(a.menu() for a in tray._menu.actions() if a.menu() and a.text() == "Updates")
+    assert [a.text() for a in sub.actions()] == ["Portable build: download a newer build to update."]

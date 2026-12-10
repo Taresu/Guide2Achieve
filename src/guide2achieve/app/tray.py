@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import webbrowser
+import sys
 
 from PySide6.QtGui import QAction, QActionGroup, QCursor, QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
@@ -82,7 +83,7 @@ class Tray:
     def _build_updates_menu(self, menu: QMenu, updates) -> None:
         sub = menu.addMenu(strings.MENU_UPDATES)
         if not updates.enabled:
-            sub.addAction(strings.UPDATE_DEV).setEnabled(False)
+            sub.addAction(strings.UPDATE_PORTABLE if getattr(sys, "frozen", False) else strings.UPDATE_DEV).setEnabled(False)
             return
         group = QActionGroup(sub)
         self.channel_actions: dict[str, QAction] = {}

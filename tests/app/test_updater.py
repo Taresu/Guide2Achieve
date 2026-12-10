@@ -14,6 +14,17 @@ from guide2achieve.app.updater import (
 SHA_A, SHA_B = "a" * 40, "b" * 40
 
 
+def test_portable_executable_does_not_use_uv_updater(monkeypatch):
+    from importlib import metadata
+    class Dist:
+        version = "0.2.0"
+        def read_text(self, _name):
+            return None
+    monkeypatch.setattr(metadata, "distribution", lambda _name: Dist())
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    assert not updater.installed().can_update
+
+
 def fake_get(answers):
     def get(url):
         for part, body in answers.items():

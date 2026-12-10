@@ -73,7 +73,13 @@ It always runs the latest code in the folder. After updating, use **Restart** in
 <details>
 <summary>Windows (experimental)</summary>
 
-The Windows build is experimental and has not yet been validated with a real game. Git is not needed.
+The Windows build is experimental and has not yet been validated with a real game.
+
+**Portable test build:** open the latest successful [Windows build in GitHub Actions](https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml?query=branch%3Afeat%2Fwindows), download the `Guide2Achieve-Windows-portable` artifact, extract the ZIP, and run `Guide2Achieve.exe` inside the extracted folder. GitHub requires a signed-in account to download workflow artifacts. Keep the extracted files together. Open Steam and sign in before starting the app.
+
+Portable builds do not update automatically: download a newer artifact to update. If the app reports a startup error, review `%LOCALAPPDATA%\Guide2Achieve\startup-error.log` for private information before sharing it.
+
+**Alternative: run with uv.** Git is not needed.
 
 1. **Open Steam** and sign in to your account.
 2. **Open PowerShell** in any folder.
