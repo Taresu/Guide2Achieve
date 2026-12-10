@@ -52,7 +52,7 @@ def test_restart_item_calls_callback(qtbot, monkeypatch, tmp_path):
     calls = []
     tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), restart=lambda: calls.append("r"))
     labels = [a.text() for a in tray._menu.actions() if a.text()]
-    assert labels[-2:] == ["Restart", "Quit"]
+    assert labels[-3:] == ["Restart", "Privacy notice…", "Quit"]
     next(a for a in tray._menu.actions() if a.text() == "Restart").trigger()
     assert calls == ["r"]
 
@@ -66,6 +66,15 @@ def test_tray_has_sala_and_key_items(qtbot, monkeypatch, tmp_path):
     acts["Trophy Room"].trigger()
     acts["Steam key…"].trigger()
     assert calls == ["room", "key"]
+
+
+def test_privacy_menu_opens_notice(qtbot, monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    opened = []
+    monkeypatch.setattr("webbrowser.open", lambda url: opened.append(url))
+    tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub())
+    next(a for a in tray._menu.actions() if a.text() == "Privacy notice…").trigger()
+    assert opened == ["https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md"]
 
 
 def test_language_menu_saves_choice_and_restarts(qtbot, monkeypatch, tmp_path):

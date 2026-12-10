@@ -224,7 +224,7 @@ The app never injects code into games and never writes to the Steam folder: it o
 <details>
 <summary><strong>Does my data leave my computer?</strong></summary>
 
-Notifications work from Steam's local files, plus public achievement percentages and icons from Steam, cached locally. The Trophy Room sends your key only to the Steam Web API. Guide links open a search with the game and achievement names, only when you click them. The local cache can contain your account, profile and progress; review it before sharing.
+Notifications use Steam's local files. Steam and its content providers supply public percentages and images; with your optional key, the app also requests your profile, games and progress from the Steam Web API. Supported installations check GitHub for updates. Guide links open searches only when you click them. These services receive connection details; game and achievement names may be included in guide searches. Local cache can contain your account and progress. See the [privacy notice](PRIVACY.md) for storage, recipients and deletion instructions.
 
 </details>
 

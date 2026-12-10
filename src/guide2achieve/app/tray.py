@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import webbrowser
+
 from PySide6.QtGui import QAction, QActionGroup, QCursor, QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
@@ -68,6 +70,8 @@ class Tray:
             self._build_updates_menu(menu, updates)
         if restart is not None:
             menu.addAction(strings.MENU_RESTART).triggered.connect(lambda: restart())
+        menu.addAction(strings.MENU_PRIVACY).triggered.connect(
+            lambda: webbrowser.open("https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md"))
         menu.addAction(strings.MENU_QUIT).triggered.connect(QApplication.quit)
         self.icon.setContextMenu(menu)
         self.icon.activated.connect(self._on_activated)

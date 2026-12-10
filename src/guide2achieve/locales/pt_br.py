@@ -112,6 +112,7 @@ KEY_STEPS = (
     "steamcommunity.com/dev/apikey</a>. A conta precisa ter pelo menos US$ 5 gastos na Steam.</p>"
     "<p style='margin:0 0 12px 0; line-height:140%'><b>2.</b> Em <b>Domain Name</b>, escreva <b>localhost</b> e gere a chave.</p>"
     "<p style='margin:0; line-height:140%'><b>3.</b> Cole a chave abaixo. Ela fica neste computador e é enviada à Steam Web API para ler seu perfil, jogos e conquistas.</p>"
+    "<p><a href=\"https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md\" style=\"color:#9fb4ff\">Aviso de privacidade</a></p>"
     "</div>"
 )
 KEY_PLACEHOLDER = "Cole aqui a chave da Steam Web API"
@@ -126,6 +127,7 @@ KEY_NETWORK = "Não foi possível falar com a Steam agora. Tente de novo em inst
 KEY_MISSING_BANNER = "Usando dados locais e em cache. Adicione uma chave da Steam Web API para buscar sua biblioteca e conquistas."
 MENU_SALA = "Sala de Troféus"
 MENU_KEY = "Chave da Steam…"
+MENU_PRIVACY = "Aviso de privacidade…"
 
 KEY_SAVED_TITLE = "Chave da Steam"
 KEY_SAVED_STATUS = "Há uma chave salva neste computador. Teste a conexão ou escolha trocar ou remover a chave."

@@ -112,6 +112,7 @@ KEY_STEPS = (
     "steamcommunity.com/dev/apikey</a>. The account must have spent at least US$5 on Steam.</p>"
     "<p style='margin:0 0 12px 0; line-height:140%'><b>2.</b> In <b>Domain Name</b>, type <b>localhost</b> and generate the key.</p>"
     "<p style='margin:0; line-height:140%'><b>3.</b> Paste the key below. It stays on this computer and is sent to the Steam Web API to read your profile, games and achievements.</p>"
+    "<p><a href=\"https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md\" style=\"color:#9fb4ff\">Privacy notice</a></p>"
     "</div>"
 )
 KEY_PLACEHOLDER = "Paste your Steam Web API key here"
@@ -126,6 +127,7 @@ KEY_NETWORK = "Couldn't reach Steam right now. Try again in a moment."
 KEY_MISSING_BANNER = "Using local and cached data. Add a Steam Web API key to retrieve your library and achievements."
 MENU_SALA = "Trophy Room"
 MENU_KEY = "Steam key…"
+MENU_PRIVACY = "Privacy notice…"
 
 KEY_SAVED_TITLE = "Steam key"
 KEY_SAVED_STATUS = "A key is saved on this computer. Test the connection, or choose to change or remove the key."
