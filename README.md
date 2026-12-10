@@ -23,16 +23,16 @@
 </p>
 
 <p align="center">
-  <a href="#quest-log">Get started</a> ·
+  <a href="#quest-log-getting-started">Get started</a> ·
   <a href="#trophy-tiers">Trophy tiers</a> ·
   <a href="#in-game-panel">In-game panel</a> ·
   <a href="#trophy-room">Trophy Room</a> ·
-  <a href="#hidden-achievements">FAQ</a>
+  <a href="#hidden-achievements-faq">FAQ</a>
 </p>
 
 ---
 
-## Quest log
+## Quest log (Getting started)
 
 Your first run, as a list of achievements. Rarity is made up; the steps are real.
 
@@ -193,7 +193,7 @@ Controller: LB/RB switch section, D-pad moves, ▼ confirms, ▶ goes back. Keyb
 
 ---
 
-## Known boss fights
+## Known boss fights (Limitations)
 
 - **Wayland** isn't supported yet; use an X11 session.
 - **Windows** support is experimental and hasn't been tried with a real game yet. Games that read the keyboard through Raw Input may ignore the auto-pause Esc. [Report what you find](https://github.com/Taresu/Guide2Achieve/issues).
@@ -210,7 +210,7 @@ Big Picture enables Proton's **Xalia** (controller navigation), which can turn s
 
 ---
 
-## Hidden achievements
+## Hidden achievements (FAQ)
 
 Click to reveal.
 
