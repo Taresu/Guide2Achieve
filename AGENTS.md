@@ -32,3 +32,13 @@ Specs, plans, roadmaps and brainstorming notes (including anything written to `d
 ## Security & Assets
 
 Never commit Steam API keys, personal Steam data, or local settings. The app reads Steam files without modifying them. Preserve third-party asset attribution in `src/guide2achieve/assets/trophies/CREDITS.md` when changing trophy artwork.
+
+## AI co-authorship in commits
+
+Every commit an AI agent creates ends with a `Co-authored-by` trailer for that agent, after a blank line, so each commit shows which agent co-wrote it:
+
+- Claude Code: `Co-Authored-By: Claude <model name> <noreply@anthropic.com>`
+- Codex: `Co-authored-by: Codex <noreply@openai.com>`
+- Google Antigravity: `Co-authored-by: Antigravity <antigravity@google.com>`
+
+Only the agent that actually wrote the change signs it. Never add a trailer for another agent, and never rewrite published history to add trailers.
