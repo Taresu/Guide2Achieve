@@ -77,6 +77,8 @@ The Windows build is experimental and has not yet been validated with a real gam
 
 **Portable test build:** open the latest successful [Windows build in GitHub Actions](https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml?query=branch%3Afeat%2Fwindows), download the `Guide2Achieve-Windows-portable` artifact, extract the ZIP, and run `Guide2Achieve.exe` inside the extracted folder. GitHub requires a signed-in account to download workflow artifacts. Keep the extracted files together. Open Steam and sign in before starting the app.
 
+**Check where a download came from:** each build is attested by GitHub, so you can confirm that a ZIP or executable was built by this repository's workflow and was not changed after: `gh attestation verify Guide2Achieve-Windows-portable.zip -R Taresu/Guide2Achieve` (also works on `Guide2Achieve.exe`). The attestations are listed under [Attestations](https://github.com/Taresu/Guide2Achieve/attestations).
+
 Portable builds do not update automatically: download a newer artifact to update. For startup problems, `%LOCALAPPDATA%\Guide2Achieve\startup-status.log` records the last startup stage; if an error occurs, `startup-error.log` may contain diagnostic details. Review files for private information before sharing them.
 
 **Alternative: run with uv.** Git is not needed.

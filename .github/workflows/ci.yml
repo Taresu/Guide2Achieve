@@ -53,6 +53,10 @@ jobs:
     needs: test-windows
     runs-on: windows-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write      # build provenance: signs the attestation with this workflow's identity
+      attestations: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -93,12 +97,36 @@ jobs:
           & 'dist/Guide2Achieve-debug/Guide2Achieve-debug.exe' --smoke-test
           if ($LASTEXITCODE -ne 0) { throw "Debug smoke test failed: $LASTEXITCODE" }
       - uses: actions/upload-artifact@v7
+        id: upload-portable
         with:
           name: Guide2Achieve-Windows-portable
           path: dist/Guide2Achieve/
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
+        id: upload-debug
         with:
           name: Guide2Achieve-Windows-debug
           path: dist/Guide2Achieve-debug/
           if-no-files-found: error
+      # Provenance: anyone can check that a download was built by this workflow from this repository,
+      # e.g. `gh attestation verify Guide2Achieve-Windows-debug.zip -R Taresu/Guide2Achieve`.
+      # Fork pull requests get no id-token, so they skip it.
+      - name: Attest the executables
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/Guide2Achieve/Guide2Achieve.exe
+            dist/Guide2Achieve-debug/Guide2Achieve-debug.exe
+      - name: Attest the portable zip
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: Guide2Achieve-Windows-portable.zip
+          subject-digest: sha256:${{ steps.upload-portable.outputs.artifact-digest }}
+      - name: Attest the debug zip
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: Guide2Achieve-Windows-debug.zip
+          subject-digest: sha256:${{ steps.upload-debug.outputs.artifact-digest }}
