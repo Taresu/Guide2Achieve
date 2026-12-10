@@ -1,10 +1,12 @@
-"""Controller input via the Linux joystick API (/dev/input/js*).\n\nIndices by position (xpad mapping): 0 bottom, 1 right, 2 left, 3 top,\n4 LB, 5 RB, 6 Select/Back, 7 Start, 8 Guide. D-pad = axes 6/7; left stick = 0/1.\n"""
+"""Controller input.\n\nLinux: the joystick API (/dev/input/js*). Windows: XInput (ui/xinput.py), translated to the\nsame indices.\n\nIndices by position (xpad mapping): 0 bottom, 1 right, 2 left, 3 top,\n4 LB, 5 RB, 6 Select/Back, 7 Start, 8 Guide. D-pad = axes 6/7; left stick = 0/1.\n"""
 
 from __future__ import annotations
 
 import glob
 import struct
+import sys
 import threading
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from enum import Enum
 from typing import Literal
@@ -166,6 +168,32 @@ class ComboRecorder:
         return sorted(peak) if 2 <= len(peak) <= 4 else None
 
 
+class JsSource:
+    """Linux event source: one blocking reader per /dev/input/jsN."""
+
+    def __init__(self, pattern: str = "/dev/input/js*") -> None:
+        self.pattern = pattern
+
+    def devices(self) -> list[str]:
+        return glob.glob(self.pattern)
+
+    def read(self, path: str, running: Callable[[], bool]) -> Iterator[list[JsEvent]]:
+        with open(path, "rb", buffering=0) as fd:
+            while running():
+                data = fd.read(_SIZE)
+                if not data or len(data) < _SIZE:
+                    return
+                yield parse_js(data)
+
+
+def default_source(platform: str = sys.platform):
+    if platform == "win32":
+        from guide2achieve.ui.xinput import XInputSource
+
+        return XInputSource()
+    return JsSource()
+
+
 class _Device:
     """State of one controller: a ComboGate shared by the js reader and the grabbed evdev."""
 
@@ -188,8 +216,9 @@ class GamepadWatcher(QObject):
     raw = Signal(object)
     _hold = Signal(object)  # vertical NavAction being held, or None on release
 
-    def __init__(self, combo: list[int], pattern: str = "/dev/input/js*", scan_ms: int = 2000,
-                 repeat_delay_ms: int = 350, repeat_ms: int = 60, grab_factory=_AUTO) -> None:
+    def __init__(self, combo: list[int], pattern: str | None = None, scan_ms: int = 2000,
+                 repeat_delay_ms: int = 350, repeat_ms: int = 60, grab_factory=_AUTO,
+                 source=None) -> None:
         super().__init__()
         self._held_action = None
         self._repeat_ms = repeat_ms
@@ -201,16 +230,19 @@ class GamepadWatcher(QObject):
         self._repeat_delay.timeout.connect(lambda: self._repeat.start(self._repeat_ms))
         self._hold.connect(self._on_hold)
         self._combo = list(combo)
-        self._pattern = pattern
+        # an explicit `pattern` means the js reader (tests); otherwise the platform's source
+        self._source = source or (JsSource(pattern) if pattern is not None else default_source())
         self._devices: dict[str, _Device] = {}
         self._lock = threading.Lock()
         self._running = False
         self._nav = False
         self._grab_on_nav = True
         if grab_factory is _AUTO:
-            from guide2achieve.ui.evdev import EvdevGrab
-            grab_factory = EvdevGrab
-        self._grab_factory = grab_factory  # None = nunca agarrar
+            grab_factory = None  # only Linux has exclusive capture (EVIOCGRAB)
+            if sys.platform.startswith("linux") and isinstance(self._source, JsSource):
+                from guide2achieve.ui.evdev import EvdevGrab
+                grab_factory = EvdevGrab
+        self._grab_factory = grab_factory  # None = never grab
         self._timer = QTimer(self)
         self._timer.setInterval(scan_ms)
         self._timer.timeout.connect(self._scan)
@@ -293,14 +325,14 @@ class GamepadWatcher(QObject):
             return sorted(self._devices)
 
     def _scan(self) -> None:
-        for path in glob.glob(self._pattern):
+        for path in self._source.devices():
             with self._lock:
                 if path in self._devices:
                     continue
                 dev = _Device(path, self._combo)
                 self._devices[path] = dev
             threading.Thread(target=self._read, args=(dev,), daemon=True,
-                             name=f"g2a-{path.rsplit('/', 1)[-1]}").start()
+                             name=f"g2a-{path.rsplit('/', 1)[-1].replace(':', '')}").start()
 
     def _process(self, dev: _Device, ev: JsEvent) -> None:
         with dev.lock:
@@ -322,14 +354,10 @@ class GamepadWatcher(QObject):
 
     def _read(self, dev: _Device) -> None:
         try:
-            with open(dev.path, "rb", buffering=0) as fd:
-                while self._running:
-                    data = fd.read(_SIZE)
-                    if not data or len(data) < _SIZE:
-                        break
-                    for ev in parse_js(data):
-                        self._process(dev, ev)
-                    self._maybe_grab(dev)  # combo released with the panel open → grab now
+            for events in self._source.read(dev.path, lambda: self._running):
+                for ev in events:
+                    self._process(dev, ev)
+                self._maybe_grab(dev)  # combo released with the panel open → grab now
         except OSError:
             pass
         finally:
