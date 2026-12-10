@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from typing import Literal
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget,
+    QCheckBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QStyle, QStyledItemDelegate,
+    QVBoxLayout, QWidget,
 )
 
 from guide2achieve import strings
@@ -15,21 +17,49 @@ from guide2achieve.core.tiers import format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons, stats_from_game
-from guide2achieve.ui.tier_bar import TierBar
+from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 
 Mode = Literal["game", "overall"]
+COVER = QSize(120, 56)      # capa na linha "por jogo"
+MINI_COVER = QSize(86, 40)  # capa pequena na linha "no geral"
+ROW_H = 64
+TEXT = QColor(238, 240, 246)
+MUTED = QColor(255, 255, 255, 150)
+ACH_ROLE = Qt.UserRole + 1
+
+
+def _font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
+    f = QFont()
+    f.setPixelSize(px)
+    f.setWeight(weight)
+    return f
 
 
 class _GameRowWidget(QWidget):
     def __init__(self, title: str, subtitle: str, stats, on_hide) -> None:
         super().__init__()
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(8, 6, 8, 6)
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(8, 8, 8, 8)
+        outer.setSpacing(14)
+        self.cover = QLabel()
+        self.cover.setFixedSize(COVER)
+        self.cover.setStyleSheet("background: #1b2f6e; border-radius: 4px;")
+        outer.addWidget(self.cover, 0, Qt.AlignVCenter)
+        body = QWidget()
+        outer.addWidget(body, 1)
+        lay = QVBoxLayout(body)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
         top = QHBoxLayout()
         t = QLabel(f"<b>{title}</b>")
         hide = QPushButton("✕")
-        hide.setFixedWidth(28)
+        hide.setFixedSize(28, 28)
         hide.setFocusPolicy(Qt.NoFocus)
+        hide.setCursor(Qt.PointingHandCursor)
+        hide.setToolTip(strings.NEXT_HIDE_TIP)
+        hide.setStyleSheet("QPushButton { background: transparent; border: none; border-radius: 14px;"
+                           " color: rgba(238,240,246,0.45); font-size: 14px; }"
+                           "QPushButton:hover { background: rgba(255,255,255,0.10); color: #eef0f6; }")
         hide.clicked.connect(on_hide)
         top.addWidget(t, 1)
         top.addWidget(hide)
@@ -38,7 +68,87 @@ class _GameRowWidget(QWidget):
             bar = TierBar()
             bar.set_stats(stats)
             lay.addWidget(bar)
-        lay.addWidget(QLabel(subtitle))
+        sub = QLabel(subtitle)
+        sub.setStyleSheet("color: rgba(255,255,255,0.65);")
+        lay.addWidget(sub)
+
+    def set_cover(self, pm: QPixmap) -> None:
+        self.cover.setPixmap(pm.scaled(COVER, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+                             .copy(QRect(0, 0, COVER.width(), COVER.height())))
+
+
+class _OverallDelegate(QStyledItemDelegate):
+    """Linha de "mais fáceis no geral": ícone · nome e descrição · capa e jogo · % na cor do troféu."""
+
+    def __init__(self, view: "NextView") -> None:
+        super().__init__(view)
+        self._v = view
+
+    def sizeHint(self, option, index) -> QSize:  # noqa: N802
+        return QSize(0, ROW_H) if index.data(ACH_ROLE) is not None else super().sizeHint(option, index)
+
+    def paint(self, p: QPainter, option, index) -> None:
+        a = index.data(ACH_ROLE)
+        if a is None:
+            super().paint(p, option, index)
+            return
+        r: QRect = option.rect.adjusted(2, 3, -2, -3)
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing)
+        if option.state & QStyle.State_Selected:
+            p.setPen(QColor("#9fb4ff"))
+            p.setBrush(QColor(159, 180, 255, 40))
+            p.drawRoundedRect(r, 8, 8)
+        elif option.state & QStyle.State_MouseOver:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(255, 255, 255, 14))
+            p.drawRoundedRect(r, 8, 8)
+        icon = QRect(r.left() + 10, r.top() + (r.height() - 44) // 2, 44, 44)
+        pm = self._v.icons.get(a.appid, a.icon_gray)
+        if pm is not None and not pm.isNull():
+            p.drawPixmap(icon, pm)
+        else:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(TIER_COLORS[a.tier][2]))
+            p.drawRoundedRect(icon, 4, 4)
+        pct_w, game_w = 70, 300
+        right = r.right() - 12
+        pct_rect = QRect(right - pct_w, r.top(), pct_w, r.height())
+        game_rect = QRect(pct_rect.left() - game_w - 16, r.top(), game_w, r.height())
+        x = icon.right() + 14
+        tw = max(40, game_rect.left() - 16 - x)
+        f = _font(14, QFont.DemiBold)
+        p.setFont(f)
+        p.setPen(TEXT)
+        p.drawText(QRect(x, r.top() + 10, tw, 20), Qt.AlignLeft | Qt.AlignVCenter,
+                   QFontMetrics(f).elidedText(a.name, Qt.ElideRight, tw))
+        desc = a.description if (not a.hidden or a.unlocked_at is not None) else strings.NEXT_SECRET
+        f = _font(12)
+        p.setFont(f)
+        p.setPen(MUTED)
+        p.drawText(QRect(x, r.top() + 32, tw, 18), Qt.AlignLeft | Qt.AlignVCenter,
+                   QFontMetrics(f).elidedText(desc, Qt.ElideRight, tw))
+        cover = QRect(game_rect.left(), r.top() + (r.height() - MINI_COVER.height()) // 2,
+                      MINI_COVER.width(), MINI_COVER.height())
+        cpm = self._v.covers.get(a.appid, "cover")
+        if cpm is not None and not cpm.isNull():
+            p.drawPixmap(cover, cpm.scaled(MINI_COVER, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+                         .copy(QRect(0, 0, MINI_COVER.width(), MINI_COVER.height())))
+        else:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(27, 47, 110))
+            p.drawRoundedRect(cover, 3, 3)
+        gx = cover.right() + 10
+        gw = game_rect.right() - gx
+        p.setPen(MUTED)
+        p.drawText(QRect(gx, r.top(), gw, r.height()), Qt.AlignLeft | Qt.AlignVCenter,
+                   QFontMetrics(f).elidedText(a.game, Qt.ElideRight, gw))
+        f = _font(15, QFont.Bold)
+        p.setFont(f)
+        p.setPen(QColor(TIER_COLORS[a.tier][0]))
+        pct = format_percent(a.percent) if a.percent is not None else "—"
+        p.drawText(pct_rect, Qt.AlignRight | Qt.AlignVCenter, pct)
+        p.restore()
 
 
 class NextView(QWidget):
@@ -48,8 +158,9 @@ class NextView(QWidget):
     def __init__(self, icons, covers) -> None:
         super().__init__()
         self.setStyleSheet(STYLE)
-        self._icons = IconLoader(icons, 40)
-        self._covers = IconLoader(CoverIcons(covers), 120)
+        self.icons = IconLoader(icons, 44)
+        self.covers = IconLoader(CoverIcons(covers), 240)
+        self._row_widgets: list[tuple[int, _GameRowWidget]] = []
         self.mode: Mode = "game"
         self.started_only = True
         self._games, self._achs, self._hidden = [], [], set()
@@ -70,11 +181,15 @@ class NextView(QWidget):
         lay.addLayout(bar)
         self._list = QListWidget()
         self._list.setIconSize(QSize(40, 40))
+        self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)  # texto longo vira "…", sem rolar de lado
+        self._list.setVerticalScrollMode(QListWidget.ScrollPerPixel)
+        self._list.setMouseTracking(True)
+        self._list.setItemDelegate(_OverallDelegate(self))
         self._list.itemActivated.connect(lambda _i: self._confirm())
         self._list.currentRowChanged.connect(lambda r: setattr(self, "_index", max(0, r)))
         lay.addWidget(self._list, 1)
-        self._icons.ready.connect(self._refresh_icons)
-        self._covers.ready.connect(self._refresh_icons)
+        self.icons.ready.connect(self._refresh_icons)
+        self.covers.ready.connect(self._refresh_icons)
 
     def set_data(self, games, achs, hidden: set[int]) -> None:
         self._games, self._achs, self._hidden = games, achs, set(hidden)
@@ -105,11 +220,12 @@ class NextView(QWidget):
 
     def _rebuild(self) -> None:
         self._modes.setText("&nbsp;&nbsp;&nbsp;".join(
-            f'<a href="{k}" style="{LINK}">{"<b>[" + v + "]</b>" if k == self.mode else v}</a>'
+            f'<a href="{k}" style="{LINK}">{"<b style='color:#9fb4ff'>" + v + "</b>" if k == self.mode else v}</a>'
             for k, v in (("game", strings.NEXT_BY_GAME), ("overall", strings.NEXT_OVERALL))))
         self._started.setVisible(self.mode == "overall")
         self._list.clear()
         self._entries = []
+        self._row_widgets = []
         if self.mode == "game":
             for g, a in next_by_game(self._games, self._achs, self._hidden):
                 label = f"{g.name} · {a.name}"
@@ -123,14 +239,16 @@ class NextView(QWidget):
                 item.setSizeHint(w.sizeHint())
                 self._list.addItem(item)
                 self._list.setItemWidget(item, w)
+                self._row_widgets.append((g.appid, w))
         else:
             started = {g.appid for g in self._games if g.unlocked > 0}
             for a in easiest_overall(self._games, self._achs, self.started_only, self._hidden):
                 label = f"{a.game} · {a.name}"
                 self._entries.append((a.appid, label))
-                pct = format_percent(a.percent) if a.percent is not None else "—"
-                item = QListWidgetItem(f"{a.name}  ·  {pct}\n{a.game}")
+                item = QListWidgetItem()
                 item.setData(Qt.UserRole, (a.appid, a.icon_gray))
+                item.setData(ACH_ROLE, a)  # desenhada pelo _OverallDelegate
+                item.setSizeHint(QSize(0, ROW_H))
                 self._list.addItem(item)
             del started
         if not self._entries:
@@ -140,14 +258,11 @@ class NextView(QWidget):
         self._refresh_icons()
 
     def _refresh_icons(self) -> None:
-        for i in range(self._list.count()):
-            data = self._list.item(i).data(Qt.UserRole)
-            if not data:
-                continue
-            appid, icon = data
-            pm = self._icons.get(appid, icon) if icon else None
-            if pm is not None:
-                self._list.item(i).setIcon(pm)
+        for appid, w in self._row_widgets:
+            pm = self.covers.get(appid, "cover")
+            if pm is not None and not pm.isNull():
+                w.set_cover(pm)
+        self._list.viewport().update()  # linhas "no geral": o delegate pede ícone e capa ao pintar
 
     def _confirm(self) -> None:
         if self._entries:

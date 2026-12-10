@@ -19,7 +19,7 @@ from guide2achieve.app.settings import Settings, cache_dir, config_dir
 from guide2achieve.app.update_manager import UpdateManager
 from guide2achieve.app.tray import Tray, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
-from guide2achieve.services.icons import CoverCache, IconCache
+from guide2achieve.services.icons import AvatarCache, CoverCache, IconCache
 from guide2achieve.services.rarity import RarityCache
 from guide2achieve.steam.account import current_user, steam_language
 from guide2achieve.steam.paths import find_steam_root, game_name, stats_dir
@@ -147,7 +147,8 @@ def main() -> int:
     def get_sala() -> SalaWindow:
         if "w" not in sala_box:
             ctx = SalaContext(user=user, sdir=sdir, root=root, lang=lang, rarity=rarity, icons=IconCache(cdir),
-                              covers=covers, gamepad=gamepad, settings=settings, save=save, key_path=key_path())
+                              covers=covers, gamepad=gamepad, settings=settings, save=save, key_path=key_path(),
+                              avatars=AvatarCache(cdir))
             sala_box["w"] = SalaWindow(ctx)
         return sala_box["w"]
 

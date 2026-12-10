@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QRect, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QPainter, QPixmap
+from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
 
 from guide2achieve import strings
@@ -47,12 +47,23 @@ class _Header(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         av = QRect(0, 8, 80, 80)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#1b2f6e"))
+        p.drawEllipse(av)
         if self.avatar is not None and not self.avatar.isNull():
+            clip = QPainterPath()
+            clip.addEllipse(av)
+            p.save()
+            p.setClipPath(clip)
             p.drawPixmap(av, self.avatar)
-        else:
-            p.setPen(Qt.NoPen)
-            p.setBrush(QColor("#1b2f6e"))
-            p.drawEllipse(av)
+            p.restore()
+        elif self.name:  # sem foto: a inicial do nome
+            f0 = QFont()
+            f0.setPixelSize(34)
+            f0.setWeight(QFont.Bold)
+            p.setFont(f0)
+            p.setPen(QColor(238, 240, 246))
+            p.drawText(av, Qt.AlignCenter, self.name[:1].upper())
         f = QFont()
         f.setPixelSize(22)
         f.setWeight(QFont.Bold)
@@ -77,18 +88,38 @@ class _Header(QWidget):
         p.drawRoundedRect(track, 3, 3)
         p.setBrush(QColor("#9fb4ff"))
         p.drawRoundedRect(QRect(track.left(), track.top(), int(track.width() * self.stats.level_progress), 6), 3, 3)
+        f.setPixelSize(12)
+        p.setFont(f)
+        p.setPen(QColor(255, 255, 255, 150))
+        nxt = strings.OV_LEVEL_NEXT.format(pct=int(self.stats.level_progress * 100), next=self.stats.level + 1)
+        p.drawText(QRect(lx, 56, lw, 20), Qt.AlignRight | Qt.AlignVCenter, nxt)
         p.end()
+
+
+class _WheelToHorizontal(QObject):
+    """Roda do mouse rola a faixa para os lados (a faixa não tem rolagem vertical)."""
+
+    def eventFilter(self, obj, e) -> bool:  # noqa: N802
+        if e.type() == QEvent.Wheel:
+            bar = obj.parent().horizontalScrollBar()
+            delta = e.angleDelta().y() or e.angleDelta().x()
+            bar.setValue(bar.value() - delta)
+            return True
+        return False
 
 
 class OverviewView(QWidget):
     see_all = Signal(str)
     open_game = Signal(int)
 
-    def __init__(self, icons, covers) -> None:
+    def __init__(self, icons, covers, avatars=None) -> None:
         super().__init__()
         self.setStyleSheet(STYLE)
         self._icons = IconLoader(icons, 48)
         self._covers = IconLoader(CoverIcons(covers), 160)
+        self._avatars = IconLoader(avatars, 160) if avatars is not None else None
+        self._avatar_url = ""
+        self._wheel = _WheelToHorizontal(self)
         self._header = _Header()
         lay = QVBoxLayout(self)
         lay.setContentsMargins(24, 16, 24, 16)
@@ -115,14 +146,36 @@ class OverviewView(QWidget):
             lst.setFixedHeight(150)
             lst.setIconSize(QSize(160, 75) if key != "rarest" else QSize(48, 48))
             lst.setGridSize(QSize(190, 130))
-            lst.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-            lst.itemActivated.connect(lambda item: self.open_game.emit(int(item.data(Qt.UserRole))))
+            # sem barra de rolagem (parecia uma barra de progresso vazia): roda do mouse, teclado e controle
+            lst.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+            lst.setHorizontalScrollMode(QListWidget.ScrollPerPixel)
+            lst.viewport().installEventFilter(self._wheel)
+            # capas e ícones não se arrastam
+            lst.setMovement(QListWidget.Static)
+            lst.setDragEnabled(False)
+            lst.setAcceptDrops(False)
+            lst.setDragDropMode(QListWidget.NoDragDrop)
+            # cartão é um link: um clique abre o jogo; sem seleção/moldura presa no item
+            lst.setSelectionMode(QListWidget.NoSelection)
+            lst.setFocusPolicy(Qt.NoFocus)
+            lst.viewport().setCursor(Qt.PointingHandCursor)
+            lst.setStyleSheet("QListWidget::item { border: none; padding: 4px; border-radius: 8px; }"
+                              "QListWidget::item:hover { background: rgba(255,255,255,0.07); }")
+            lst.itemClicked.connect(lambda item: self.open_game.emit(int(item.data(Qt.UserRole))))
             lay.addWidget(lst)
             self._rows[key] = lst
             self._see_all_links[key] = link
         lay.addStretch(1)
         self._icons.ready.connect(self._refresh_icons)
         self._covers.ready.connect(self._refresh_icons)
+        if self._avatars is not None:
+            self._avatars.ready.connect(self._refresh_avatar)
+
+    def _refresh_avatar(self) -> None:
+        pm = self._avatars.get(0, self._avatar_url) if self._avatars and self._avatar_url else None
+        if pm is not None:
+            self._header.avatar = pm
+            self._header.update()
 
     def header_text(self) -> str:
         return self._header_text
@@ -131,10 +184,16 @@ class OverviewView(QWidget):
         lst = self._rows[key]
         return [lst.item(i).data(Qt.UserRole + 1) for i in range(lst.count())]
 
-    def set_data(self, profile: tuple[str, QPixmap | None], games, achs) -> None:
+    def set_data(self, profile: tuple[str, QPixmap | str | None], games, achs) -> None:
+        """`profile` = (nome, foto): a foto pode vir pronta (QPixmap) ou como URL a baixar."""
         name, avatar = profile
         stats = profile_stats(games)
-        self._header.name, self._header.avatar, self._header.stats = name, avatar, stats
+        if isinstance(avatar, str):
+            self._avatar_url, avatar = avatar, None
+        self._header.name, self._header.stats = name, stats
+        if avatar is not None or not self._avatar_url:
+            self._header.avatar = avatar
+        self._refresh_avatar()
         self._header_text = f"{name} · {strings.OV_LEVEL.format(level=stats.level)}"
         self._header.update()
         self._fill("closest", [(g.appid, g.name, f"{g.name}\n{g.unlocked}/{g.total} · {int(g.percent)}%", None)

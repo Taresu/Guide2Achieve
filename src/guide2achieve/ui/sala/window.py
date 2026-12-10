@@ -46,6 +46,7 @@ class SalaContext:
     key_path: Path
     api_factory: Callable = SteamApi
     db_factory: Callable[[int], LibraryDb] = field(default=lambda steamid: LibraryDb(db_path(steamid)))
+    avatars: object = None  # AvatarCache; None = sem foto (testes)
 
 
 class _KeyCard(QFrame):
@@ -119,8 +120,14 @@ class SalaWindow(QMainWindow):
         self._sidebar = QListWidget()
         self._sidebar.addItems(strings.SALA_SECTIONS)
         self._sidebar.setFixedWidth(250)
-        self._sidebar.setStyleSheet("QListWidget { background: rgba(255,255,255,0.04); padding-top: 12px; }"
-                                    "QListWidget::item { padding: 12px 16px; font-size: 14px; }")
+        self._sidebar.setStyleSheet(
+            "QListWidget { background: rgba(255,255,255,0.04); padding-top: 12px; border: none; outline: none; }"
+            "QListWidget::item { padding: 12px 16px; font-size: 14px; color: rgba(238,240,246,0.75);"
+            " border-left: 3px solid transparent; }"
+            "QListWidget::item:hover { background: rgba(255,255,255,0.05); }"
+            "QListWidget::item:selected { background: rgba(159,180,255,0.14); color: #eef0f6;"
+            " border-left: 3px solid #9fb4ff; }")
+        self._sidebar.setFocusPolicy(Qt.NoFocus)  # sem o retângulo de foco dentro do item
         outer.addWidget(self._sidebar)
         right = QVBoxLayout()
         right.setContentsMargins(0, 0, 0, 0)
@@ -151,7 +158,7 @@ class SalaWindow(QMainWindow):
         self._key.change.clicked.connect(lambda: self._set_key_form(True))
         self._key.test.clicked.connect(lambda: self.submit_key(load_key(self.ctx.key_path) or ""))
         self._pages = QStackedWidget()
-        self.overview = OverviewView(ctx.icons, ctx.covers)
+        self.overview = OverviewView(ctx.icons, ctx.covers, ctx.avatars)
         self.next = NextView(ctx.icons, ctx.covers)
         self.missing = MissingView(ctx.icons)
         self.games = GamesView(ctx.icons, ctx.covers)
@@ -194,7 +201,8 @@ class SalaWindow(QMainWindow):
         games = [g for g in self.db.games()]
         achs = self.db.achievements()
         with_ach = [g for g in games if g.total > 0]
-        self.overview.set_data((self.db.get_meta("persona") or self.ctx.user.persona, None), with_ach, achs)
+        self.overview.set_data((self.db.get_meta("persona") or self.ctx.user.persona, self.db.get_meta("avatar") or ""),
+                               with_ach, achs)
         self.next.set_data(with_ach, achs, self.db.hidden_next())
         self.missing.set_rows(achs)
         self.games.set_data(games, achs)
