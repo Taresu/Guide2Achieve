@@ -34,9 +34,10 @@ if __name__ == "__main__":
             message = f"Guide2Achieve could not start. Diagnostic file: {location}\nReview the file before sharing it."
         except OSError:
             message = "Guide2Achieve could not start and could not save its diagnostic file."
-        try:
-            import ctypes
-            ctypes.windll.user32.MessageBoxW(None, message, "Guide2Achieve", 0x10)
-        except Exception:
-            pass
+        if "--smoke-test" not in sys.argv:
+            try:
+                import ctypes
+                ctypes.windll.user32.MessageBoxW(None, message, "Guide2Achieve", 0x10)
+            except Exception:
+                pass
         sys.exit(1)

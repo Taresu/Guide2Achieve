@@ -71,8 +71,16 @@ jobs:
         shell: pwsh
         run: |
           $env:QT_QPA_PLATFORM = 'offscreen'
-          $process = Start-Process -FilePath 'dist/Guide2Achieve/Guide2Achieve.exe' -ArgumentList '--smoke-test' -Wait -PassThru
-          if ($process.ExitCode -ne 0) { throw "Portable smoke test failed: $($process.ExitCode)" }
+          $process = Start-Process -FilePath 'dist/Guide2Achieve/Guide2Achieve.exe' -ArgumentList '--smoke-test' -PassThru
+          if (-not $process.WaitForExit(30000)) {
+            Stop-Process -Id $process.Id -Force
+            throw 'Portable smoke test timed out'
+          }
+          if ($process.ExitCode -ne 0) {
+            $errorLog = Join-Path $env:LOCALAPPDATA 'Guide2Achieve/startup-error.log'
+            if (Test-Path $errorLog) { Get-Content $errorLog }
+            throw "Portable smoke test failed: $($process.ExitCode)"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Guide2Achieve-Windows-portable
