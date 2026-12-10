@@ -1,8 +1,17 @@
-"""Global keyboard shortcut (X11, via pynput). Does not block the key: the game also receives it."""
+"""Global keyboard shortcut (pynput: X11 on Linux, a keyboard hook on Windows).
+
+Does not block the key: the game also receives it.
+"""
 
 from __future__ import annotations
 
 import os
+import sys
+
+
+def has_global_keyboard(platform: str = sys.platform) -> bool:
+    """On Linux pynput needs an X server; on Windows the hook is always available."""
+    return platform == "win32" or bool(os.environ.get("DISPLAY"))
 
 from PySide6.QtCore import QObject, Signal
 
@@ -62,7 +71,7 @@ class GlobalHotkey(QObject):
         self._listener = None
 
     def start(self) -> bool:
-        if not os.environ.get("DISPLAY") or not is_valid_hotkey(self._spec):
+        if not has_global_keyboard() or not is_valid_hotkey(self._spec):
             return False
         try:
             from pynput.keyboard import Listener

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
 from PySide6.QtCore import (
@@ -467,6 +468,10 @@ class PanelWindow(QWidget):
         self.setAttribute(Qt.WA_ShowWithoutActivating, False)
         self.raise_()
         self.activateWindow()
+        if sys.platform == "win32":
+            from guide2achieve.ui.winfocus import force_foreground
+
+            force_foreground(int(self.winId()))
         self.setFocus()
 
     def _back(self) -> None:

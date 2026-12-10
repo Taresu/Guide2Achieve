@@ -121,7 +121,7 @@ def main() -> int:
     hotkey = GlobalHotkey(settings.panel_hotkey)
     hotkey.pressed.connect(panel_ctl.key_pressed)
     hotkey.activated.connect(panel_ctl.key_released)
-    hotkey.start()  # without X/pynput the panel still opens from the controller and the tray
+    hotkey.start()  # without a global hotkey (Linux without X) the panel still opens from the controller and the tray
     gamepad.start()
 
     dialogs: list[ComboDialog] = []
