@@ -215,9 +215,9 @@ Big Picture enables Proton's **Xalia** (controller navigation), which can turn s
 Click to reveal.
 
 <details>
-<summary><strong>Has compatibility with anti-cheat systems been verified?</strong></summary>
+<summary><strong>Does Guide2Achieve inject code into games?</strong></summary>
 
-**No.** Compatibility with specific anti-cheat systems hasn't been verified. The app never injects code into games and never writes to the Steam folder: it only reads the stats files Steam saves. Check a game's rules if you're unsure.
+**No.** Guide2Achieve reads the achievement files Steam saves; it does not inject code into games or modify the Steam folder. Compatibility with individual anti-cheat systems has not yet been verified.
 
 </details>
 
