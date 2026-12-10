@@ -73,11 +73,19 @@ With Steam installed and logged in, open PowerShell. If you don't have [uv](http
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-This downloads and runs uv's installer. Open a new PowerShell after installing it, then start the experimental Windows build (Git is not needed):
+This downloads and runs uv's installer. In the same PowerShell window, reload your user PATH so `uvx` is available:
+
+```powershell
+$env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+```
+
+Then start the experimental Windows build (Git is not needed):
 
 ```powershell
 uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/feat/windows.zip guide2achieve
 ```
+
+If uv was already installed and `uvx` is available, you can skip the installation and PATH steps. The testing branch is experimental and has not yet been validated with a real Windows game.
 
 The app finds Steam through the registry (`HKCU\Software\Valve\Steam`), falling back to `C:\Program Files (x86)\Steam`. Differences from Linux:
 
