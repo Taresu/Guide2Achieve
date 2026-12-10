@@ -124,8 +124,6 @@ Points add up to your **hunter level** in the Trophy Room. Each notification als
 
 ## In-game panel
 
-<img align="right" src="docs/media/panel.png" width="340" alt="The in-game panel listing a game's achievements by tier">
-
 Press **Ctrl+Shift+A**, or **Select + Y** on a controller, to open your current game's achievements on top of it.
 
 - Bronze → Silver → Gold, easiest first
@@ -155,7 +153,9 @@ Record your own controller combo with **Record controller shortcut…** in the t
 
 </details>
 
-<br clear="right">
+<p align="center">
+  <img src="docs/media/panel.png" width="340" alt="The in-game panel listing a game's achievements by tier">
+</p>
 
 ---
 
