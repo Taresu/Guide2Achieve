@@ -1,5 +1,9 @@
 import struct
 
+import pytest
+
+pytest.importorskip("fcntl")  # evdev is Linux-only
+
 from guide2achieve.ui.evdev import EvdevTranslator, parse_input_events
 from guide2achieve.ui.gamepad import JsEvent
 

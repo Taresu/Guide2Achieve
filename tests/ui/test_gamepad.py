@@ -1,9 +1,14 @@
 import os
 import struct
 
+import pytest
+
+
 from guide2achieve.ui.gamepad import (
     ComboRecorder, ComboTracker, GamepadWatcher, JsEvent, NavAction, NavMapper, parse_js,
 )
+
+needs_fifo = pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="named pipes are POSIX-only")
 
 
 def ev(kind, n, v):
@@ -56,6 +61,7 @@ def _write(fd, *events):
     os.write(fd, b"".join(raw(0, v, 0x01, n) for n, v in events))
 
 
+@needs_fifo
 def test_watcher_drops_dead_device_and_picks_up_new_one(qtbot, tmp_path):
     js0 = tmp_path / "js0"
     os.mkfifo(js0)
@@ -79,6 +85,7 @@ def test_watcher_drops_dead_device_and_picks_up_new_one(qtbot, tmp_path):
     w.stop()
 
 
+@needs_fifo
 def test_nav_only_when_enabled(qtbot, tmp_path):
     js0 = tmp_path / "js0"
     os.mkfifo(js0)
@@ -170,6 +177,7 @@ class FakeGrab:
         self.released = True
 
 
+@needs_fifo
 def test_grab_while_panel_open_and_release_on_close(qtbot, tmp_path):
     FakeGrab.instances.clear()
     js0 = tmp_path / "js0"
@@ -191,6 +199,7 @@ def test_grab_while_panel_open_and_release_on_close(qtbot, tmp_path):
     w.stop()
 
 
+@needs_fifo
 def test_grab_waits_until_combo_buttons_released(qtbot, tmp_path):
     FakeGrab.instances.clear()
     js0 = tmp_path / "js0"
@@ -210,6 +219,7 @@ def test_grab_waits_until_combo_buttons_released(qtbot, tmp_path):
     w.stop()
 
 
+@needs_fifo
 def test_nav_without_grab_never_grabs(qtbot, tmp_path):
     FakeGrab.instances.clear()
     js0 = tmp_path / "js0"
