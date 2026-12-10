@@ -14,6 +14,10 @@
   Bronze, silver or gold by global rarity. A Platinum moment when you hit 100%.
 </p>
 
+> **Status: Pre-release · Active development**
+>
+> Guide2Achieve is usable on Linux and actively evolving. Windows support is experimental and needs real-world testing.
+
 <p align="center">
   <img src="docs/media/notification.gif" alt="A gold trophy slides in over a game, then the Platinum banner fades in" width="720">
 </p>
