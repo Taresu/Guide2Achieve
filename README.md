@@ -265,6 +265,12 @@ The README images are rendered by the app's own drawing code with a fictional li
 
 ---
 
+## Testers
+
+Thank you to everyone who tests Guide2Achieve and helps make it better! Testers can be credited here by their GitHub username or by their preferred name, with their permission.
+
+---
+
 ## License
 
 [MIT](LICENSE). Code, trophy icons and sounds are original. Dependencies have their own licenses. Guide2Achieve is an independent project, not affiliated with Valve or Sony.
