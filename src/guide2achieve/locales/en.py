@@ -31,6 +31,9 @@ FIRST_RUN = (
     "notification in its notification settings.\n\n"
     "The app lives in the system tray icon."
 )
+FIRST_RUN_TRAY_WINDOWS = ("On Windows, the icon may be hidden behind the ^ arrow next to the clock. "
+                          "Drag it onto the taskbar to keep it always visible.")
+TRAY_RUNNING = "Guide2Achieve is running. The trophy icon is in the system tray, next to the clock; if you don't see it, click the ^ arrow."
 
 DEMO_TROPHY_TITLE = "First trophy"
 DEMO_TROPHY_DETAIL = "Gold · Ultra rare · 0.8%"

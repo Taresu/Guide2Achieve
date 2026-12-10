@@ -9,11 +9,17 @@ from PySide6.QtGui import QAction, QActionGroup, QCursor, QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from guide2achieve import strings
-from guide2achieve.app.autostart import is_autostart, launch_command, set_autostart
+from guide2achieve.app.autostart import autostart_command, is_autostart, is_autostart_launch, set_autostart
 from guide2achieve.app.settings import Settings
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.trophies import trophy_pixmap
+
+
+def should_announce_running(platform: str = sys.platform, argv: list[str] | None = None,
+                            restarting: bool = False) -> bool:
+    """Windows hides new tray icons behind the ^ arrow: say where the app is when the user opens it."""
+    return platform == "win32" and not restarting and not is_autostart_launch(argv)
 
 
 def trophy_icon() -> QIcon:
@@ -109,6 +115,9 @@ class Tray:
         updates.install_failed.connect(lambda e: self._message(strings.UPDATE_FAILED.format(error=e)))
         updates.installed_ok.connect(self._on_installed)
 
+    def announce_running(self) -> None:
+        self._message(strings.TRAY_RUNNING)
+
     def _message(self, text: str, title: str = "") -> None:
         self.icon.showMessage(title or strings.APP_NAME, text, QSystemTrayIcon.Information, 8000)
 
@@ -178,7 +187,7 @@ class Tray:
 
     def _toggle_autostart(self, on: bool) -> None:
         self._settings.autostart = on
-        set_autostart(on, command=launch_command())
+        set_autostart(on, command=autostart_command())
         self._save()
 
     def _test_trophy(self) -> None:

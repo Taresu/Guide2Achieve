@@ -31,6 +31,9 @@ FIRST_RUN = (
     "da Steam nas configurações de notificação dela.\n\n"
     "O app fica no ícone da bandeja do sistema."
 )
+FIRST_RUN_TRAY_WINDOWS = ("No Windows, o ícone pode ficar escondido na seta ^ ao lado do relógio. "
+                          "Arraste-o para a barra de tarefas para mantê-lo sempre visível.")
+TRAY_RUNNING = "O Guide2Achieve está rodando. O ícone de troféu fica na bandeja, ao lado do relógio; se não estiver à vista, clique na seta ^."
 
 DEMO_TROPHY_TITLE = "Primeiro troféu"
 DEMO_TROPHY_DETAIL = "Ouro · Ultra raro · 0,8%"

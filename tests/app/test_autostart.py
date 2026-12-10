@@ -52,3 +52,21 @@ def test_launch_command_windows_quotes_interpreter():
 
     cmd = launch_command("win32")
     assert cmd.startswith('"') and cmd.endswith('" -m guide2achieve')
+
+
+def test_autostart_command_marks_the_launch():
+    from guide2achieve.app.autostart import AUTOSTART_FLAG, autostart_command, launch_command
+
+    assert autostart_command("win32") == f"{launch_command('win32')} {AUTOSTART_FLAG}"
+
+
+def test_autostart_launch_is_detected_from_argv():
+    from guide2achieve.app.autostart import is_autostart_launch
+
+    assert is_autostart_launch(["guide2achieve", "--autostart"])
+    assert not is_autostart_launch(["guide2achieve"])
+
+
+def test_autostart_entry_on_linux_carries_the_flag(tmp_path):
+    set_autostart(True, tmp_path, command="guide2achieve --autostart")
+    assert "Exec=guide2achieve --autostart" in (tmp_path / ".config/autostart/guide2achieve.desktop").read_text()

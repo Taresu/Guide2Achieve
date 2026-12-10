@@ -14,6 +14,7 @@ DESKTOP = """[Desktop Entry]\nType=Application\nName=Guide2Achieve\nComment=Trop
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE = "Guide2Achieve"
+AUTOSTART_FLAG = "--autostart"  # tells a login start from one the user opened
 
 
 class RunStore(Protocol):
@@ -101,3 +102,11 @@ def launch_command(platform: str = sys.platform) -> str:
         # the console guide2achieve.exe would open a black window at login
         return f'"{gui_python()}" -m guide2achieve'
     return shutil.which("guide2achieve") or f"{sys.executable} -m guide2achieve"
+
+
+def autostart_command(platform: str = sys.platform) -> str:
+    return f"{launch_command(platform)} {AUTOSTART_FLAG}"
+
+
+def is_autostart_launch(argv: list[str] | None = None) -> bool:
+    return AUTOSTART_FLAG in (sys.argv if argv is None else argv)

@@ -14,12 +14,12 @@ from guide2achieve.app.instance import acquire_single_instance
 from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
 from guide2achieve.app.privacy import clear_pending_data, schedule_data_removal
-from guide2achieve.app.autostart import is_autostart, launch_command, set_autostart
+from guide2achieve.app.autostart import autostart_command, is_autostart, set_autostart
 from guide2achieve.app.restart import is_restart, restart_app
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
 from guide2achieve.app.startup_trace import record_startup_stage
 from guide2achieve.app.update_manager import UpdateManager
-from guide2achieve.app.tray import Tray, trophy_icon
+from guide2achieve.app.tray import Tray, should_announce_running, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
 from guide2achieve.services.icons import AvatarCache, CoverCache, IconCache
 from guide2achieve.services.rarity import RarityCache
@@ -53,6 +53,12 @@ def make_schema_loader(sdir: Path):
         return defs
 
     return schema_for
+
+
+def first_run_text(platform: str = sys.platform) -> str:
+    if platform == "win32":
+        return strings.FIRST_RUN + "\n\n" + strings.FIRST_RUN_TRAY_WINDOWS
+    return strings.FIRST_RUN
 
 
 def main() -> int:
@@ -100,7 +106,7 @@ def main() -> int:
 
     if not settings.first_run_done:
         record_startup_stage("showing_first_run_notice")
-        show_notice(strings.FIRST_RUN_TITLE, strings.FIRST_RUN)
+        show_notice(strings.FIRST_RUN_TITLE, first_run_text())
         settings.first_run_done = True
         save()
 
@@ -193,7 +199,7 @@ def main() -> int:
 
     # after an update the app runs from another interpreter: keep "start with the system" pointing at it
     if settings.autostart and is_autostart():
-        set_autostart(True, command=launch_command())
+        set_autostart(True, command=autostart_command())
 
     updates = UpdateManager(settings, save)
 
@@ -214,6 +220,8 @@ def main() -> int:
                 clear_local_data=clear_local_data)
     record_startup_stage("creating_tray")
     tray.show()
+    if should_announce_running(restarting=is_restart()):
+        tray.announce_running()
     record_startup_stage("tray_shown" if QSystemTrayIcon.isSystemTrayAvailable() else "tray_shown_but_no_system_tray")
     updates.start()
     app.aboutToQuit.connect(gamepad.stop)
