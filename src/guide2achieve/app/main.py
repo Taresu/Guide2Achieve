@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 
 from guide2achieve import strings
 from guide2achieve.app.controller import Controller
@@ -68,6 +68,7 @@ def main() -> int:
     # on restart, wait for the previous instance to release the lock
     lock = acquire_single_instance(config_dir() / "instance.lock", wait_ms=8000 if is_restart() else 100)
     if lock is None:
+        record_startup_stage("already_running")
         QMessageBox.information(None, strings.APP_NAME, strings.ALREADY_RUNNING)
         return 0
 
@@ -83,6 +84,7 @@ def main() -> int:
         settings.save(settings_path)
 
     if not settings.privacy_notice_seen:
+        record_startup_stage("showing_privacy_notice")
         QMessageBox.information(None, strings.PRIVACY_NOTICE_TITLE, strings.PRIVACY_FIRST_RUN)
         settings.privacy_notice_seen = True
         save()
@@ -96,6 +98,7 @@ def main() -> int:
         return 1
 
     if not settings.first_run_done:
+        record_startup_stage("showing_first_run_notice")
         QMessageBox.information(None, strings.FIRST_RUN_TITLE, strings.FIRST_RUN)
         settings.first_run_done = True
         save()
@@ -210,14 +213,17 @@ def main() -> int:
                 clear_local_data=clear_local_data)
     record_startup_stage("creating_tray")
     tray.show()
-    record_startup_stage("tray_shown")
+    record_startup_stage("tray_shown" if QSystemTrayIcon.isSystemTrayAvailable() else "tray_shown_but_no_system_tray")
     updates.start()
     app.aboutToQuit.connect(gamepad.stop)
     app.aboutToQuit.connect(hotkey.stop)
     app.aboutToQuit.connect(panel_ctl.shutdown)
     app.aboutToQuit.connect(controller.shutdown)
     app.aboutToQuit.connect(lock.unlock)
-    return app.exec()
+    app.aboutToQuit.connect(lambda: record_startup_stage("quitting"))
+    code = app.exec()
+    record_startup_stage(f"exited_{code}")
+    return code
 
 
 if __name__ == "__main__":

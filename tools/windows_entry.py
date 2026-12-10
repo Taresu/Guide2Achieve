@@ -27,9 +27,23 @@ def main() -> int:
     return app_main()
 
 
+def _pause_console_build() -> None:
+    """Debug (console) build: keep the window open so the tester can read and copy the output."""
+    if getattr(sys, "frozen", False) and sys.stdin is not None and "--smoke-test" not in sys.argv:
+        try:
+            input("\nPress Enter to close / Pressione Enter para fechar...")
+        except (EOFError, OSError):
+            pass
+
+
 if __name__ == "__main__":
+    if sys.stderr is not None:  # console build: report native crashes (Qt) that skip Python's except
+        import faulthandler
+        faulthandler.enable()
     try:
-        sys.exit(main())
+        code = main()
+        _pause_console_build()
+        sys.exit(code)
     except Exception:
         detail = traceback.format_exc()
         location = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Guide2Achieve" / "startup-error.log"
@@ -39,7 +53,10 @@ if __name__ == "__main__":
             message = f"Guide2Achieve could not start. Diagnostic file: {location}\nReview the file before sharing it."
         except OSError:
             message = "Guide2Achieve could not start and could not save its diagnostic file."
-        if "--smoke-test" not in sys.argv:
+        if sys.stderr is not None:
+            print(detail, file=sys.stderr, flush=True)
+            _pause_console_build()
+        elif "--smoke-test" not in sys.argv:
             try:
                 import ctypes
                 ctypes.windll.user32.MessageBoxW(None, message, "Guide2Achieve", 0x10)

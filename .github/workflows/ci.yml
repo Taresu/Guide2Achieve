@@ -68,6 +68,14 @@ jobs:
           --collect-submodules guide2achieve
           --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32
           tools/windows_entry.py
+      - name: Build debug Windows package (console window)
+        run: >-
+          uv run --locked --with pyinstaller==6.22.3 pyinstaller
+          --noconfirm --onedir --console --name Guide2Achieve-debug
+          --paths src --add-data "src/guide2achieve/assets;guide2achieve/assets"
+          --collect-submodules guide2achieve
+          --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32
+          tools/windows_entry.py
       - name: Smoke test packaged executable
         shell: pwsh
         run: |
@@ -82,8 +90,15 @@ jobs:
             if (Test-Path $errorLog) { Get-Content $errorLog }
             throw "Portable smoke test failed: $($process.ExitCode)"
           }
+          & 'dist/Guide2Achieve-debug/Guide2Achieve-debug.exe' --smoke-test
+          if ($LASTEXITCODE -ne 0) { throw "Debug smoke test failed: $LASTEXITCODE" }
       - uses: actions/upload-artifact@v4
         with:
           name: Guide2Achieve-Windows-portable
           path: dist/Guide2Achieve/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Guide2Achieve-Windows-debug
+          path: dist/Guide2Achieve-debug/
           if-no-files-found: error
