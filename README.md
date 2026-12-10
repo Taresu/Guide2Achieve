@@ -26,6 +26,8 @@
   <a href="#hidden-achievements">FAQ</a>
 </p>
 
+---
+
 ## Quest log
 
 Your first run, as a list of achievements. Rarity is made up; the steps are real.
@@ -67,25 +69,29 @@ It always runs the latest code in the folder. After updating, use **Restart** in
 <details>
 <summary>Windows (experimental)</summary>
 
-With Steam installed and logged in, open PowerShell. If you don't have [uv](https://docs.astral.sh/uv/) installed, install it with:
+The Windows build is experimental and has not yet been validated with a real game. Git is not needed.
 
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
+1. **Open Steam** and sign in to your account.
+2. **Open PowerShell** in any folder.
+3. **Install [uv](https://docs.astral.sh/uv/)** if you don't already have it. This command downloads and runs its installer:
 
-This downloads and runs uv's installer. In the same PowerShell window, reload your user PATH so `uvx` is available:
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
 
-```powershell
-$env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "User")
-```
+4. **Make uv available in this window** after installing it:
 
-Then start the experimental Windows build (Git is not needed):
+   ```powershell
+   $env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+   ```
 
-```powershell
-uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/feat/windows.zip guide2achieve
-```
+5. **Start Guide2Achieve:**
 
-If uv was already installed and `uvx` is available, you can skip the installation and PATH steps. The testing branch is experimental and has not yet been validated with a real Windows game.
+   ```powershell
+   uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/feat/windows.zip guide2achieve
+   ```
+
+If `uvx` is already available, skip steps 3 and 4. Look for the trophy icon in the system tray after the app starts.
 
 The app finds Steam through the registry (`HKCU\Software\Valve\Steam`), falling back to `C:\Program Files (x86)\Steam`. Differences from Linux:
 
@@ -94,6 +100,8 @@ The app finds Steam through the registry (`HKCU\Software\Valve\Steam`), falling 
 - **Start with the system:** writes a `Guide2Achieve` value under `HKCU\...\CurrentVersion\Run`, run with `pythonw` (no console window).
 
 </details>
+
+---
 
 ## Trophy tiers
 
@@ -107,6 +115,8 @@ Each achievement's global unlock rate decides its tier. Rarer means shinier.
 | <img src="src/guide2achieve/assets/trophies/platinum.png" width="52" alt=""> | **Platinum** | 100% of a game | 300 |
 
 Points add up to your **hunter level** in the Trophy Room. Each notification also shows a rarity label: Common, Rare (under 50%), Very rare (under 15%) or Ultra rare (under 5%).
+
+---
 
 ## In-game panel
 
@@ -143,6 +153,8 @@ Record your own controller combo with **Record controller shortcut…** in the t
 
 <br clear="right">
 
+---
+
 ## Trophy Room
 
 Your whole library, outside the game, to decide what to hunt next. Open it from the tray.
@@ -175,6 +187,8 @@ Controller: LB/RB switch section, D-pad moves, ▼ confirms, ▶ goes back. Keyb
 
 </details>
 
+---
+
 ## Known boss fights
 
 - **Wayland** isn't supported yet; use an X11 session.
@@ -189,6 +203,8 @@ Big Picture enables Proton's **Xalia** (controller navigation), which can turn s
 </details>
 
 **Tested on** Linux Mint 22.3 (Cinnamon 6.6.9, X11) with Cookie Clicker under Proton 11.0: the trophy shows over the fullscreen game in real time. Tested it somewhere else? [Tell us](https://github.com/Taresu/Guide2Achieve/issues).
+
+---
 
 ## Hidden achievements
 
@@ -222,6 +238,8 @@ Not yet. 0.x is a pre-release: features and settings may change. From 1.0.0 on, 
 
 </details>
 
+---
+
 ## Contributing
 
 Bug reports, testing on other distros, translations and code are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
@@ -240,6 +258,8 @@ uv run python tools/make_readme_media.py  # regenerate the README images (needs 
 The README images are rendered by the app's own drawing code with a fictional library; no real game or account appears in them.
 
 </details>
+
+---
 
 ## License
 
