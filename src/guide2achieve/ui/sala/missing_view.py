@@ -206,6 +206,9 @@ class MissingView(QWidget):
         top2.addWidget(self._count)
         lay.addLayout(top2)
         self._list = QListView()
+        self._list.setDragEnabled(False)
+        self._list.setAcceptDrops(False)
+        self._list.setDragDropMode(QListView.NoDragDrop)
         self._list.setModel(self._model)
         self._list.setItemDelegate(_Delegate(self))
         self._list.setUniformItemSizes(True)
@@ -245,7 +248,7 @@ class MissingView(QWidget):
         n = len(self._model.rows())
         self._index = max(0, min(self._index, n - 1))
         self._tabs.setText("&nbsp;&nbsp;&nbsp;".join(
-            f'<a href="filt:{k}" style="{_LINK}">{"<b>[" + v + "]</b>" if k == self.filt else v}</a>'
+            f'<a href="filt:{k}" style="{_LINK}">{"<b style='color:#9fb4ff'>" + v + "</b>" if k == self.filt else v}</a>'
             for k, v in strings.MISSING_TABS.items()))
         arrow = "↓" if self.descending else "↑"
         self._sortl.setText(f'<a href="sort" style="{_LINK}">{strings.PANEL_SORT.format(label=strings.MISSING_SORTS[self.sort])}</a>'

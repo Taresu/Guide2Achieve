@@ -48,3 +48,34 @@ class CoverCache:
         except Exception:
             return None
         return path
+
+
+AVATAR_HOSTS = frozenset({"avatars.steamstatic.com", "avatars.akamai.steamstatic.com",
+                          "avatars.cloudflare.steamstatic.com", "steamcdn-a.akamaihd.net"})
+
+
+class AvatarCache:
+    """Foto de perfil (avatarfull), baixada uma vez. Só aceita URLs https dos hosts de avatar da Steam."""
+
+    def __init__(self, cache_dir: Path, get: HttpGet = http_get) -> None:
+        self._dir = cache_dir / "avatars"
+        self._get = get
+
+    def path_for(self, _appid: int, url: str) -> Path | None:
+        import hashlib
+        from urllib.parse import urlparse
+
+        try:
+            parsed = urlparse(url)
+        except ValueError:
+            return None
+        if parsed.scheme != "https" or parsed.hostname not in AVATAR_HOSTS:
+            return None
+        path = self._dir / f"{hashlib.sha1(url.encode()).hexdigest()}.jpg"
+        if path.is_file():
+            return path
+        try:
+            atomic_write(path, self._get(url))
+        except Exception:
+            return None
+        return path

@@ -31,3 +31,31 @@ def test_next_view_hide_game_emits_and_removes(qtbot):
         v.hide_game_at(0)
     assert sig.args == [1] and v.items_text() == ["Started · Nome f"]
     v.grab()
+
+
+
+def test_rows_show_the_game_cover_and_overall_rows_fit_without_side_scroll(qtbot, tmp_path):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QColor, QPixmap
+
+    from guide2achieve.ui.sala.next_view import ACH_ROLE
+
+    img = tmp_path / "c.png"
+    pm = QPixmap(460, 215)
+    pm.fill(QColor("red"))
+    pm.save(str(img))
+
+    class Covers:
+        def path_for(self, appid, _icon=""):
+            return img
+
+    v = NextView(FakeIcons(), Covers())
+    qtbot.addWidget(v)
+    v.set_data(*library(), hidden=set())
+    assert v._row_widgets
+    qtbot.waitUntil(lambda: all(w.cover.pixmap() is not None and not w.cover.pixmap().isNull()
+                                for _a, w in v._row_widgets), timeout=3000)
+    v.set_mode("overall")
+    assert v._list.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
+    rows = [v._list.item(i).data(ACH_ROLE) for i in range(v._list.count())]
+    assert rows and all(r is not None for r in rows)

@@ -39,3 +39,60 @@ def test_level_block_never_overlaps_counts(qtbot):
     h.stats, h.name = v._header.stats, "Fire"
     h.resize(560, 96)
     assert h.level_left() >= h.counts_right() + 16
+
+
+def test_rows_are_links_not_draggable_tables(qtbot):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QAbstractItemView
+
+    v = OverviewView(FakeIcons(), FakeCovers())
+    qtbot.addWidget(v)
+    v.set_data(("Fire", None), *library())
+    opened = []
+    v.open_game.connect(opened.append)
+    for lst in v._rows.values():
+        assert lst.dragDropMode() == QAbstractItemView.NoDragDrop and not lst.acceptDrops()
+        assert not lst.dragEnabled() and lst.selectionMode() == QAbstractItemView.NoSelection
+        assert lst.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
+    lst = v._rows["closest"]
+    lst.itemClicked.emit(lst.item(0))
+    assert opened == [int(lst.item(0).data(Qt.UserRole))]
+
+
+def test_avatar_url_is_loaded_and_drawn(qtbot, tmp_path):
+    from PySide6.QtGui import QColor, QPixmap
+
+    img = tmp_path / "a.png"
+    pm = QPixmap(8, 8)
+    pm.fill(QColor("red"))
+    pm.save(str(img))
+
+    class Avatars:
+        def path_for(self, _appid, url):
+            return img if url == "https://avatars.steamstatic.com/x_full.jpg" else None
+
+    v = OverviewView(FakeIcons(), FakeCovers(), Avatars())
+    qtbot.addWidget(v)
+    v.set_data(("Fire", "https://avatars.steamstatic.com/x_full.jpg"), *library())
+    qtbot.waitUntil(lambda: v._header.avatar is not None, timeout=2000)
+
+
+def test_dropping_a_game_card_on_another_row_does_not_copy_it(qtbot):
+    from PySide6.QtCore import QPointF, Qt
+    from PySide6.QtGui import QDragEnterEvent, QDragMoveEvent, QDropEvent
+    from PySide6.QtWidgets import QApplication
+
+    v = OverviewView(FakeIcons(), FakeCovers())
+    qtbot.addWidget(v)
+    v.set_data(("Fire", None), *library())
+    v.resize(1000, 700)
+    v.show()
+    src, dst = v._rows["closest"], v._rows["rarest"]
+    before = dst.count()
+    mime = src.model().mimeData([src.model().index(0, 0)])
+    acts, at = Qt.CopyAction | Qt.MoveAction, QPointF(40, 40)
+    # a sequência que o Qt entrega num arraste real: entrar, mover e soltar
+    QApplication.sendEvent(dst.viewport(), QDragEnterEvent(at.toPoint(), acts, mime, Qt.LeftButton, Qt.NoModifier))
+    QApplication.sendEvent(dst.viewport(), QDragMoveEvent(at.toPoint(), acts, mime, Qt.LeftButton, Qt.NoModifier))
+    QApplication.sendEvent(dst.viewport(), QDropEvent(at, acts, mime, Qt.LeftButton, Qt.NoModifier))
+    assert dst.count() == before  # antes da correção o jogo virava um "ícone pequeno" na faixa de raras

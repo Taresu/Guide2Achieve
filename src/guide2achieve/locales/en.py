@@ -87,18 +87,21 @@ MISSING_MODES = {"list": "List", "compact": "Compact"}
 MISSING_COUNT = "{n} achievements"
 
 OV_LEVEL = "Level {level}"
+OV_LEVEL_NEXT = "{pct}% to level {next}"
+NEXT_HIDE_TIP = "Hide this game from the list"
 OV_CLOSEST = "Closest to Platinum"
 OV_EASIEST = "Easiest to Platinum"
 OV_RAREST = "Your rarest achievements"
 OV_SEE_ALL = "See all"
 NEXT_BY_GAME = "By game"
 NEXT_OVERALL = "Easiest overall"
+NEXT_SECRET = "Secret achievement"
 NEXT_STARTED_ONLY = "Only games I've started"
 NEXT_EMPTY = "Nothing here yet — play a bit and come back!"
 GAMES_SORTS = {"percent": "% complete", "name": "Name", "playtime": "Playtime", "last": "Last played"}
 GAMES_FILTERS = {"all": "All", "with": "With achievements", "complete": "Complete", "in_progress": "In progress", "not_started": "Not started"}
 
-SALA_SECTIONS = ["Overview", "What to unlock next", "All missing achievements", "Games"]
+SALA_SECTIONS = ["Overview", "What to unlock next", "All missing achievements", "My games"]
 SALA_SYNCING = "Syncing {done}/{total} games…"
 SALA_SYNC_DONE = "Library updated"
 SALA_REFRESH = "Refresh"

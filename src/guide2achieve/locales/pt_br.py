@@ -87,18 +87,21 @@ MISSING_MODES = {"list": "Lista", "compact": "Compacto"}
 MISSING_COUNT = "{n} conquistas"
 
 OV_LEVEL = "Nível {level}"
+OV_LEVEL_NEXT = "{pct}% para o nível {next}"
+NEXT_HIDE_TIP = "Ocultar este jogo da lista"
 OV_CLOSEST = "Mais perto da Platina"
 OV_EASIEST = "Mais fáceis de platinar"
 OV_RAREST = "Suas conquistas mais raras"
 OV_SEE_ALL = "Ver tudo"
 NEXT_BY_GAME = "Por jogo"
 NEXT_OVERALL = "Mais fáceis no geral"
+NEXT_SECRET = "Conquista secreta"
 NEXT_STARTED_ONLY = "Só jogos que já comecei"
 NEXT_EMPTY = "Nada por aqui — jogue um pouco e volte!"
 GAMES_SORTS = {"percent": "% concluída", "name": "Nome", "playtime": "Tempo jogado", "last": "Último jogado"}
 GAMES_FILTERS = {"all": "Todos", "with": "Com conquistas", "complete": "Completos", "in_progress": "Em andamento", "not_started": "Não iniciados"}
 
-SALA_SECTIONS = ["Visão geral", "O que desbloquear a seguir", "Todas as conquistas que faltam", "Jogos"]
+SALA_SECTIONS = ["Visão geral", "O que desbloquear a seguir", "Todas as conquistas que faltam", "Meus jogos"]
 SALA_SYNCING = "Sincronizando {done}/{total} jogos…"
 SALA_SYNC_DONE = "Biblioteca atualizada"
 SALA_REFRESH = "Atualizar"

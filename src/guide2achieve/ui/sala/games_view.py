@@ -81,14 +81,14 @@ class _Delegate(QStyledItemDelegate):
         segs = tier_segments(stats_from_game(g))
         x = bar.left()
         for tier, share, done in segs:
-            w = max(3, int(bar.width() * share) - 2)
+            w = max(3, int(bar.width() * share) - 4)
             p.setPen(Qt.NoPen)
             p.setBrush(remaining_color(tier))
             p.drawRoundedRect(QRect(x, bar.top(), w, 6), 3, 3)
             if done:
                 p.setBrush(QColor(TIER_COLORS[tier][0]))
                 p.drawRoundedRect(QRect(x, bar.top(), max(3, int(w * done)), 6), 3, 3)
-            x += w + 2
+            x += w + 4
         f.setPixelSize(11)
         f.setWeight(QFont.Normal)
         p.setFont(f)
@@ -128,6 +128,9 @@ class GamesView(QWidget):
         self._grid.setViewMode(QListView.IconMode)
         self._grid.setResizeMode(QListView.Adjust)
         self._grid.setMovement(QListView.Static)
+        self._grid.setDragEnabled(False)  # capas não se arrastam
+        self._grid.setDragDropMode(QListView.NoDragDrop)
+        self._grid.setAcceptDrops(False)
         self._grid.setUniformItemSizes(True)
         self._grid.setGridSize(CELL)
         self._grid.setModel(self._model)
@@ -175,7 +178,7 @@ class GamesView(QWidget):
         self._model.set_games(games)
         self._index = max(0, min(self._index, len(games) - 1))
         self._filters.setText("&nbsp;&nbsp;".join(
-            f'<a href="filt:{k}" style="{LINK}">{"<b>[" + v + "]</b>" if k == self.filt else v}</a>'
+            f'<a href="filt:{k}" style="{LINK}">{"<b style='color:#9fb4ff'>" + v + "</b>" if k == self.filt else v}</a>'
             for k, v in strings.GAMES_FILTERS.items()))
         arrow = "↓" if self.descending else "↑"
         self._sortl.setText(f'<a href="sort" style="{LINK}">{strings.PANEL_SORT.format(label=strings.GAMES_SORTS[self.sort])}</a>'

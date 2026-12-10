@@ -19,7 +19,7 @@ TIER_COLORS = {
     Tier.PLATINUM: ("#eef3ff", "#9fb4ff", "#2e3550"),
 }
 BAR_H = 8
-GAP = 3
+GAP = 6  # separação visível entre os tipos
 TROPHY = 22
 
 
