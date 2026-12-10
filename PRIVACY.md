@@ -29,6 +29,10 @@ Removing these folders also resets settings and can remove data for every accoun
 
 The key is stored as plaintext. On Linux, the app requests owner-only file permissions; on Windows, Python's permission mode does not establish equivalent ACL restrictions, so access depends on Windows permissions inherited by the file. Protect your computer account and do not share the key, configuration folder, logs or cache.
 
+## Privacy contact
+
+For privacy questions or requests concerning this project, contact [thales.salata@gmail.com](mailto:thales.salata@gmail.com). Please do not send API keys, passwords or unnecessary personal information. This contact does not control data retained by Steam, GitHub or other third parties.
+
 ## Português
 
 O aplicativo lê arquivos locais da Steam para detectar conquistas. Se você fornecer uma chave opcional da Steam Web API, ela fica salva no computador e é enviada à Steam nas consultas de perfil, jogos e conquistas. Percentuais e imagens podem ser buscados da Steam e de seus provedores mesmo sem chave. A verificação de atualizações consulta o GitHub; ao abrir guias, o navegador envia os termos ao serviço escolhido. Esses serviços podem receber seu endereço IP e dados da requisição.
@@ -38,3 +42,5 @@ As configurações, a chave, imagens e um banco local com dados de perfil e prog
 A chave fica em texto simples. No Linux o aplicativo solicita permissões restritas ao dono; no Windows a proteção depende das permissões herdadas do sistema, e `chmod(0600)` não garante uma ACL equivalente. Não compartilhe a chave, logs ou pastas locais.
 
 O código do aplicativo não possui um serviço de telemetria que envie a biblioteca ao projeto Guide2Achieve. Isso não descreve as práticas da Steam, do GitHub ou dos outros serviços acessados. O aviso será atualizado conforme o aplicativo evoluir.
+
+Para dúvidas ou solicitações de privacidade relacionadas ao projeto, escreva para [thales.salata@gmail.com](mailto:thales.salata@gmail.com). Não envie chaves de API, senhas ou dados pessoais desnecessários. Esse contato não controla os dados mantidos pela Steam, pelo GitHub ou por outros terceiros.
