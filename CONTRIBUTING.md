@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping make Guide2Achieve better! For big changes, open an issue to discuss the idea before you build it.
+Thanks for helping make Guide2Achieve better! Contributions of all sizes are welcome. Please look for an existing issue or open one for your proposed change; this gives everyone a place to discuss and coordinate the work.
 
 ## Setup
 
@@ -30,7 +30,11 @@ The interface is in English by default, with Portuguese (Brazil) available from 
 
 ## Commits and pull requests
 
-Make atomic commits: each one should be a single coherent, reviewable change. Use short Conventional Commit messages, such as `fix: keep sort order after refresh` or `feat: add rarity filter`. In the pull request, describe the problem and the solution, say how you tested it, link the issue when there is one, and include screenshots for visual changes. Keep personal information out of screenshots.
+Make atomic commits: each one should be a single coherent, reviewable change. Use short Conventional Commit messages, such as `fix: keep sort order after refresh` or `feat: add rarity filter`.
+
+Please link every pull request to a related issue. If one does not exist, open an issue first, even for a small change. You can use `Closes #123` in the pull request description when merging it resolves that issue. If you are unsure how to do this, feel free to open a pull request or ask for help; we will help you get it linked.
+
+In the pull request, describe the problem and the solution, say how you tested it, and include screenshots for visual changes. Keep personal information out of screenshots. Report security issues privately as described in [SECURITY.md](SECURITY.md), rather than opening a public issue.
 
 Versions follow [SemVer 2.0.0](https://semver.org/). While the version is `0.y.z`, the public behavior may still change; describe incompatibilities in the release notes. After `1.0.0`, bump MAJOR for incompatible changes, MINOR for compatible features and PATCH for compatible fixes. A released version is never changed.
 
