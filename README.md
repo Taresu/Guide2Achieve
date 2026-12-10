@@ -62,6 +62,24 @@ It always runs the latest code in the folder. After updating, use **Restart** in
 
 </details>
 
+<details>
+<summary>Windows (experimental)</summary>
+
+In PowerShell, with Steam installed and logged in:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+uvx --from git+https://github.com/Taresu/Guide2Achieve guide2achieve
+```
+
+The app finds Steam through the registry (`HKCU\Software\Valve\Steam`), falling back to `C:\Program Files (x86)\Steam`. Differences from Linux:
+
+- **Controller:** read through XInput (Xbox and compatible controllers, or any controller with Steam Input on). There's no exclusive capture, so the game also gets the buttons while the panel is open.
+- **Current game:** comes from the `RunningAppID` value Steam writes to the registry.
+- **Start with the system:** writes a `Guide2Achieve` value under `HKCU\...\CurrentVersion\Run`, run with `pythonw` (no console window).
+
+</details>
+
 ## Trophy tiers
 
 Each achievement's global unlock rate decides its tier. Rarer means shinier.
@@ -145,7 +163,7 @@ Controller: LB/RB switch section, D-pad moves, ▼ confirms, ▶ goes back. Keyb
 ## Known boss fights
 
 - **Wayland** isn't supported yet; use an X11 session.
-- **Windows** is planned, not here yet.
+- **Windows** support is experimental and hasn't been tried with a real game yet. Games that read the keyboard through Raw Input may ignore the auto-pause Esc. [Report what you find](https://github.com/Taresu/Guide2Achieve/issues).
 - **Double notifications?** Turn off Steam's own achievement notification in its notification settings.
 
 <details>
