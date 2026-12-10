@@ -215,30 +215,30 @@ Big Picture enables Proton's **Xalia** (controller navigation), which can turn s
 Click to reveal.
 
 <details>
-<summary><strong>Is it safe with anti-cheat?</strong></summary>
+<summary><strong>Has compatibility with anti-cheat systems been verified?</strong></summary>
 
-The app never injects code into games and never writes to the Steam folder: it only reads the stats files Steam saves. Compatibility with specific anti-cheat systems hasn't been verified, so check a game's rules if you're unsure.
+**No.** Compatibility with specific anti-cheat systems hasn't been verified. The app never injects code into games and never writes to the Steam folder: it only reads the stats files Steam saves. Check a game's rules if you're unsure.
 
 </details>
 
 <details>
 <summary><strong>Does my data leave my computer?</strong></summary>
 
-Notifications use Steam's local files. Steam and its content providers supply public percentages and images; with your optional key, the app also requests your profile, games and progress from the Steam Web API. Supported installations check GitHub for updates. Guide links open searches only when you click them. These services receive connection details; game and achievement names may be included in guide searches. Local cache can contain your account and progress. See the [privacy notice](PRIVACY.md) for storage, recipients and deletion instructions.
+**Yes.** Notifications use Steam's local files. Steam and its content providers supply public percentages and images; with your optional key, the app also requests your profile, games and progress from the Steam Web API. Supported installations check GitHub for updates. Guide links open searches only when you click them. These services receive connection details; game and achievement names may be included in guide searches. Local cache can contain your account and progress. See the [privacy notice](PRIVACY.md) for storage, recipients and deletion instructions.
 
 </details>
 
 <details>
 <summary><strong>Can I use it in Portuguese?</strong></summary>
 
-Yes: tray icon → **Language / Idioma** → Português (Brasil). Want another language? See [Translations](CONTRIBUTING.md#translations).
+**Yes.** Use tray icon → **Language / Idioma** → Português (Brasil). Want another language? See [Translations](CONTRIBUTING.md#translations).
 
 </details>
 
 <details>
 <summary><strong>Is this a stable release?</strong></summary>
 
-Not yet. 0.x is a pre-release: features and settings may change. From 1.0.0 on, the project will follow [SemVer](https://semver.org/) for its commands and settings. Python modules are not a public API.
+**No.** Version 0.x is a pre-release: features and settings may change. From 1.0.0 on, the project will follow [SemVer](https://semver.org/) for its commands and settings. Python modules are not a public API.
 
 </details>
 
