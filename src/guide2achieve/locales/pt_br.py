@@ -112,6 +112,7 @@ KEY_STEPS = (
     "steamcommunity.com/dev/apikey</a>. A conta precisa ter pelo menos US$ 5 gastos na Steam.</p>"
     "<p style='margin:0 0 12px 0; line-height:140%'><b>2.</b> Em <b>Domain Name</b>, escreva <b>localhost</b> e gere a chave.</p>"
     "<p style='margin:0; line-height:140%'><b>3.</b> Cole a chave abaixo. Ela fica neste computador e é enviada à Steam Web API para ler seu perfil, jogos e conquistas.</p>"
+    "<p>Os termos da Steam restringem o compartilhamento de chaves. Ainda não confirmamos com a Valve se é permitido usar sua chave neste aplicativo.</p>"
     "<p><a href=\"https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md\" style=\"color:#9fb4ff\">Aviso de privacidade</a></p>"
     "</div>"
 )
@@ -128,6 +129,17 @@ KEY_MISSING_BANNER = "Usando dados locais e em cache. Adicione uma chave da Stea
 MENU_SALA = "Sala de Troféus"
 MENU_KEY = "Chave da Steam…"
 MENU_PRIVACY = "Aviso de privacidade…"
+MENU_CLEAR_DATA = "Remover dados locais…"
+PRIVACY_NOTICE_TITLE = "Privacidade e dados"
+PRIVACY_FIRST_RUN = ("O Guide2Achieve lê dados da Steam neste computador e armazena dados locais de jogos e conquistas. "
+                     "Ele acessa a Steam para dados públicos e o GitHub para atualizações quando disponíveis. "
+                     "A chave da Steam Web API é opcional. Consulte Aviso de privacidade no menu para detalhes e exclusão.")
+PRIVACY_CLEAR_TITLE = "Remover dados locais"
+PRIVACY_CLEAR_CONFIRM = ("Fechar agora e remover a chave da Steam salva e todo o cache do Guide2Achieve "
+                         "de todas as contas na próxima abertura? As configurações serão mantidas. "
+                         "Isso não revoga a chave na Steam nem apaga arquivos da Steam ou dados de terceiros.")
+PRIVACY_CLEAR_FAILED = "Não foi possível remover ou agendar a remoção dos dados locais. Verifique as permissões e tente novamente."
+PRIVACY_CLEAR_DONE = "A chave salva e os dados locais em cache foram removidos. Dados da Steam podem ser lidos novamente ao iniciar."
 
 KEY_SAVED_TITLE = "Chave da Steam"
 KEY_SAVED_STATUS = "Há uma chave salva neste computador. Teste a conexão ou escolha trocar ou remover a chave."

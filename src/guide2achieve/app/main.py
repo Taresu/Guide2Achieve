@@ -13,6 +13,7 @@ from guide2achieve.app.api_key import key_path
 from guide2achieve.app.instance import acquire_single_instance
 from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
+from guide2achieve.app.privacy import clear_pending_data, schedule_data_removal
 from guide2achieve.app.autostart import is_autostart, launch_command, set_autostart
 from guide2achieve.app.restart import is_restart, restart_app
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
@@ -68,14 +69,27 @@ def main() -> int:
         QMessageBox.information(None, strings.APP_NAME, strings.ALREADY_RUNNING)
         return 0
 
+    try:
+        cleared = clear_pending_data(config_dir(), cache_dir())
+    except OSError:
+        QMessageBox.warning(None, strings.APP_NAME, strings.PRIVACY_CLEAR_FAILED)
+        return 1
+    if cleared:
+        QMessageBox.information(None, strings.APP_NAME, strings.PRIVACY_CLEAR_DONE)
+
+    def save() -> None:
+        settings.save(settings_path)
+
+    if not settings.privacy_notice_seen:
+        QMessageBox.information(None, strings.PRIVACY_NOTICE_TITLE, strings.PRIVACY_FIRST_RUN)
+        settings.privacy_notice_seen = True
+        save()
+
     root = find_steam_root()
     user = current_user(root) if root else None
     if root is None or user is None:
         QMessageBox.warning(None, strings.STEAM_NOT_FOUND_TITLE, strings.STEAM_NOT_FOUND)
         return 1
-
-    def save() -> None:
-        settings.save(settings_path)
 
     if not settings.first_run_done:
         QMessageBox.information(None, strings.FIRST_RUN_TITLE, strings.FIRST_RUN)
@@ -173,9 +187,22 @@ def main() -> int:
         set_autostart(True, command=launch_command())
 
     updates = UpdateManager(settings, save)
+
+    def clear_local_data() -> None:
+        if QMessageBox.question(None, strings.PRIVACY_CLEAR_TITLE, strings.PRIVACY_CLEAR_CONFIRM,
+                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
+        try:
+            schedule_data_removal(config_dir())
+        except OSError:
+            QMessageBox.warning(None, strings.APP_NAME, strings.PRIVACY_CLEAR_FAILED)
+            return
+        QApplication.quit()
+
     tray = Tray(settings, save, controller, queue, sound,
                 open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
-                restart=restart_app, open_sala=open_sala, open_key=open_key, updates=updates)
+                restart=restart_app, open_sala=open_sala, open_key=open_key, updates=updates,
+                clear_local_data=clear_local_data)
     tray.show()
     updates.start()
     app.aboutToQuit.connect(gamepad.stop)

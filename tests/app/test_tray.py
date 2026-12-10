@@ -77,6 +77,14 @@ def test_privacy_menu_opens_notice(qtbot, monkeypatch, tmp_path):
     assert opened == ["https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md"]
 
 
+def test_clear_data_menu_calls_handler(qtbot, monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    called = []
+    tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), clear_local_data=lambda: called.append(True))
+    next(a for a in tray._menu.actions() if a.text() == "Remove local data…").trigger()
+    assert called == [True]
+
+
 def test_language_menu_saves_choice_and_restarts(qtbot, monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     settings, saved, restarted = Settings(), [], []

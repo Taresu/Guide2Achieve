@@ -112,6 +112,7 @@ KEY_STEPS = (
     "steamcommunity.com/dev/apikey</a>. The account must have spent at least US$5 on Steam.</p>"
     "<p style='margin:0 0 12px 0; line-height:140%'><b>2.</b> In <b>Domain Name</b>, type <b>localhost</b> and generate the key.</p>"
     "<p style='margin:0; line-height:140%'><b>3.</b> Paste the key below. It stays on this computer and is sent to the Steam Web API to read your profile, games and achievements.</p>"
+    "<p>Steam's API terms restrict sharing keys. Whether using a personal key in this app is permitted has not been confirmed with Valve.</p>"
     "<p><a href=\"https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md\" style=\"color:#9fb4ff\">Privacy notice</a></p>"
     "</div>"
 )
@@ -128,6 +129,17 @@ KEY_MISSING_BANNER = "Using local and cached data. Add a Steam Web API key to re
 MENU_SALA = "Trophy Room"
 MENU_KEY = "Steam key…"
 MENU_PRIVACY = "Privacy notice…"
+MENU_CLEAR_DATA = "Remove local data…"
+PRIVACY_NOTICE_TITLE = "Privacy and data"
+PRIVACY_FIRST_RUN = ("Guide2Achieve reads Steam data on this computer and stores local game and achievement data. "
+                     "It contacts Steam for public data and GitHub for updates when enabled. "
+                     "A Steam Web API key is optional. See Privacy notice in the tray menu for details and deletion.")
+PRIVACY_CLEAR_TITLE = "Remove local data"
+PRIVACY_CLEAR_CONFIRM = ("Quit now and remove the saved Steam API key and all Guide2Achieve cached data "
+                         "for all accounts the next time the app starts? Settings remain. "
+                         "This does not revoke the Steam key or delete Steam files or third-party data.")
+PRIVACY_CLEAR_FAILED = "Could not remove or schedule removal of local data. Check file permissions and try again."
+PRIVACY_CLEAR_DONE = "The saved key and local cached data were removed. Steam data may be read again when the app starts."
 
 KEY_SAVED_TITLE = "Steam key"
 KEY_SAVED_STATUS = "A key is saved on this computer. Test the connection, or choose to change or remove the key."

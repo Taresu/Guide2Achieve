@@ -25,6 +25,7 @@ class Settings:
     sound_enabled: bool = True
     volume: float = 0.8
     first_run_done: bool = False
+    privacy_notice_seen: bool = False
     autostart: bool = False
     panel_hotkey: str = "<ctrl>+<shift>+a"
     pad_combo: list[int] = field(default_factory=lambda: list(DEFAULT_PAD_COMBO))

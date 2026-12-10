@@ -18,7 +18,9 @@ Settings and the API key are stored in the application's configuration directory
 
 To remove the stored key, use **Steam key… → Remove key**. This does not revoke the key at Steam and does not delete cached library data. To revoke it, use Steam's API key page.
 
-To remove local application data, first quit Guide2Achieve. In your file manager, remove only its `Guide2Achieve` configuration and cache folders, **not** the Steam folder. Default locations are shown below; Qt standard paths may differ if your system or environment is configured differently:
+To remove the saved key and cache for all accounts, choose **Remove local data…** in the tray and confirm. The app quits; the deletion happens before the app opens its cache on its next start. Settings remain, the Steam key is not revoked at Steam, and local Steam files and third-party data are not deleted. The app reports a deletion error and retries on the next start if removal fails. Starting the app again can recreate local data.
+
+Alternatively, first quit Guide2Achieve. In your file manager, remove only its `Guide2Achieve` configuration and cache folders, **not** the Steam folder. Default locations are shown below; Qt standard paths may differ if your system or environment is configured differently:
 
 | System | Configuration and key | Cache and library database |
 |---|---|---|
@@ -29,6 +31,8 @@ Removing these folders also resets settings and can remove data for every accoun
 
 The key is stored as plaintext. On Linux, the app requests owner-only file permissions; on Windows, Python's permission mode does not establish equivalent ACL restrictions, so access depends on Windows permissions inherited by the file. Protect your computer account and do not share the key, configuration folder, logs or cache.
 
+Steam's [Web API terms](https://steamcommunity.com/dev/apiterms) describe an API key as personal and prohibit sharing it with third parties. Whether entering your own key in an independently developed local application is compatible with those terms requires clarification from Valve; do not provide a key if you are uncomfortable with that uncertainty. See also [Valve's privacy policy](https://store.steampowered.com/privacy_agreement/).
+
 ## Privacy contact
 
 For privacy questions or requests concerning this project, contact [thales.salata@gmail.com](mailto:thales.salata@gmail.com). Please do not send API keys, passwords or unnecessary personal information. This contact does not control data retained by Steam, GitHub or other third parties.
@@ -37,9 +41,13 @@ For privacy questions or requests concerning this project, contact [thales.salat
 
 O aplicativo lê arquivos locais da Steam para detectar conquistas. Se você fornecer uma chave opcional da Steam Web API, ela fica salva no computador e é enviada à Steam nas consultas de perfil, jogos e conquistas. Percentuais e imagens podem ser buscados da Steam e de seus provedores mesmo sem chave. A verificação de atualizações consulta o GitHub; ao abrir guias, o navegador envia os termos ao serviço escolhido. Esses serviços podem receber seu endereço IP e dados da requisição.
 
-As configurações, a chave, imagens e um banco local com dados de perfil e progresso podem permanecer no computador. **Remover chave** no aplicativo apaga a chave local, mas não revoga a chave na Steam nem apaga o cache. Para apagar os dados locais, feche o aplicativo e remova somente as pastas `Guide2Achieve` de configuração e cache mostradas na tabela acima; isso também redefine configurações e pode apagar dados de todas as contas usadas no app. Não apague a pasta da Steam. Backups e dados de terceiros não são apagados por essa ação.
+As configurações, a chave, imagens e um banco local com dados de perfil e progresso podem permanecer no computador. **Remover chave** apaga a chave local, mas não a revoga na Steam nem apaga o cache. Em **Remover dados locais…**, você pode fechar o aplicativo e agendar a remoção da chave e de todo o cache de todas as contas para antes da próxima abertura; as configurações são mantidas. A Steam, seus arquivos e dados de terceiros não são apagados. Se a remoção falhar, o aplicativo avisa e tenta novamente na próxima abertura. Os dados locais podem ser recriados ao iniciar.
+
+Também é possível fechar o aplicativo e remover somente as pastas `Guide2Achieve` de configuração e cache mostradas na tabela acima; isso redefine as configurações. Não apague a pasta da Steam. Backups e dados de terceiros não são apagados por essas ações.
 
 A chave fica em texto simples. No Linux o aplicativo solicita permissões restritas ao dono; no Windows a proteção depende das permissões herdadas do sistema, e `chmod(0600)` não garante uma ACL equivalente. Não compartilhe a chave, logs ou pastas locais.
+
+Os [termos da Steam Web API](https://steamcommunity.com/dev/apiterms) descrevem a chave como pessoal e proíbem seu compartilhamento com terceiros. A compatibilidade de inserir sua própria chave em um aplicativo local independente precisa ser esclarecida com a Valve; não forneça a chave se não estiver confortável com essa incerteza. Veja também a [política de privacidade da Valve](https://store.steampowered.com/privacy_agreement/).
 
 O código do aplicativo não possui um serviço de telemetria que envie a biblioteca ao projeto Guide2Achieve. Isso não descreve as práticas da Steam, do GitHub ou dos outros serviços acessados. O aviso será atualizado conforme o aplicativo evoluir.
 
