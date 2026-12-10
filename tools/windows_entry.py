@@ -14,6 +14,9 @@ def main() -> int:
         from guide2achieve.core.tiers import Tier
         from guide2achieve.ui.xinput import XInputSource
         import pynput.keyboard
+        from guide2achieve import strings
+        if strings.set_language("pt-BR") != "pt-BR":  # locales are imported dynamically
+            return 1
         app = QApplication(sys.argv)
         if not trophy_path(Tier.GOLD).is_file() or not (assets_dir() / "sounds" / "trophy.wav").is_file():
             return 1
