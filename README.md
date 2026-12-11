@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml"><img src="https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <a href="https://github.com/Taresu/Guide2Achieve/releases"><img src="https://img.shields.io/github/v/release/Taresu/Guide2Achieve?include_prereleases&sort=semver&label=release" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20X11-5b6ee1" alt="Platform: Linux with X11">
+  <img src="https://img.shields.io/badge/platform-Linux%20%28X11%29%20%C2%B7%20Windows%20%28experimental%29-5b6ee1" alt="Platform: Linux with X11, Windows (experimental)">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Taresu/Guide2Achieve" alt="License: MIT"></a>
 </p>
 
@@ -43,7 +43,11 @@ Your first run, as a list of achievements. Rarity is made up; the steps are real
 | <img src="src/guide2achieve/assets/trophies/source_gold.png" width="36" alt="Gold"> | **Librarian** | Add your Steam Web API key and open the Trophy Room | 12.3% |
 | <img src="src/guide2achieve/assets/trophies/platinum.png" width="36" alt="Platinum"> | **Platinum** | [Send a pull request](CONTRIBUTING.md) | 0.8% |
 
-**First Steps** needs Linux with an X11 session, Python 3.13+, [uv](https://docs.astral.sh/uv/) and Steam with a logged-in account:
+**First Steps** works on Linux and, experimentally, on Windows. Both need Steam open with a logged-in account. Pick your system:
+
+### Linux
+
+Needs an X11 session (Wayland isn't supported yet), Python 3.13+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/Taresu/Guide2Achieve.git
@@ -52,11 +56,7 @@ uv sync
 uv run guide2achieve
 ```
 
-The app lives in the system tray. Right-click the trophy icon for **Test notification** and **Test Platinum**, sound, start with the system, and **Language / Idioma** (English or Português).
-
-Notifications use the Steam files already on your computer and don't need a Steam Web API key. The app also downloads public achievement percentages and icons from Steam. A key is optional: it lets the Trophy Room retrieve your profile, games and achievement progress through the Steam Web API, subject to your Steam privacy settings.
-
-**Updates:** installed through `uv` (`uvx --from …zip` or `uv tool install`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of a branch, checked every 15 minutes). An install from a branch zip follows that branch's test builds; a development checkout (`uv run`) never updates itself.
+A source checkout never updates itself: run `git pull`, then use **Restart** in the tray menu.
 
 <details>
 <summary>Install it as a command (run from any folder)</summary>
@@ -71,17 +71,17 @@ It always runs the latest code in the folder. After updating, use **Restart** in
 </details>
 
 <details>
-<summary>Windows (experimental)</summary>
+<summary>Without Git, with updates from the tray</summary>
 
-The Windows build is experimental. It has been tested on Windows 11 with The Witcher 3, with notifications working.
+```bash
+uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/main.zip guide2achieve
+```
 
-**Portable test build:** open the latest successful [Windows build in GitHub Actions](https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml?query=branch%3Amain), download the `Guide2Achieve-Windows-portable` artifact, extract the ZIP, and run `Guide2Achieve.exe` inside the extracted folder. GitHub requires a signed-in account to download workflow artifacts. Keep the extracted files together. Open Steam and sign in before starting the app.
+</details>
 
-**Check where a download came from:** each build is attested by GitHub, so you can confirm that a ZIP or executable was built by this repository's workflow and was not changed after: `gh attestation verify Guide2Achieve-Windows-portable.zip -R Taresu/Guide2Achieve` (also works on `Guide2Achieve.exe`). The attestations are listed under [Attestations](https://github.com/Taresu/Guide2Achieve/attestations).
+### Windows (experimental)
 
-Portable builds do not update automatically: download a newer artifact to update. For startup problems, `%LOCALAPPDATA%\Guide2Achieve\startup-status.log` records the last startup stage; if an error occurs, `startup-error.log` may contain diagnostic details. Review files for private information before sharing them.
-
-**Alternative: run with uv.** Git is not needed.
+Tested on Windows 11 with The Witcher 3, with notifications working. Git is not needed.
 
 1. **Open Steam** and sign in to your account.
 2. **Open PowerShell** in any folder.
@@ -103,15 +103,39 @@ Portable builds do not update automatically: download a newer artifact to update
    uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/main.zip guide2achieve
    ```
 
-If `uvx` is already available, skip steps 3 and 4. Look for the trophy icon in the system tray after the app starts. Windows 11 hides new tray icons: if you don't see it, click the **^** arrow next to the clock. To keep it visible, drag it from there onto the taskbar, or turn it on under **Settings → Personalization → Taskbar → Other system tray icons**.
+If `uvx` is already available, skip steps 3 and 4.
 
-The app finds Steam through the registry (`HKCU\Software\Valve\Steam`), falling back to `C:\Program Files (x86)\Steam`. Differences from Linux:
+**Find the tray icon:** Windows 11 hides new tray icons, so the trophy starts behind the **^** arrow next to the clock. To keep it visible, drag it from there onto the taskbar, or turn it on under **Settings → Personalization → Taskbar → Other system tray icons**.
 
-- **Controller:** read through XInput (Xbox and compatible controllers, or any controller with Steam Input on). There's no exclusive capture, so the game also gets the buttons while the panel is open.
-- **Current game:** comes from the `RunningAppID` value Steam writes to the registry.
-- **Start with the system:** writes a `Guide2Achieve` value under `HKCU\...\CurrentVersion\Run`, run with `pythonw` (no console window).
+<details>
+<summary>Portable build (no uv, no automatic updates)</summary>
+
+Open the latest successful [Windows build in GitHub Actions](https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml?query=branch%3Amain), download the `Guide2Achieve-Windows-portable` artifact, extract the ZIP, and run `Guide2Achieve.exe` inside the extracted folder. GitHub requires a signed-in account to download workflow artifacts. Keep the extracted files together. Portable builds do not update automatically: download a newer artifact to update.
+
+**Check where a download came from:** each build is attested by GitHub, so you can confirm that a ZIP or executable was built by this repository's workflow and was not changed after: `gh attestation verify Guide2Achieve-Windows-portable.zip -R Taresu/Guide2Achieve` (also works on `Guide2Achieve.exe`). The attestations are listed under [Attestations](https://github.com/Taresu/Guide2Achieve/attestations).
+
+**If it doesn't start:** `%LOCALAPPDATA%\Guide2Achieve\startup-status.log` records the last startup stage; if an error occurs, `startup-error.log` may contain diagnostic details. Review files for private information before sharing them.
 
 </details>
+
+### Once it's running
+
+The app lives in the system tray. Right-click the trophy icon for **Test notification** and **Test Platinum**, sound, start with the system, and **Language / Idioma** (English or Português).
+
+Notifications use the Steam files already on your computer and don't need a Steam Web API key. The app also downloads public achievement percentages and icons from Steam. A key is optional: it lets the Trophy Room retrieve your profile, games and achievement progress through the Steam Web API, subject to your Steam privacy settings.
+
+**Updates:** installed from a zip through `uv` (`uvx --from …zip` or `uv tool install`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of a branch, checked every 15 minutes). An install from a branch zip follows that branch's test builds. A source checkout (`uv run`, `uv tool install --editable`) and the Windows portable build never update themselves.
+
+### How it works on each system
+
+| | Linux | Windows |
+|---|---|---|
+| **Finds Steam** | `~/.steam/steam`, `~/.local/share/Steam` or the Flatpak folder | Registry (`HKCU\Software\Valve\Steam`), falling back to `C:\Program Files (x86)\Steam` |
+| **Current game** | Steam's `reaper SteamLaunch AppId=…` process | `RunningAppID` value Steam writes to the registry |
+| **Controller** | Joystick devices (`/dev/input/js*`); captured exclusively while the panel is open, so the game doesn't get the buttons | XInput (Xbox and compatible controllers, or any controller with Steam Input on); no exclusive capture, so the game also gets the buttons |
+| **Keyboard shortcut and auto-pause** | Through the X11 session | Keyboard hook and `SendInput` |
+| **Start with the system** | `~/.config/autostart/guide2achieve.desktop` | `Guide2Achieve` value under `HKCU\...\CurrentVersion\Run`, run with `pythonw` (no console window) |
+| **Settings file** | `~/.config/Guide2Achieve/settings.json` | `%LOCALAPPDATA%\Guide2Achieve\settings.json` |
 
 ---
 
@@ -155,7 +179,7 @@ Press **Ctrl+Shift+A**, or **Select + Y** on a controller, to open your current 
 | Reveal all hidden | F4 | ▲ top |
 | Search | type | — |
 
-Record your own controller combo with **Record controller shortcut…** in the tray (2 to 4 buttons). The keyboard shortcut isn't blocked, so the game also receives it; change it with `panel_hotkey` in `~/.config/Guide2Achieve/settings.json`.
+Record your own controller combo with **Record controller shortcut…** in the tray (2 to 4 buttons). The keyboard shortcut isn't blocked, so the game also receives it; change it with `panel_hotkey` in the [settings file](#how-it-works-on-each-system).
 
 **Auto-pause:** with the keyboard shortcut, the app presses **Esc** in the game before opening and again after closing. With a controller combo that includes Select or Start, the button itself already pauses, so no Esc is sent. Turn it off with **Pause the game when opening the panel** in the tray, or change the key with `pause_key`.
 
@@ -205,9 +229,13 @@ Controller: LB/RB switch section, D-pad moves, ▼ confirms, ▶ goes back. Keyb
 
 ## Known boss fights (Limitations)
 
-- **Wayland** isn't supported yet; use an X11 session.
-- **Windows** support is experimental; it has been tested on Windows 11 with one game so far. The tray icon starts hidden behind the **^** arrow next to the clock. Games that read the keyboard through Raw Input may ignore the auto-pause Esc. [Report what you find](https://github.com/Taresu/Guide2Achieve/issues).
+**Both systems**
+
 - **Double notifications?** Turn off Steam's own achievement notification in its notification settings.
+
+**Linux**
+
+- **Wayland** isn't supported yet; use an X11 session.
 
 <details>
 <summary>Black screen when launching from Big Picture</summary>
@@ -216,7 +244,18 @@ Big Picture enables Proton's **Xalia** (controller navigation), which can turn s
 
 </details>
 
-**Tested on** Linux Mint 22.3 (Cinnamon 6.6.9, X11) with Cookie Clicker under Proton 11.0: the trophy shows over the fullscreen game in real time. Tested it somewhere else? [Tell us](https://github.com/Taresu/Guide2Achieve/issues).
+**Windows**
+
+- Support is **experimental**; it has been tested with one game so far.
+- The **tray icon starts hidden** behind the **^** arrow next to the clock.
+- Games that read the keyboard through **Raw Input** may ignore the auto-pause Esc.
+
+**Tested on**
+
+- **Linux:** Linux Mint 22.3 (Cinnamon 6.6.9, X11) with Cookie Clicker under Proton 11.0: the trophy shows over the fullscreen game in real time.
+- **Windows:** Windows 11 with The Witcher 3: notifications work.
+
+Tested it somewhere else? [Tell us](https://github.com/Taresu/Guide2Achieve/issues).
 
 ---
 
@@ -268,6 +307,8 @@ uv run python tools/make_trophies.py      # regenerate the trophy icons
 uv run python tools/make_sounds.py        # regenerate the sounds
 uv run python tools/make_readme_media.py  # regenerate the README images (needs ffmpeg)
 ```
+
+On Windows (PowerShell), run the tests with `$env:QT_QPA_PLATFORM = "offscreen"; uv run pytest`.
 
 The README images are rendered by the app's own drawing code with a fictional library; no real game or account appears in them.
 
