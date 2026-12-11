@@ -4,6 +4,12 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 
 ## Unreleased
 
+## 0.3.0rc1 — pre-release
+
+- Rarity labels and filters, searchable achievement categories, and clearer global percentage ranges.
+- Secret achievements conceal their names until revealed, with a subtler outline and clearer instructions.
+- Proportional scrollbars with a usable minimum handle size.
+- Correct version comparisons for release candidates and final releases.
 - Progress counters for countable achievements (`37/100`) in the panel and the Trophy Room: from the count a game publishes to Steam, a curated map, or a count you keep by hand in the achievement's details card. The open panel refreshes when Steam saves the game's stats.
 - Achievements whose description names a number show `?/target` when nothing tracks them, hidden ones included (their description stays concealed), with an explanation in the details card and on hover.
 - Experimental Windows support: Steam found through the registry, current game from `RunningAppID`, controller through XInput, global hotkey, panel focus over games, and start with the system through the `Run` key.
