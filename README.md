@@ -23,17 +23,17 @@
 </p>
 
 <p align="center">
-  <a href="#quest-log-getting-started">Get started</a> ·
-  <a href="#trophy-tiers">Trophy tiers</a> ·
-  <a href="#in-game-panel">In-game panel</a> ·
-  <a href="#controls">Controls</a> ·
-  <a href="#trophy-room">Trophy Room</a> ·
-  <a href="#hidden-achievements-faq">FAQ</a>
+  <a href="#-quest-log-getting-started">Get started</a> ·
+  <a href="#-trophy-tiers">Trophy tiers</a> ·
+  <a href="#-in-game-panel">In-game panel</a> ·
+  <a href="#-controls">Controls</a> ·
+  <a href="#-trophy-room">Trophy Room</a> ·
+  <a href="#-hidden-achievements-faq">FAQ</a>
 </p>
 
 ---
 
-## Quest log (Getting started)
+## 📜 Quest log (Getting started)
 
 Your first run, as a list of achievements. Rarity is made up; the steps are real.
 
@@ -46,7 +46,7 @@ Your first run, as a list of achievements. Rarity is made up; the steps are real
 
 **First Steps** works on Linux and, experimentally, on Windows. Both need Steam open with a logged-in account. Pick your system:
 
-### Linux
+### 🐧 Linux
 
 Needs an X11 session (Wayland isn't supported yet), Python 3.13+ and [uv](https://docs.astral.sh/uv/).
 
@@ -80,7 +80,7 @@ uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/main.zip g
 
 </details>
 
-### Windows (experimental)
+### 🪟 Windows (experimental)
 
 Tested on Windows 11 with The Witcher 3, with notifications working. Git is not needed.
 
@@ -119,7 +119,7 @@ Open the latest successful [Windows build in GitHub Actions](https://github.com/
 
 </details>
 
-### Once it's running
+### 🚀 Once it's running
 
 The app lives in the system tray. Right-click the trophy icon for **Test notification** and **Test Platinum**, sound, start with the system, and **Language / Idioma** (English or Português).
 
@@ -127,7 +127,7 @@ Notifications use the Steam files already on your computer and don't need a Stea
 
 **Updates:** installed from a zip through `uv` (`uvx --from …zip` or `uv tool install`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of a branch, checked every 15 minutes). An install from a branch zip follows that branch's test builds. A source checkout (`uv run`, `uv tool install --editable`) and the Windows portable build never update themselves.
 
-### How it works on each system
+### 🔧 How it works on each system
 
 | | Linux | Windows |
 |---|---|---|
@@ -140,7 +140,7 @@ Notifications use the Steam files already on your computer and don't need a Stea
 
 ---
 
-## Trophy tiers
+## 🏆 Trophy tiers
 
 Each achievement's global unlock rate decides its tier. Rarer means shinier.
 
@@ -155,7 +155,7 @@ Points add up to your **hunter level** in the Trophy Room. Each notification als
 
 ---
 
-## In-game panel
+## 📋 In-game panel
 
 Open your current game's achievements on top of it:
 
@@ -168,7 +168,7 @@ Open your current game's achievements on top of it:
 - Opening the panel pauses the game, and closing it resumes play
 - Each achievement links to Steam guides, YouTube and a web search
 
-### Controls
+### 🎮 Controls
 
 Controller buttons go by position, so the same button works on Xbox, PlayStation and other controllers.
 
@@ -183,7 +183,7 @@ Controller buttons go by position, so the same button works on Xbox, PlayStation
 | 👁️ | **Reveal all hidden** | <kbd>F4</kbd> | <kbd>▲</kbd> top · Y / △ |
 | 🔎 | **Search** | just type | — |
 
-**Your own combo:** record a controller shortcut (2 to 4 buttons) with **Record controller shortcut…** in the tray. The keyboard shortcut isn't blocked, so the game also receives it; change it with `panel_hotkey` in the [settings file](#how-it-works-on-each-system).
+**Your own combo:** record a controller shortcut (2 to 4 buttons) with **Record controller shortcut…** in the tray. The keyboard shortcut isn't blocked, so the game also receives it; change it with `panel_hotkey` in the [settings file](#-how-it-works-on-each-system).
 
 **Auto-pause:** with the keyboard shortcut, the app presses <kbd>Esc</kbd> in the game before opening and again after closing. With a controller combo that includes <kbd>Select</kbd> or <kbd>Start</kbd>, the button itself already pauses, so no Esc is sent. Turn it off with **Pause the game when opening the panel** in the tray, or change the key with `pause_key`.
 
@@ -193,7 +193,7 @@ Controller buttons go by position, so the same button works on Xbox, PlayStation
 
 ---
 
-## Trophy Room
+## 🏅 Trophy Room
 
 Your whole library, outside the game, to decide what to hunt next. Open it from the tray.
 
@@ -229,7 +229,7 @@ Controller: <kbd>LB</kbd> / <kbd>RB</kbd> switch section, D-pad moves, <kbd>▼<
 
 ---
 
-## Known boss fights (Limitations)
+## 🐉 Known boss fights (Limitations)
 
 **Both systems**
 
@@ -261,7 +261,7 @@ Tested it somewhere else? [Tell us](https://github.com/Taresu/Guide2Achieve/issu
 
 ---
 
-## Hidden achievements (FAQ)
+## ❓ Hidden achievements (FAQ)
 
 Click to reveal.
 
@@ -295,7 +295,7 @@ Click to reveal.
 
 ---
 
-## Contributing
+## 🤝 Contributing
 
 Bug reports, testing on other distros, translations and code are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
@@ -318,7 +318,7 @@ The README images are rendered by the app's own drawing code with a fictional li
 
 ---
 
-## Testers
+## 🧪 Testers
 
 Thank you to everyone who tests Guide2Achieve and helps make it better! Testers can be credited here by their GitHub username or by their preferred name, with their permission.
 
@@ -326,7 +326,7 @@ Thank you to everyone who tests Guide2Achieve and helps make it better! Testers 
 
 ---
 
-## License
+## 📄 License
 
 [MIT](LICENSE). Code, trophy icons and sounds are original. Dependencies have their own licenses. Guide2Achieve is an independent project, not affiliated with Valve or Sony.
 
