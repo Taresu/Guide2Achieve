@@ -21,6 +21,7 @@ def combo_pauses_game(combo: list[int]) -> bool:
 
 class PanelController(QObject):
     _loaded = Signal(object)
+    _reloaded = Signal(object)
 
     def __init__(self, panel, loader: Callable[[], object], watcher, pauser=None,
                  focus_delay_ms: int = 180, running: Callable[[], bool] | None = None,
@@ -42,6 +43,7 @@ class PanelController(QObject):
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="g2a-panel")
         self._loading = False
         self._loaded.connect(self._show)
+        self._reloaded.connect(panel.update_data)
         panel.closed.connect(self._on_closed)
         watcher.nav.connect(self._on_nav)
 
@@ -106,6 +108,18 @@ class PanelController(QObject):
             if game_running:
                 self._pause_now()
         self._pool.submit(self._load)
+
+    def stats_changed(self, appid: int) -> None:
+        """Steam rewrote a game's stats: refresh the open panel if it shows that game."""
+        if self._panel.isVisible() and self._panel.data_appid() == appid:
+            self._pool.submit(self._reload)
+
+    def _reload(self) -> None:
+        try:
+            data = self._loader()
+        except Exception:
+            data = None
+        self._reloaded.emit(data)
 
     def _load(self) -> None:
         try:

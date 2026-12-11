@@ -390,6 +390,31 @@ class PanelWindow(QWidget):
         self.close_card()
         self._index = 0
         self._search.setText("")
+        self._set_header(data)
+        self._rebuild()
+
+    def data_appid(self) -> int | None:
+        return self._data.appid if self._data is not None else None
+
+    def update_data(self, data) -> None:
+        """New values for the game on screen, keeping filter, sort, search, selection and the open card."""
+        if data is None or self._data is None or data.appid != self._data.appid:
+            return
+        self._data = data
+        self._set_header(data)
+        self._rebuild()
+        if self.card_row is not None:
+            new = next((r for r in data.rows if r.api_name == self.card_row.api_name), None)
+            if new is None:
+                self.close_card()
+                return
+            index = self.card_index
+            self.open_card(new)
+            self.card_index = min(index, len(self._card_buttons()) - 1)
+            self._card.highlight(self.card_index, focus_outline(ViewItem("row", new.tier, row=new)),
+                                 self._card_buttons())
+
+    def _set_header(self, data) -> None:
         stats = panel_stats(data.rows)
         title = data.game if (data.is_running or self.embedded) else strings.PANEL_LAST_GAME.format(game=data.game)
         progress = strings.PANEL_PROGRESS.format(unlocked=stats.unlocked, total=stats.total, pct=stats.percent)
@@ -399,7 +424,6 @@ class PanelWindow(QWidget):
         self._tier_bar.set_stats(stats)
         self._tier_bar.show()
         self._sala_button.setVisible(not self.embedded and not data.is_running)  # the Trophy Room is for outside games
-        self._rebuild()
 
     def show_message(self, text: str) -> None:
         self._data = None

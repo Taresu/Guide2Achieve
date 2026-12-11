@@ -458,3 +458,28 @@ def test_dpad_still_switches_filter_with_manual_store(qtbot, tmp_path):
     w, manual = _manual_panel(qtbot, tmp_path)
     w.handle_nav(NavAction.RIGHT)
     assert w.filter is not Filter.ALL and manual.for_app(10) == {}
+
+
+def test_update_data_keeps_view_state(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(data())
+    w.handle_nav(NavAction.RIGHT)                    # filter: Locked
+    pending = w.filter
+    _open_card_on(w, "S")
+    index = w.current_index()
+    rows = [replace(r, progress=Progress(5, 10, "steam")) if r.api_name == "S" else r for r in rows3()]
+    w.update_data(PanelData(10, "Test Game", rows, True))
+    assert w.filter is pending and w.current_index() == index
+    assert w.card_row is not None and w.card_row.progress == Progress(5, 10, "steam")
+    assert w.progress_label(_row(w, "S")) == "5/10"
+    w.update_data(PanelData(99, "Other", rows3(), True))   # another game: ignored
+    assert w.progress_label(_row(w, "S")) == "5/10"
+    w.update_data(None)                                     # loader failed: keep what is shown
+    assert w.progress_label(_row(w, "S")) == "5/10"

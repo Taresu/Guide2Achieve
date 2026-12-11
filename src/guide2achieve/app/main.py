@@ -152,6 +152,7 @@ def main() -> int:
     panel_ctl = PanelController(panel, load_current, gamepad, pauser=pauser,
                                 running=lambda: bool(running_games()), blocked=sala_active)
     gamepad.combo_pressed.connect(lambda: panel_ctl.toggle(skip_pause=combo_pauses_game(settings.pad_combo)))
+    watcher.stats_changed.connect(panel_ctl.stats_changed)
 
     hotkey = GlobalHotkey(settings.panel_hotkey)
     hotkey.pressed.connect(panel_ctl.key_pressed)

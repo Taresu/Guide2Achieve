@@ -176,3 +176,21 @@ def test_hotkey_ignored_while_blocked(qtbot):
     c.key_released()
     qtbot.wait(100)
     assert not panel.isVisible()
+
+
+def test_stats_change_reloads_open_panel_only(qtbot):
+    calls = []
+
+    def loader():
+        calls.append(1)
+        return data()
+
+    panel, watcher, c = setup(qtbot, loader)
+    c.stats_changed(10)                              # panel hidden: nothing to refresh
+    assert calls == []
+    c.toggle()
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    calls.clear()
+    c.stats_changed(99)                              # another game
+    c.stats_changed(10)
+    qtbot.waitUntil(lambda: calls == [1], timeout=2000)
