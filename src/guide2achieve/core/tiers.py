@@ -42,6 +42,15 @@ class RarityBand(Enum):
             lower = upper
         return f"{self.label} (≥ {lower:g}% · ≤ 100%)"
 
+    @property
+    def midpoint(self) -> float:
+        lower = 0.0
+        for upper, band in BANDS:
+            if band is self:
+                return (lower + upper) / 2
+            lower = upper
+        return (lower + 100) / 2
+
 
 GOLD_BELOW = 10.0
 SILVER_BELOW = 30.0

@@ -28,6 +28,17 @@ def test_rarity_filter_combines_with_search(qtbot):
     assert target.api_name in row_names(w)
 
 
+def test_rarity_filter_displays_midpoint_color(qtbot):
+    from guide2achieve.core.tiers import RarityBand
+    from guide2achieve.ui.text_paint import rarity_color
+
+    w = make(qtbot)
+    band = RarityBand.UNCOMMON
+    icon = w._rarity.itemIcon(w._rarity.findData(band.value))
+    assert icon.pixmap(14, 14).toImage().pixelColor(7, 7).name() == rarity_color(band.midpoint).name()
+    assert w._rarity.itemIcon(w._rarity.findData("unknown")).isNull()
+
+
 def test_flags_take_focus_and_stay_on_top(qtbot):
     w = PanelWindow(FakeIcons())
     qtbot.addWidget(w)

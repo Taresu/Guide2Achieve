@@ -21,9 +21,10 @@ from guide2achieve.core.panel_model import (
 )
 from guide2achieve.core.guides import guide_links
 from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_parts, progress_tip
-from guide2achieve.core.tiers import RarityBand, Tier, format_percent
+from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
+from guide2achieve.ui.rarity import populate_rarity_filter
 from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
 from guide2achieve.ui.text_paint import (
     SECRET_INK, draw_secret_frame, draw_secret_mark, secret_font,
@@ -388,10 +389,7 @@ class PanelWindow(MarkClicks, QWidget):
         self._sort = QLabel()
         self._search = QLineEdit()
         self._rarity = QComboBox()
-        self._rarity.addItem(strings.RARITY_ALL, "")
-        for band in RarityBand:
-            self._rarity.addItem(band.filter_label, band.value)
-        self._rarity.addItem(strings.RARITY_UNKNOWN, "unknown")
+        populate_rarity_filter(self._rarity)
         self._rarity.setFocusPolicy(Qt.NoFocus)
         self._rarity.currentIndexChanged.connect(self._rarity_changed)
         self._search.setPlaceholderText(strings.PANEL_SEARCH)

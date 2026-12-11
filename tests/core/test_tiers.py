@@ -39,3 +39,6 @@ def test_filter_labels_make_boundaries_explicit():
     assert RarityBand.LEGENDARY.filter_label == "Legendary (< 1%)"
     assert RarityBand.ULTRA_RARE.filter_label == "Ultra rare (≥ 1% · < 5%)"
     assert RarityBand.NEAR_UNIVERSAL.filter_label == "Almost universal (≥ 90% · ≤ 100%)"
+    assert RarityBand.LEGENDARY.midpoint == 0.5
+    assert RarityBand.ULTRA_RARE.midpoint == 3.0
+    assert RarityBand.NEAR_UNIVERSAL.midpoint == 95.0

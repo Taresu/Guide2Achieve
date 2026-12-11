@@ -13,10 +13,11 @@ from PySide6.QtWidgets import (
 from guide2achieve import strings
 from guide2achieve.core.collection import BANDS, in_bands
 from guide2achieve.core.panel_model import fold
-from guide2achieve.core.tiers import RarityBand, format_percent
+from guide2achieve.core.tiers import format_percent
 from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
+from guide2achieve.ui.rarity import populate_rarity_filter
 from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
 from guide2achieve.core.progress import highlight_parts, progress_tip
 from guide2achieve.ui.text_paint import (
@@ -215,10 +216,7 @@ class MissingView(MarkClicks, QWidget):
         self._count = QLabel()
         self._search = QLineEdit()
         self._rarity = QComboBox()
-        self._rarity.addItem(strings.RARITY_ALL, "")
-        for band in RarityBand:
-            self._rarity.addItem(band.filter_label, band.value)
-        self._rarity.addItem(strings.RARITY_UNKNOWN, "unknown")
+        populate_rarity_filter(self._rarity)
         self._rarity.currentIndexChanged.connect(self._refresh)
         self._search.setPlaceholderText(strings.PANEL_SEARCH)
         self._search.textChanged.connect(self._on_search)

@@ -6,7 +6,7 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 
 ## 0.3.0rc1 — pre-release
 
-- Rarity labels and filters, searchable achievement categories, and clearer global percentage ranges.
+- Rarity labels and filters with representative colors, searchable achievement categories, and clearer global percentage ranges.
 - Secret achievements conceal their names until revealed, with a subtler outline and clearer instructions.
 - Proportional scrollbars with a usable minimum handle size.
 - Correct version comparisons for release candidates and final releases.
