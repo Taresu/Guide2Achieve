@@ -97,3 +97,13 @@ def test_reveal_all_secrets_link_toggles_and_reports(qtbot):
     assert sig.args == [True] and v.description_for(v._model.rows()[0]) == "spoiler"
     v.set_reveal_all(False)
     assert v.description_for(v._model.rows()[0]) != "spoiler"
+
+
+def test_revealed_secret_without_description_says_so(qtbot):
+    from guide2achieve import strings
+
+    v = MissingView(FakeIcons())
+    qtbot.addWidget(v)
+    v.set_rows([r(1, 10.0, desc="", hidden=True)])
+    v.set_reveal_all(True)
+    assert v.description_for(v._model.rows()[0]) == strings.SALA_SECRET_UNKNOWN

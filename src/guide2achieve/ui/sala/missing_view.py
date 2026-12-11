@@ -17,7 +17,7 @@ from guide2achieve.core.tiers import format_percent
 from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
-from guide2achieve.ui.sala.common import desc_visible, secrets_link
+from guide2achieve.ui.sala.common import desc_visible, secrets_link, shown_description
 from guide2achieve.ui.tier_bar import TIER_COLORS
 
 Filt = Literal["pending", "all", "unlocked"]
@@ -245,7 +245,7 @@ class MissingView(QWidget):
         self._refresh()
 
     def description_for(self, a: AchRow) -> str:
-        return a.description if desc_visible(a, self.revealed, self.reveal_all) else strings.SALA_SECRET
+        return shown_description(a, self.revealed, self.reveal_all)
 
     def set_reveal_all(self, on: bool, notify: bool = False) -> None:
         self.reveal_all = bool(on)

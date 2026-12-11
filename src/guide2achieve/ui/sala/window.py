@@ -290,7 +290,8 @@ class SalaWindow(QMainWindow):
 
     # ---------- sync ----------
     def _sync_local(self) -> None:
-        sync = LibrarySync(None, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root)
+        sync = LibrarySync(None, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root,
+                           lang=self.ctx.lang)
 
         def run() -> None:
             try:
@@ -317,7 +318,8 @@ class SalaWindow(QMainWindow):
         if self._worker is not None and self._worker.is_running():
             return
         api = self.ctx.api_factory(key, self.ctx.user.steamid64, self.ctx.lang)
-        sync = LibrarySync(api, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root)
+        sync = LibrarySync(api, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root,
+                           lang=self.ctx.lang)
         self._worker = SyncWorker(sync)
         self._worker.progress.connect(self._on_sync_progress)  # a method (not a lambda): Qt disconnects it if the window dies
         self._worker.finished.connect(self._on_sync_finished)

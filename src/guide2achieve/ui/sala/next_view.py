@@ -16,7 +16,7 @@ from guide2achieve.core.collection import easiest_overall, next_by_game
 from guide2achieve.core.tiers import format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
-from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons, desc_visible, secrets_link, stats_from_game
+from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons, desc_visible, secrets_link, shown_description, stats_from_game
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 
 Mode = Literal["game", "overall"]
@@ -206,7 +206,7 @@ class NextView(QWidget):
         self._rebuild()
 
     def description_for(self, a) -> str:
-        return a.description if desc_visible(a, self.revealed, self.reveal_all) else strings.SALA_SECRET
+        return shown_description(a, self.revealed, self.reveal_all)
 
     def set_reveal_all(self, on: bool, notify: bool = False) -> None:
         self.reveal_all = bool(on)

@@ -161,3 +161,12 @@ def test_player_403_skips_that_game_only(tmp_path):
     db, s = sync(tmp_path, api)
     rep = s.run()
     assert rep.error_kind is None and rep.synced == 1 and rep.skipped == 1
+
+
+def test_hidden_descriptions_come_from_local_schema(tmp_path, make_schema, make_userstats):
+    make_schema(10, [{"stat": 1, "bit": 0, "name": "A", "hidden": 1, "desc": "Secret text"}])
+    make_userstats(5, 10, {1: {"data": 0, "times": {}}})
+    api = FakeApi([OwnedGame(10, "Game", 5, 900)], {10: [SchemaAchievement("A", "A", "", True, "", "")]}, {10: {"A": None}})
+    db, s = sync(tmp_path, api)
+    s.run()
+    assert [a.description for a in db.achievements(10)] == ["Secret text"]

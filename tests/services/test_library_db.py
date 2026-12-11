@@ -74,3 +74,19 @@ def test_db_path_per_account(tmp_path, monkeypatch):
 
     monkeypatch.setattr(m, "cache_dir", lambda: tmp_path)
     assert db_path(7656) == tmp_path / "library-7656.sqlite3"
+
+
+def test_empty_api_description_keeps_the_known_one(tmp_path):
+    """The Web API omits hidden achievements' descriptions: never erase one we already have."""
+    db = make(tmp_path)
+    db.set_schema(10, [SchemaAchievement("A", "Aa", "da", False, "a.jpg", "ag.jpg"),
+                       SchemaAchievement("B", "Bb", "", True, "b.jpg", "bg.jpg")])
+    assert {a.api_name: a.description for a in db.achievements(10)} == {"A": "da", "B": "db"}
+
+
+def test_fill_descriptions_only_where_missing(tmp_path):
+    db = make(tmp_path)
+    db.set_schema(10, [SchemaAchievement("C", "Cc", "", True, "", "")])
+    db.set_schema(10, [SchemaAchievement("A", "Aa", "da", False, "", ""), SchemaAchievement("C", "Cc", "", True, "", "")])
+    db.fill_descriptions(10, {"A": "other", "C": "local desc"})
+    assert {a.api_name: a.description for a in db.achievements(10)} == {"A": "da", "C": "local desc"}
