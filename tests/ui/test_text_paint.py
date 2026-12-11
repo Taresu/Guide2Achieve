@@ -25,3 +25,10 @@ def test_layout_parts_elides_and_keeps_bold_flags(qtbot):
 def test_desc_html_bolds_the_amount_and_escapes():
     assert desc_html("Have 1,000 coins & gems") == "Have <b>1,000</b> coins &amp; gems"
     assert desc_html("Find every room") == "Find every room"
+
+
+def test_counter_fonts_keep_the_number_close_to_the_question_mark(qtbot):
+    from guide2achieve.ui.text_paint import counter_fonts
+
+    font, mark = counter_fonts()
+    assert font.pixelSize() == 13 and mark.pixelSize() == 15 and mark.bold()

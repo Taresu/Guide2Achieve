@@ -71,3 +71,14 @@ def bold_of(font: QFont, grow: int = 0) -> QFont:
         b.setPixelSize(max(1, font.pixelSize()) + grow) if font.pixelSize() > 0 else b.setPointSize(
             font.pointSize() + grow)
     return b
+
+
+def counter_fonts(px: int = 13) -> tuple[QFont, QFont]:
+    """The counter (`37/100`, `/150`) and its `?`, two pixels larger and bold: the same look everywhere."""
+    font = QFont()
+    font.setPixelSize(px)
+    font.setWeight(QFont.DemiBold)
+    mark = QFont(font)
+    mark.setPixelSize(px + 2)
+    mark.setBold(True)
+    return font, mark

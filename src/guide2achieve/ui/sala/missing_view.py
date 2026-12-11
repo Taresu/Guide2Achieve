@@ -18,7 +18,7 @@ from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.core.progress import highlight_parts, progress_tip
-from guide2achieve.ui.text_paint import bold_of, counter_parts, draw_parts
+from guide2achieve.ui.text_paint import bold_of, counter_fonts, counter_parts, draw_parts, parts_width
 from guide2achieve.ui.sala.common import desc_visible, progress_text, secrets_link, shown_description
 from guide2achieve.ui.tier_bar import TIER_COLORS
 
@@ -146,11 +146,11 @@ class _Delegate(QStyledItemDelegate):
             p.setFont(f)
             p.setPen(TEXT)
             counter = self._v.progress_text_for(a)
-            cw = QFontMetrics(f).horizontalAdvance(counter) + 18 if counter else 0
+            cw = parts_width(counter_parts(counter), *counter_fonts()) + 12 if counter else 0
             p.drawText(QRect(x, r.top() + 8, w - cw, 20), Qt.AlignLeft | Qt.AlignVCenter,
                        QFontMetrics(f).elidedText(a.name, Qt.ElideRight, w - cw))
             if counter:
-                draw_parts(p, QRect(x, r.top() + 8, w, 20), counter_parts(counter), f, bold_of(f, 3), align_right=True)
+                draw_parts(p, QRect(x, r.top() + 8, w, 20), counter_parts(counter), *counter_fonts(), align_right=True)
             f = _font(12)
             p.setFont(f)
             p.setPen(MUTED)

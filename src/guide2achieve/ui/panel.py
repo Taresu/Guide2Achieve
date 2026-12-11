@@ -24,7 +24,7 @@ from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_p
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
-from guide2achieve.ui.text_paint import bold_of, counter_parts, desc_html, draw_parts
+from guide2achieve.ui.text_paint import bold_of, counter_fonts, counter_parts, desc_html, draw_parts, parts_width
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 from guide2achieve.ui.trophies import trophy_pixmap
 
@@ -157,7 +157,9 @@ class _Delegate(QStyledItemDelegate):
         rarity = " · ".join(x for x in parts if x)
         date = format_unlock_date(row.unlocked_at or 0) if done else ""
         counter = "" if done else self._panel.progress_label(row)
-        right_w = meta_column_width(QFontMetrics(meta_font), [rarity, date, counter + "  "])  # bold, larger ?
+        cfont, cmark = counter_fonts()
+        right_w = max(meta_column_width(QFontMetrics(meta_font), [rarity, date]),
+                      parts_width(counter_parts(counter), cfont, cmark) + 30)
         x = icon.right() + 12
         text_w = r.right() - right_w - x
         name_font = _font(14, QFont.DemiBold)
@@ -179,8 +181,8 @@ class _Delegate(QStyledItemDelegate):
             p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, date)
         elif counter:
             p.setPen(TEXT)
-            draw_parts(p, QRect(rx, r.top() + 32, right_w - 14, 18), counter_parts(counter), meta_font,
-                       bold_of(meta_font, 3), align_right=True)
+            draw_parts(p, QRect(rx, r.top() + 30, right_w - 14, 22), counter_parts(counter), cfont, cmark,
+                       align_right=True)
             frac = row.progress.fraction()
             if frac is not None:  # thin bar along the bottom of the row, in the tier's color
                 track = QRect(x, r.bottom() - 5, r.right() - 14 - x, 3)

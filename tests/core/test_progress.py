@@ -352,3 +352,58 @@ def test_huge_decimal_part_does_not_raise():
 
     assert target_from_text("Get 1." + "5" * 5000 + "k coins") is None
     target_from_text("Get 1." + "5" * 5000 + " million coins")          # no ValueError
+
+
+def _read_back(text: str, lang: str) -> tuple[int, int | None]:
+    """Turns "1,5 quintilhão (1,5 × 10¹⁸)" back into numbers: (value from the name, value from the power)."""
+    import re
+    from fractions import Fraction
+
+    from guide2achieve import strings
+
+    sup = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+    dec, thou = strings.DECIMAL_SEP, strings.THOUSANDS_SEP
+
+    def num(s: str) -> Fraction:
+        s = s.replace(thou, "").replace(dec, ".")
+        return Fraction(s)
+
+    def power(s: str) -> int:
+        m = re.fullmatch(r"(?:(\S+) × )?10(\S+)", s)
+        mant = num(m.group(1)) if m.group(1) else Fraction(1)
+        value = mant * 10 ** int(m.group(2).translate(sup))
+        assert value.denominator == 1, s
+        return int(value)
+
+    m = re.fullmatch(r"(\S+) (\S+) \((.+)\)", text)
+    if not m:
+        if "10" in text and ("×" in text or text.translate(sup) != text):
+            return power(text), None
+        return int(num(text)), None
+    names = {w: 10 ** (6 + 3 * i) for i, pair in enumerate(strings.SCALES + strings.LARGE_SCALES) for w in pair}
+    named = num(m.group(1)) * names[m.group(2)]
+    assert named.denominator == 1, text
+    return int(named), power(m.group(3))
+
+
+def test_names_and_powers_add_up_to_the_number():
+    import random
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import format_count
+
+    rnd = random.Random(42)
+    samples = [10 ** e for e in range(0, 340)] + [15 * 10 ** 17, 123456789 * 10 ** 10, 999_999, 1_000_001,
+                                                 2 * 10 ** 15 + 1, 10 ** 303 * 7]
+    samples += [rnd.randrange(1, 10 ** rnd.randrange(1, 320)) for _ in range(3000)]
+    for lang in ("en", "pt-BR"):
+        strings.set_language(lang)
+        try:
+            for n in samples:
+                text = format_count(n)
+                named, powered = _read_back(text, lang)
+                assert named == n, (lang, n, text)
+                if powered is not None:
+                    assert powered == n, (lang, n, text)
+        finally:
+            strings.set_language("en")
