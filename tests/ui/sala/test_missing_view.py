@@ -139,3 +139,21 @@ def test_missing_model_tooltip_explains_unknown(qtbot):
     m.apply("pending", set(), "", "percent", True)
     assert m.data(m.index(0), Qt.ToolTipRole) == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT   # no −1/+1 here
     assert m.data(m.index(1), Qt.ToolTipRole) is None
+
+
+def test_missing_view_question_mark_shows_the_balloon(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import Progress
+
+    v = MissingView(FakeIcons())
+    qtbot.addWidget(v)
+    v.set_rows([replace(r(1, 50.0), progress=Progress(0, 500, "unknown")), r(2, 40.0)])
+    v.resize(1000, 500)
+    v.show()
+    v.grab()
+    rect = v.mark_rect(0)
+    assert rect is not None and v.click_at(0, rect.center()) is True
+    assert v.last_tip == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
+    assert v.mark_rect(1) is None

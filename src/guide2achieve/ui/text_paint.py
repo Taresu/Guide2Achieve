@@ -54,14 +54,51 @@ def parts_width(parts: Parts, font: QFont, bold: QFont) -> int:
 
 
 def draw_parts(p: QPainter, rect: QRect, parts: Parts, font: QFont, bold: QFont,
-               align_right: bool = False) -> None:
-    """Draws the parts on one line, vertically centred; left-aligned ones are elided to the rect."""
+               align_right: bool = False) -> list[QRect]:
+    """Draws the parts on one line, vertically centred; left-aligned ones are elided to the rect.
+
+    Returns where each drawn part ended up (the `?` of a counter is clickable).
+    """
     laid = layout_parts(parts, font, bold, rect.width())
     shift = rect.width() - parts_width([(t, b) for t, b, _ in laid], font, bold) if align_right else 0
+    out = []
     for text, is_bold, x in laid:
-        p.setFont(bold if is_bold else font)
-        p.drawText(QRect(rect.left() + shift + x, rect.top(), rect.width(), rect.height()),
-                   Qt.AlignLeft | Qt.AlignVCenter, text)
+        f = bold if is_bold else font
+        p.setFont(f)
+        left = rect.left() + shift + x
+        p.drawText(QRect(left, rect.top(), rect.width(), rect.height()), Qt.AlignLeft | Qt.AlignVCenter, text)
+        out.append(QRect(left, rect.top(), QFontMetrics(f).horizontalAdvance(text), rect.height()))
+    return out
+
+
+class MarkClicks:
+    """Mixin for list views: a click on a counter's `?` shows the explanation in a balloon."""
+
+    last_tip = ""
+
+    def _marks(self) -> dict:
+        if not hasattr(self, "_mark_rects"):
+            self._mark_rects = {}
+        return self._mark_rects
+
+    def record_mark(self, row: int, counter: str, rects: list[QRect]) -> None:
+        if counter.startswith("?") and rects:
+            self._marks()[row] = rects[0].adjusted(-6, -4, 6, 4)  # a comfortable target around the glyph
+        else:
+            self._marks().pop(row, None)
+
+    def mark_rect(self, row: int) -> QRect | None:
+        return self._marks().get(row)
+
+    def show_mark_tip(self, row: int, pos, tip: str, viewport) -> bool:
+        rect = self._marks().get(row)
+        if rect is None or not tip or not rect.contains(pos):
+            return False
+        from PySide6.QtWidgets import QToolTip
+
+        QToolTip.showText(viewport.mapToGlobal(pos), tip, viewport)
+        self.last_tip = tip
+        return True
 
 
 def bold_of(font: QFont, grow: int = 0) -> QFont:

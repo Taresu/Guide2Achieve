@@ -10,7 +10,7 @@ from html import escape
 from PySide6.QtCore import (
     QAbstractListModel, QModelIndex, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal,
 )
-from PySide6.QtGui import QColor, QDesktopServices, QFont, QFontMetrics, QGuiApplication, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QCursor, QDesktopServices, QFont, QFontMetrics, QGuiApplication, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
@@ -24,7 +24,7 @@ from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_p
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
-from guide2achieve.ui.text_paint import bold_of, counter_fonts, rarity_color, counter_parts, desc_html, draw_parts, parts_width
+from guide2achieve.ui.text_paint import MarkClicks, bold_of, counter_fonts, rarity_color, counter_parts, desc_html, draw_parts, parts_width
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 from guide2achieve.ui.trophies import trophy_pixmap
 
@@ -128,7 +128,7 @@ class _Delegate(QStyledItemDelegate):
         if it.kind == "section":
             self._paint_section(p, r, it)
         else:
-            self._paint_row(p, r, it)
+            self._paint_row(p, r, it, index.row())
         p.restore()
 
     def _paint_section(self, p: QPainter, r: QRect, it: ViewItem) -> None:
@@ -137,9 +137,10 @@ class _Delegate(QStyledItemDelegate):
         p.setFont(_font(14, QFont.DemiBold))
         p.drawText(r.adjusted(38, 0, -16, 0), Qt.AlignVCenter | Qt.AlignLeft, section_text(it))
 
-    def _paint_row(self, p: QPainter, r: QRect, it: ViewItem) -> None:
+    def _paint_row(self, p: QPainter, r: QRect, it: ViewItem, i: int = -1) -> None:
         row = it.row
         done = row.unlocked_at is not None
+        self._panel.record_mark(i, "", [])  # set again below when this row shows a ?
         icon = QRect(r.left() + 14, r.top() + (r.height() - 48) // 2, 48, 48)
         pm = self._panel.icon_pixmap(row.icon if done else row.icon_gray)
         if pm is not None and not pm.isNull():
@@ -190,8 +191,9 @@ class _Delegate(QStyledItemDelegate):
             p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, date)
         elif counter:
             p.setPen(TEXT)
-            draw_parts(p, QRect(rx, r.top() + 30, right_w - 14, 22), counter_parts(counter), cfont, cmark,
-                       align_right=True)
+            drawn = draw_parts(p, QRect(rx, r.top() + 30, right_w - 14, 22), counter_parts(counter), cfont, cmark,
+                               align_right=True)
+            self._panel.record_mark(i, counter, drawn)
             frac = row.progress.fraction()
             if frac is not None:  # thin bar along the bottom of the row, in the tier's color
                 track = QRect(x, r.bottom() - 5, r.right() - 14 - x, 3)
@@ -311,7 +313,7 @@ class _DetailCard(QFrame):
             b.setStyleSheet(f"border: 2px solid {border};{extra}")
 
 
-class PanelWindow(QWidget):
+class PanelWindow(MarkClicks, QWidget):
     closed = Signal()
     reveal_all_changed = Signal(bool)
     back_requested = Signal()       # embedded mode: "back" (▶/Esc) asks the owner window to leave
@@ -669,10 +671,19 @@ class PanelWindow(QWidget):
     def _on_click(self, index) -> None:
         if not index.isValid():
             return
-        self._index = index.row()
+        self.click_at(index.row(), self._list.viewport().mapFromGlobal(QCursor.pos()))
+
+    def click_at(self, i: int, pos) -> bool:
+        """A click on row `i` at `pos` (viewport coordinates); True when it showed the `?` balloon."""
+        row = self._model.items[i].row if i < len(self._model.items) else None
+        if row is not None and self.show_mark_tip(i, pos, progress_tip(row.progress, self._manual is not None),
+                                                  self._list.viewport()):
+            return True
+        self._index = i
         self._confirm()  # section: expand/collapse; concealed hidden achievement: reveal for a few seconds
         self._list.viewport().update()
         self.setFocus()
+        return False
 
     def _hide_again(self, api: str) -> None:
         if api in self.revealed:

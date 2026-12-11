@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Literal
 
 from PySide6.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
+from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
     QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
@@ -18,7 +18,7 @@ from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.core.progress import highlight_parts, progress_tip
-from guide2achieve.ui.text_paint import rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
+from guide2achieve.ui.text_paint import MarkClicks, rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
 from guide2achieve.ui.sala.common import desc_visible, progress_text, secrets_link, shown_description
 from guide2achieve.ui.tier_bar import TIER_COLORS
 
@@ -149,8 +149,11 @@ class _Delegate(QStyledItemDelegate):
             cw = parts_width(counter_parts(counter), *counter_fonts()) + 12 if counter else 0
             p.drawText(QRect(x, r.top() + 8, w - cw, 20), Qt.AlignLeft | Qt.AlignVCenter,
                        QFontMetrics(f).elidedText(a.name, Qt.ElideRight, w - cw))
+            drawn = []
             if counter:
-                draw_parts(p, QRect(x, r.top() + 8, w, 20), counter_parts(counter), *counter_fonts(), align_right=True)
+                drawn = draw_parts(p, QRect(x, r.top() + 8, w, 20), counter_parts(counter), *counter_fonts(),
+                                   align_right=True)
+            self._v.record_mark(index.row(), counter, drawn)
             f = _font(12)
             p.setFont(f)
             p.setPen(MUTED)
@@ -166,7 +169,7 @@ class _Delegate(QStyledItemDelegate):
         p.restore()
 
 
-class MissingView(QWidget):
+class MissingView(MarkClicks, QWidget):
     open_game = Signal(int)
     reveal_all_changed = Signal(bool)
 
@@ -318,11 +321,19 @@ class MissingView(QWidget):
         self._refresh()
 
     def _on_click(self, idx) -> None:
-        self._index = idx.row()
+        self.click_at(idx.row(), self._list.viewport().mapFromGlobal(QCursor.pos()))
+
+    def click_at(self, i: int, pos) -> bool:
+        """A click on row `i`; True when it hit the counter's `?` and showed the explanation."""
+        rows = self._model.rows()
+        if i < len(rows) and self.show_mark_tip(i, pos, progress_tip(rows[i].progress), self._list.viewport()):
+            return True
+        self._index = i
         a = self._model.rows()[self._index]
         if not desc_visible(a, self.revealed, self.reveal_all):  # a click reveals this one only
             self.revealed.add((a.appid, a.api_name))
         self._list.viewport().update()
+        return False
 
     def _confirm(self) -> None:
         rows = self._model.rows()

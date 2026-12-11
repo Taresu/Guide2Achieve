@@ -732,3 +732,19 @@ def test_embedded_panel_has_no_x(qtbot):
     qtbot.addWidget(w)
     w.show_data(PanelData(10, "Test Game", rows3(), False))
     assert w._close_button.isHidden()
+
+
+def test_clicking_the_question_mark_shows_the_balloon(qtbot, tmp_path):
+    from guide2achieve import strings
+
+    w, _ = _manual_panel(qtbot, tmp_path, _unknown_rows(300))
+    w.resize(560, 800)
+    w.show()
+    w.grab()                                                       # paint: the rows record where their ? is
+    i = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "S")
+    rect = w.mark_rect(i)
+    assert rect is not None
+    assert w.click_at(i, rect.center()) is True                    # the balloon, not the card
+    assert w.last_tip == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT and w.card_row is None
+    other = next(j for j, it in enumerate(w.items()) if it.row and it.row.api_name != "S")
+    assert w.mark_rect(other) is None
