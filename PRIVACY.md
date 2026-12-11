@@ -1,6 +1,6 @@
 # Privacy notice / Aviso de privacidade
 
-This notice describes the experimental `feat/windows` version of Guide2Achieve. It covers the application, not the independent practices of Steam, GitHub or other services. The project is under development; revisit this notice when updating.
+This notice describes Guide2Achieve, including its experimental Windows support. It covers the application, not the independent practices of Steam, GitHub or other services. The project is under development; revisit this notice when updating.
 
 ## Data used and why
 

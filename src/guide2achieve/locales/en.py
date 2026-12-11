@@ -119,7 +119,7 @@ KEY_STEPS = (
     "<p style='margin:0 0 12px 0; line-height:140%'><b>2.</b> In <b>Domain Name</b>, type <b>localhost</b> and generate the key.</p>"
     "<p style='margin:0; line-height:140%'><b>3.</b> Paste the key below. It stays on this computer and is sent to the Steam Web API to read your profile, games and achievements.</p>"
     "<p>Steam's API terms restrict sharing keys. Whether using a personal key in this app is permitted has not been confirmed with Valve.</p>"
-    "<p><a href=\"https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md\" style=\"color:#9fb4ff\">Privacy notice</a></p>"
+    "<p><a href=\"https://github.com/Taresu/Guide2Achieve/blob/main/PRIVACY.md\" style=\"color:#9fb4ff\">Privacy notice</a></p>"
     "</div>"
 )
 KEY_PLACEHOLDER = "Paste your Steam Web API key here"

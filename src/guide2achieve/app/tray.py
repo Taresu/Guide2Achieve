@@ -78,7 +78,7 @@ class Tray:
         if restart is not None:
             menu.addAction(strings.MENU_RESTART).triggered.connect(lambda: restart())
         menu.addAction(strings.MENU_PRIVACY).triggered.connect(
-            lambda: webbrowser.open("https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md"))
+            lambda: webbrowser.open("https://github.com/Taresu/Guide2Achieve/blob/main/PRIVACY.md"))
         if clear_local_data is not None:
             menu.addAction(strings.MENU_CLEAR_DATA).triggered.connect(lambda: clear_local_data())
         menu.addAction(strings.MENU_QUIT).triggered.connect(QApplication.quit)

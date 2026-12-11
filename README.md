@@ -75,7 +75,7 @@ It always runs the latest code in the folder. After updating, use **Restart** in
 
 The Windows build is experimental. It has been tested on Windows 11 with The Witcher 3, with notifications working.
 
-**Portable test build:** open the latest successful [Windows build in GitHub Actions](https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml?query=branch%3Afeat%2Fwindows), download the `Guide2Achieve-Windows-portable` artifact, extract the ZIP, and run `Guide2Achieve.exe` inside the extracted folder. GitHub requires a signed-in account to download workflow artifacts. Keep the extracted files together. Open Steam and sign in before starting the app.
+**Portable test build:** open the latest successful [Windows build in GitHub Actions](https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml?query=branch%3Amain), download the `Guide2Achieve-Windows-portable` artifact, extract the ZIP, and run `Guide2Achieve.exe` inside the extracted folder. GitHub requires a signed-in account to download workflow artifacts. Keep the extracted files together. Open Steam and sign in before starting the app.
 
 **Check where a download came from:** each build is attested by GitHub, so you can confirm that a ZIP or executable was built by this repository's workflow and was not changed after: `gh attestation verify Guide2Achieve-Windows-portable.zip -R Taresu/Guide2Achieve` (also works on `Guide2Achieve.exe`). The attestations are listed under [Attestations](https://github.com/Taresu/Guide2Achieve/attestations).
 
@@ -100,7 +100,7 @@ Portable builds do not update automatically: download a newer artifact to update
 5. **Start Guide2Achieve:**
 
    ```powershell
-   uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/feat/windows.zip guide2achieve
+   uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/main.zip guide2achieve
    ```
 
 If `uvx` is already available, skip steps 3 and 4. Look for the trophy icon in the system tray after the app starts. Windows 11 hides new tray icons: if you don't see it, click the **^** arrow next to the clock. To keep it visible, drag it from there onto the taskbar, or turn it on under **Settings → Personalization → Taskbar → Other system tray icons**.

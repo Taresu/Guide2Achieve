@@ -74,7 +74,7 @@ def test_privacy_menu_opens_notice(qtbot, monkeypatch, tmp_path):
     monkeypatch.setattr("webbrowser.open", lambda url: opened.append(url))
     tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub())
     next(a for a in tray._menu.actions() if a.text() == "Privacy notice…").trigger()
-    assert opened == ["https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md"]
+    assert opened == ["https://github.com/Taresu/Guide2Achieve/blob/main/PRIVACY.md"]
 
 
 def test_clear_data_menu_calls_handler(qtbot, monkeypatch, tmp_path):

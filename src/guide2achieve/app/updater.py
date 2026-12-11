@@ -4,7 +4,7 @@ Two channels:
 
 - ``stable``: GitHub releases (pre-releases included while the project has no final release),
   compared by version with the installed package.
-- ``testing``: the latest commit of a branch (e.g. ``feat/windows``), compared by commit SHA.
+- ``testing``: the latest commit of a branch (e.g. ``main``), compared by commit SHA.
 
 Updating runs ``uv tool install --reinstall "guide2achieve @ <zip pinned to a tag or commit>"``
 and restarts the app from the installed tool. The installed source is read from the package's

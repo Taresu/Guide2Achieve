@@ -119,7 +119,7 @@ KEY_STEPS = (
     "<p style='margin:0 0 12px 0; line-height:140%'><b>2.</b> Em <b>Domain Name</b>, escreva <b>localhost</b> e gere a chave.</p>"
     "<p style='margin:0; line-height:140%'><b>3.</b> Cole a chave abaixo. Ela fica neste computador e é enviada à Steam Web API para ler seu perfil, jogos e conquistas.</p>"
     "<p>Os termos da Steam restringem o compartilhamento de chaves. Ainda não confirmamos com a Valve se é permitido usar sua chave neste aplicativo.</p>"
-    "<p><a href=\"https://github.com/Taresu/Guide2Achieve/blob/feat/windows/PRIVACY.md\" style=\"color:#9fb4ff\">Aviso de privacidade</a></p>"
+    "<p><a href=\"https://github.com/Taresu/Guide2Achieve/blob/main/PRIVACY.md\" style=\"color:#9fb4ff\">Aviso de privacidade</a></p>"
     "</div>"
 )
 KEY_PLACEHOLDER = "Cole aqui a chave da Steam Web API"
