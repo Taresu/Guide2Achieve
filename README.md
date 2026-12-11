@@ -16,7 +16,7 @@
 
 > **Status: Pre-release · Active development**
 >
-> Guide2Achieve is usable on Linux and actively evolving. Windows support is experimental and needs real-world testing.
+> Guide2Achieve is usable on Linux and actively evolving. Windows support is experimental: it has been tested on Windows 11 with a real game and needs more real-world testing.
 
 <p align="center">
   <img src="docs/media/notification.gif" alt="A gold trophy slides in over a game, then the Platinum banner fades in" width="720">
@@ -73,7 +73,7 @@ It always runs the latest code in the folder. After updating, use **Restart** in
 <details>
 <summary>Windows (experimental)</summary>
 
-The Windows build is experimental and has not yet been validated with a real game.
+The Windows build is experimental. It has been tested on Windows 11 with The Witcher 3, with notifications working.
 
 **Portable test build:** open the latest successful [Windows build in GitHub Actions](https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml?query=branch%3Afeat%2Fwindows), download the `Guide2Achieve-Windows-portable` artifact, extract the ZIP, and run `Guide2Achieve.exe` inside the extracted folder. GitHub requires a signed-in account to download workflow artifacts. Keep the extracted files together. Open Steam and sign in before starting the app.
 
@@ -103,7 +103,7 @@ Portable builds do not update automatically: download a newer artifact to update
    uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/feat/windows.zip guide2achieve
    ```
 
-If `uvx` is already available, skip steps 3 and 4. Look for the trophy icon in the system tray after the app starts.
+If `uvx` is already available, skip steps 3 and 4. Look for the trophy icon in the system tray after the app starts. Windows 11 hides new tray icons: if you don't see it, click the **^** arrow next to the clock. To keep it visible, drag it from there onto the taskbar, or turn it on under **Settings → Personalization → Taskbar → Other system tray icons**.
 
 The app finds Steam through the registry (`HKCU\Software\Valve\Steam`), falling back to `C:\Program Files (x86)\Steam`. Differences from Linux:
 
@@ -206,7 +206,7 @@ Controller: LB/RB switch section, D-pad moves, ▼ confirms, ▶ goes back. Keyb
 ## Known boss fights (Limitations)
 
 - **Wayland** isn't supported yet; use an X11 session.
-- **Windows** support is experimental and hasn't been tried with a real game yet. Games that read the keyboard through Raw Input may ignore the auto-pause Esc. [Report what you find](https://github.com/Taresu/Guide2Achieve/issues).
+- **Windows** support is experimental; it has been tested on Windows 11 with one game so far. The tray icon starts hidden behind the **^** arrow next to the clock. Games that read the keyboard through Raw Input may ignore the auto-pause Esc. [Report what you find](https://github.com/Taresu/Guide2Achieve/issues).
 - **Double notifications?** Turn off Steam's own achievement notification in its notification settings.
 
 <details>
@@ -278,6 +278,8 @@ The README images are rendered by the app's own drawing code with a fictional li
 ## Testers
 
 Thank you to everyone who tests Guide2Achieve and helps make it better! Testers can be credited here by their GitHub username or by their preferred name, with their permission.
+
+- [@LucasSgarbi](https://github.com/LucasSgarbi): first test on Windows 11, with The Witcher 3.
 
 ---
 
