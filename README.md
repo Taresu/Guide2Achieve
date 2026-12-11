@@ -197,7 +197,7 @@ Controller buttons go by position, so the same button works on Xbox, PlayStation
 | 🔎 | **Search** | just type | — |
 | 🔢 | **Count by hand** (achievement details) | **−1** / **+1** in the details card, or <kbd>←</kbd> <kbd>→</kbd> on the list | **−1** / **+1** in the details card |
 
-**Progress counters:** when a game publishes the count to Steam, the panel shows it (`37/100`) and updates it as soon as Steam saves it. Some games keep the count only inside their own save file (The Witcher 3, for example); for those, keep your own count with **−1** / **+1** in the achievement's details card. A count you keep is marked ✎, is saved only on your computer and is cleared when the achievement unlocks. A few games come with known targets in [`progress_map.json`](src/guide2achieve/assets/progress_map.json); add more through a pull request.
+**Progress counters:** when a game publishes the count to Steam, the panel shows it (`37/100`) and updates it as soon as Steam saves it. Some games keep the count only inside their own save file (The Witcher 3, for example); for those, keep your own count with **−1** / **+1** in the achievement's details card. A count you keep is marked ✎, is saved only on your computer and is cleared when the achievement unlocks. When nothing tracks an achievement but its description names a number (*Have 1,000,000,000 coins*), the panel shows the target as `?/1,000,000,000`; hover over it or open the details card to see why. Hidden achievements show their counter too, while the description stays concealed until you reveal it: a puzzle to solve. A few games come with known targets in [`progress_map.json`](src/guide2achieve/assets/progress_map.json); add more through a pull request.
 
 **Windows and controllers:** Windows can't capture the controller exclusively, so the game also receives the buttons you press in the panel (for example, ▼ can select an option in the game's pause menu). To count by hand on Windows, the keyboard or mouse is safer.
 
@@ -226,7 +226,7 @@ Your whole library, outside the game, to decide what to hunt next. Open it from 
 | **All missing achievements** | Every locked achievement, filtered by global % range |
 | **Games** | Cover grid; open a game to see all its trophies |
 
-Countable achievements show their progress (`37/100`) for games whose Steam files are on this computer.
+Countable achievements show their progress (`37/100`) for games whose Steam files are on this computer, and `?/target` when only the description gives the number.
 
 Hidden achievements keep their description concealed: click one to reveal it, or use **Reveal hidden** to show them all. That choice is remembered.
 
