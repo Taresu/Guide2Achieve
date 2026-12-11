@@ -56,14 +56,14 @@ def _power(n: int) -> str:
 
 
 def format_count(n: int) -> str:
-    """`1,500`; from a quadrillion on, the scale's name and the power (`10 octillion (10²⁸)`)."""
-    if n < 10**15:
+    """`1,500`; from a million on, the scale's name and the power (`100 trillion (10¹⁴)`)."""
+    if n < 10**6:
         return f"{n:,}".replace(",", strings.THOUSANDS_SEP)
-    names = strings.LARGE_SCALES  # (singular, plural) from 10^15, every 10^3
-    i = (len(str(n)) - 16) // 3
+    names = strings.SCALES + strings.LARGE_SCALES  # (singular, plural) from 10^6, every 10^3
+    i = (len(str(n)) - 7) // 3
     if i >= len(names):
         return _power(n)  # past every name the language has
-    unit = 10 ** (15 + 3 * i)
+    unit = 10 ** (6 + 3 * i)
     whole, rest = divmod(n, unit)
     num = f"{whole:,}".replace(",", strings.THOUSANDS_SEP)
     frac = str(rest).zfill(len(str(unit)) - 1).rstrip("0") if rest else ""

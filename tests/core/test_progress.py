@@ -118,7 +118,7 @@ def test_target_spelled_out():
 
 
 def test_unknown_text_formats_thousands():
-    assert Progress(0, 1_000_000_000, "unknown").text() == "?/1,000,000,000"
+    assert Progress(0, 1_000_000_000, "unknown").text() == "?/1 billion (10⁹)"
     assert Progress(1500, 2000, "steam").text() == "1,500/2,000"
     assert Progress(37, 100, "steam").text() == "37/100"
 
@@ -221,7 +221,9 @@ def test_huge_targets_keep_the_scale_name():
     assert Progress(0, 123456789 * 10**10, "unknown").text() == "?/1.23456789 quintillion (1.23456789 × 10¹⁸)"
     assert Progress(0, 10**66, "unknown").text() == "?/1 unvigintillion (10⁶⁶)"
     assert Progress(0, 10**400, "unknown").text() == "?/10⁴⁰⁰"                   # past every name: power only
-    assert Progress(0, 999_000_000_000_000, "unknown").text() == "?/999,000,000,000,000"
+    assert Progress(0, 100 * 10**12, "unknown").text() == "?/100 trillion (10¹⁴)"
+    assert Progress(0, 999_999, "unknown").text() == "?/999,999"
+    assert Progress(0, 1_500_000, "unknown").text() == "?/1.5 million (1.5 × 10⁶)"
 
 
 def test_target_names_past_vigintillion():
@@ -239,6 +241,8 @@ def test_portuguese_scale_names_and_powers():
         assert Progress(0, 10 * 10**27, "unknown").text() == "?/10 octilhões (10²⁸)"
         assert Progress(0, 15 * 10**17, "unknown").text() == "?/1,5 quintilhão (1,5 × 10¹⁸)"
         assert Progress(0, 10**66, "unknown").text() == "?/10⁶⁶"
+        assert Progress(0, 100 * 10**12, "unknown").text() == "?/100 trilhões (10¹⁴)"
+        assert Progress(0, 10**9, "unknown").text() == "?/1 bilhão (10⁹)"
     finally:
         strings.set_language("en")
 
