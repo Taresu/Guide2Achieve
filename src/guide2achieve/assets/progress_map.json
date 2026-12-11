@@ -1,0 +1,19 @@
+{
+  "_comment": "Per game (Steam appid): achievement api_name -> {\"stat\": <Steam stat name>, \"target\": n} to read a stat the game does not link, or {\"target\": n} for a manual count with a known target. Only cumulative achievements; skip 'in one fight' or 'in a row' ones.",
+  "292030": {
+    "_game": "The Witcher 3: Wild Hunt",
+    "ENEMY_OF_MY_ENEMY": {"target": 20},
+    "HUMPTY_DUMPTY": {"target": 10},
+    "ENVIRONMENTALLY_UNFRIENDLY": {"target": 50},
+    "OVERKILL": {"target": 10},
+    "MASTER_MARKSMAN": {"target": 50},
+    "GLOBETROTTER": {"target": 100},
+    "LETS_COOK": {"target": 12},
+    "BOMBARDIER": {"target": 6},
+    "BOOKWORM": {"target": 30},
+    "FIRE_IN_THE_HOLE": {"target": 10},
+    "THE_EVILEST_THING": {"target": 10},
+    "EP1_7": {"target": 3},
+    "EP1_11": {"target": 20}
+  }
+}

@@ -1,0 +1,95 @@
+from guide2achieve.core.progress import (
+    ManualProgress, MapEntry, Progress, default_map_path, load_progress_map, resolve_progress,
+)
+from guide2achieve.steam.schema import AchievementDef, ProgressDef, StatDef
+
+
+def _def(api: str, bit: int = 0, progress: ProgressDef | None = None) -> AchievementDef:
+    return AchievementDef(api, 1, bit, {"english": api}, {}, False, "", "", progress)
+
+
+KILLS = StatDef(5, "kills", 0)
+
+
+def test_steam_link_wins():
+    defs = [_def("KILL_100", progress=ProgressDef("kills", 0, 100))]
+    got = resolve_progress(defs, {"kills": KILLS}, {5: 37.0}, {}, {"KILL_100": MapEntry(None, 30)}, {"KILL_100": 9})
+    assert got == {"KILL_100": Progress(37, 100, "steam")}
+
+
+def test_missing_value_uses_default():
+    defs = [_def("RUNS", progress=ProgressDef("runs", 0, 50))]
+    got = resolve_progress(defs, {"runs": StatDef(2, "runs", 3)}, {}, {}, {}, {})
+    assert got["RUNS"] == Progress(3, 50, "steam")
+
+
+def test_value_is_clamped_and_rounded():
+    defs = [_def("A", 0, ProgressDef("kills", 0, 100)), _def("B", 1, ProgressDef("dist", 0, 50))]
+    stats = {"kills": KILLS, "dist": StatDef(6, "dist", 0)}
+    got = resolve_progress(defs, stats, {5: 150.0, 6: 12.6}, {}, {}, {})
+    assert got["A"].current == 100
+    assert got["B"].current == 13
+
+
+def test_mapped_stat_used_when_no_link():
+    got = resolve_progress([_def("KILL_50")], {"kills": KILLS}, {5: 12.0}, {}, {"KILL_50": MapEntry("kills", 50)}, {})
+    assert got["KILL_50"] == Progress(12, 50, "mapped")
+
+
+def test_mapped_stat_unknown_falls_back_to_manual():
+    got = resolve_progress([_def("A")], {}, {}, {}, {"A": MapEntry("gone", 50)}, {"A": 4})
+    assert got["A"] == Progress(4, 50, "manual")
+
+
+def test_target_only_map_gives_manual_with_target():
+    got = resolve_progress([_def("BOOKWORM")], {}, {}, {}, {"BOOKWORM": MapEntry(None, 30)}, {})
+    assert got["BOOKWORM"] == Progress(0, 30, "manual")
+
+
+def test_manual_without_target_only_after_counting():
+    assert resolve_progress([_def("A")], {}, {}, {}, {}, {"A": 7})["A"] == Progress(7, None, "manual")
+    assert resolve_progress([_def("A")], {}, {}, {}, {}, {}) == {}
+
+
+def test_unlocked_has_no_progress():
+    defs = [_def("A", 0, ProgressDef("kills", 0, 100))]
+    assert resolve_progress(defs, {"kills": KILLS}, {5: 3.0}, {(1, 0): 123}, {}, {"A": 2}) == {}
+
+
+def test_progress_text_and_fraction():
+    assert Progress(37, 100, "steam").text() == "37/100"
+    assert Progress(7, None, "manual").text() == "7"
+    assert Progress(25, 100, "steam").fraction() == 0.25
+    assert Progress(7, None, "manual").fraction() is None
+
+
+def test_manual_store_roundtrip(tmp_path):
+    m = ManualProgress(tmp_path / "manual_progress.json")
+    assert m.step(292030, "BOOKWORM", 1) == 1
+    assert m.step(292030, "BOOKWORM", -5) == 0
+    m.step(292030, "BOOKWORM", 1)
+    assert ManualProgress(tmp_path / "manual_progress.json").get(292030, "BOOKWORM") == 1
+    m.clear(292030, "BOOKWORM")
+    assert m.for_app(292030) == {}
+    assert ManualProgress(tmp_path / "manual_progress.json").for_app(292030) == {}
+
+
+def test_corrupt_manual_file_starts_empty(tmp_path):
+    p = tmp_path / "manual_progress.json"
+    p.write_text("{not json", encoding="utf-8")
+    m = ManualProgress(p)
+    assert m.for_app(1) == {}
+    assert m.step(1, "A", 1) == 1
+
+
+def test_shipped_map_loads_and_has_witcher3():
+    m = load_progress_map(default_map_path())
+    assert m[292030]["BOOKWORM"] == MapEntry(None, 30)
+    assert m[292030]["THE_EVILEST_THING"] == MapEntry(None, 10)
+
+
+def test_map_skips_comment_and_bad_entries(tmp_path):
+    p = tmp_path / "map.json"
+    p.write_text('{"_comment": "x", "10": {"A": {"stat": "kills", "target": 5}, "B": {"target": "x"}}}',
+                 encoding="utf-8")
+    assert load_progress_map(p) == {10: {"A": MapEntry("kills", 5)}}
