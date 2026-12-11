@@ -26,6 +26,7 @@
   <a href="#quest-log-getting-started">Get started</a> ·
   <a href="#trophy-tiers">Trophy tiers</a> ·
   <a href="#in-game-panel">In-game panel</a> ·
+  <a href="#controls">Controls</a> ·
   <a href="#trophy-room">Trophy Room</a> ·
   <a href="#hidden-achievements-faq">FAQ</a>
 </p>
@@ -156,7 +157,9 @@ Points add up to your **hunter level** in the Trophy Room. Each notification als
 
 ## In-game panel
 
-Press **Ctrl+Shift+A**, or **Select + Y** on a controller, to open your current game's achievements on top of it.
+Open your current game's achievements on top of it:
+
+### <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> &nbsp;or&nbsp; 🎮 <kbd>Select</kbd> + <kbd>Y</kbd>
 
 - Bronze → Silver → Gold, easiest first
 - Filter: All, Locked, Unlocked, Hidden
@@ -165,25 +168,24 @@ Press **Ctrl+Shift+A**, or **Select + Y** on a controller, to open your current 
 - Opening the panel pauses the game, and closing it resumes play
 - Each achievement links to Steam guides, YouTube and a web search
 
-<details>
-<summary>Controls</summary>
+### Controls
 
-| Action | Keyboard | Controller (by position) |
-|---|---|---|
-| Move | ↑ ↓ | D-pad / left stick |
-| Confirm (collapse section, reveal hidden, open guides) | Enter or click | ▼ bottom |
-| Close | Esc | ▶ right |
-| Switch filter | Tab / Shift+Tab | LB / RB |
-| Sort | F3 | ◀ left |
-| Reverse order | F2 | Start |
-| Reveal all hidden | F4 | ▲ top |
-| Search | type | — |
+Controller buttons go by position, so the same button works on Xbox, PlayStation and other controllers.
 
-Record your own controller combo with **Record controller shortcut…** in the tray (2 to 4 buttons). The keyboard shortcut isn't blocked, so the game also receives it; change it with `panel_hotkey` in the [settings file](#how-it-works-on-each-system).
+| | Action | ⌨️ Keyboard | 🎮 Controller |
+|:-:|---|:-:|:-:|
+| ↕️ | **Move** | <kbd>↑</kbd> <kbd>↓</kbd> | D-pad or left stick |
+| ✅ | **Confirm** (collapse section, reveal hidden, open guides) | <kbd>Enter</kbd> or click | <kbd>▼</kbd> bottom · A / ✕ |
+| ❌ | **Close** | <kbd>Esc</kbd> | <kbd>▶</kbd> right · B / ○ |
+| 🔀 | **Switch filter** | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | <kbd>LB</kbd> / <kbd>RB</kbd> |
+| 🔢 | **Sort** | <kbd>F3</kbd> | <kbd>◀</kbd> left · X / □ |
+| 🔃 | **Reverse order** | <kbd>F2</kbd> | <kbd>Start</kbd> |
+| 👁️ | **Reveal all hidden** | <kbd>F4</kbd> | <kbd>▲</kbd> top · Y / △ |
+| 🔎 | **Search** | just type | — |
 
-**Auto-pause:** with the keyboard shortcut, the app presses **Esc** in the game before opening and again after closing. With a controller combo that includes Select or Start, the button itself already pauses, so no Esc is sent. Turn it off with **Pause the game when opening the panel** in the tray, or change the key with `pause_key`.
+**Your own combo:** record a controller shortcut (2 to 4 buttons) with **Record controller shortcut…** in the tray. The keyboard shortcut isn't blocked, so the game also receives it; change it with `panel_hotkey` in the [settings file](#how-it-works-on-each-system).
 
-</details>
+**Auto-pause:** with the keyboard shortcut, the app presses <kbd>Esc</kbd> in the game before opening and again after closing. With a controller combo that includes <kbd>Select</kbd> or <kbd>Start</kbd>, the button itself already pauses, so no Esc is sent. Turn it off with **Pause the game when opening the panel** in the tray, or change the key with `pause_key`.
 
 <p align="center">
   <img src="docs/media/panel.png" width="340" alt="The in-game panel listing a game's achievements by tier">
@@ -221,7 +223,7 @@ The key is stored locally and only sent to the Steam Web API. Test, change or re
 
 Syncing runs in the background at no more than 4 requests per second. The Trophy Room opens instantly with saved data, refreshes on its own when the last sync is older than 6 hours, and has a **Refresh** button. Achievements earned on other devices, like a Steam Deck, show up too. If your profile's game details are private, the Trophy Room tells you how to make them public.
 
-Controller: LB/RB switch section, D-pad moves, ▼ confirms, ▶ goes back. Keyboard: Ctrl+Tab switches section.
+Controller: <kbd>LB</kbd> / <kbd>RB</kbd> switch section, D-pad moves, <kbd>▼</kbd> confirms, <kbd>▶</kbd> goes back. Keyboard: <kbd>Ctrl</kbd> + <kbd>Tab</kbd> switches section.
 
 </details>
 
