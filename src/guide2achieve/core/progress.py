@@ -7,6 +7,7 @@ the app, and a count the player keeps by hand. Only pending achievements get pro
 from __future__ import annotations
 
 import json
+import math
 import re
 import threading
 from dataclasses import dataclass, field
@@ -46,6 +47,8 @@ _SUPER = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 def _power(n: int) -> str:
     """`10²⁸`, `1.5 × 10¹⁸`: every significant digit is kept."""
+    if n.bit_length() > 13_000:  # past Python's int→str limit: the exponent is enough
+        return "10" + str(int(math.log10(n))).translate(_SUPER)
     digits = str(n)
     exp = str(len(digits) - 1).translate(_SUPER)
     sig = digits.rstrip("0")
@@ -60,6 +63,8 @@ def format_count(n: int) -> str:
     if n < 10**6:
         return f"{n:,}".replace(",", strings.THOUSANDS_SEP)
     names = strings.SCALES + strings.LARGE_SCALES  # (singular, plural) from 10^6, every 10^3
+    if n.bit_length() > 13_000:
+        return _power(n)
     i = (len(str(n)) - 7) // 3
     if i >= len(names):
         return _power(n)  # past every name the language has
@@ -109,42 +114,68 @@ for _i, _pt in enumerate(_LARGE_PT):
     for _w in (_pt + "hão", _pt + "hões", _pt + "hao", _pt + "hoes"):
         _SCALES[_w] = 10 ** (15 + 3 * _i)
 _SCALES.update({"setilhão": 10**24, "setilhões": 10**24})
-_SCALE_AFTER = re.compile(r"(?:[.,](\d{1,2}))?((?:\s+[^\W\d_]+)+)")
+_SCALE_AFTER = re.compile(r"()((?:\s+[^\W\d_]+)+)")
 _ONE = {"one", "um", "uma"}  # only as a multiplier ("one million"): alone it is rarely a target
 
 
-_UNIT = {w: v for w, v in _SMALL.items() if v < 10} | {w: 1 for w in _ONE}
+_HUNDREDS = {"cento": 100, "duzentos": 200, "duzentas": 200, "trezentos": 300, "trezentas": 300,
+             "quatrocentos": 400, "quatrocentas": 400, "quinhentos": 500, "quinhentas": 500,
+             "seiscentos": 600, "seiscentas": 600, "setecentos": 700, "setecentas": 700,
+             "oitocentos": 800, "oitocentas": 800, "novecentos": 900, "novecentas": 900}
+_AND = {"and", "e"}
+_PLURAL_SCALE = re.compile(r"(?:s|ões|oes)$")
+
+
+def _word_phrase(words: list[str], i: int) -> int | None:
+    """The spelled-out number starting at words[i] (`one hundred and fifty`, `dois mil e quinhentos`)."""
+    total = current = 0
+    parts: list[str] = []
+    k = i
+    while k < len(words):
+        w = words[k]
+        if w in _AND and parts and k + 1 < len(words) and (
+                words[k + 1] in _SMALL or words[k + 1] in _HUNDREDS or words[k + 1] in _ONE):
+            k += 1
+            continue
+        if w in _SMALL or w in _HUNDREDS:
+            current += _SMALL.get(w) or _HUNDREDS[w]
+        elif w in _ONE:
+            current += 1
+        elif w == "hundred":
+            current = max(current, 1) * 100
+        elif w in _SCALES:
+            total += max(current, 1) * _SCALES[w]
+            current = 0
+        else:
+            break
+        parts.append(w)
+        k += 1
+    if not parts:
+        return None
+    if len(parts) == 1 and parts[0] in _ONE:
+        return None  # "in one tree": a lone "one" is not a target
+    if len(parts) == 1 and parts[0] in _SCALES and parts[0] != "hundred" and _PLURAL_SCALE.search(parts[0]):
+        return None  # "milhões de moedas", "thousands of": no amount
+    return (total + current) or None
 
 
 def _first_word_number(text: str) -> tuple[int, int] | None:
-    words = [(m.start(), m.group().lower()) for m in _WORD.finditer(text)]
-    for i, (pos, w) in enumerate(words):
-        if w in _SMALL:
-            value = _SMALL[w]
-            if value >= 20 and value % 10 == 0:  # twenty-one, vinte e um
-                k = i + 1
-                if k + 1 < len(words) and words[k][1] == "e":
-                    k += 1
-                unit = _UNIT.get(words[k][1]) if k < len(words) else None
-                if unit:
-                    value += unit
-                    i = k
-        elif w in _SCALES:
-            value = 1
-            i -= 1  # the scale itself is read below
-        elif w in _ONE and i + 1 < len(words) and words[i + 1][1] in _SCALES:
-            value = 1
-        else:
-            continue
-        j = i + 1
-        while j < len(words) and words[j][1] in _SCALES:
-            value *= _SCALES[words[j][1]]
-            j += 1
-        return pos, value
+    found = [(m.start(), m.group().lower()) for m in _WORD.finditer(text)]
+    words = [w for _, w in found]
+    for i, (pos, w) in enumerate(found):
+        if w in _SMALL or w in _HUNDREDS or w in _ONE or w in _SCALES:
+            value = _word_phrase(words, i)
+            if value:
+                return pos, value
     return None
 
 
-def _with_scale(value: int, after: str) -> int:
+_SUFFIX = {"k": 1_000, "K": 1_000, "M": 1_000_000}
+_TIME_OR_ORDINAL = re.compile(r"(?::\d|%|º|ª|°|(?:st|nd|rd|th)\b)", re.IGNORECASE)
+_DECIMAL = re.compile(r"[.,](\d+)")
+
+
+def _with_scale(value: int, after: str, frac: str = "") -> int:
     """`10 octillion`, `1.5 million`: digits followed by scale words."""
     m = _SCALE_AFTER.match(after)
     if not m:
@@ -156,23 +187,48 @@ def _with_scale(value: int, after: str) -> int:
         scale *= _SCALES[w.lower()]
     if scale == 1:
         return value
-    frac = m.group(1) or ""
     return (value * 10 ** len(frac) + int(frac or 0)) * scale // 10 ** len(frac)
 
 
+def _digit_target(text: str, m: re.Match) -> int | None:
+    """The value of a digit run, or None when it isn't an amount (C4, 1st, 1:30, 1.5x, 100%, 1-1, -5)."""
+    raw = re.sub(r"\D", "", m.group())
+    if len(raw) > 300:
+        return None
+    before = text[m.start() - 1] if m.start() else " "
+    if before.isalnum() or before in "-:/._":
+        return None
+    value, rest = int(raw), text[m.end():]
+    frac = ""
+    d = _DECIMAL.match(rest)
+    if d:  # 1.5 million / 2.5k: a decimal only counts in front of a scale
+        frac, rest = d.group(1), rest[d.end():]
+    if rest[:1] in _SUFFIX and not rest[1:2].isalnum():
+        mult = _SUFFIX[rest[0]]
+        return (value * 10 ** len(frac) + int(frac or 0)) * mult // 10 ** len(frac)
+    if _TIME_OR_ORDINAL.match(rest) or rest[:1].isalnum() or (rest[:1] in "-–" and rest[1:2].isdigit()):
+        return None
+    scaled = _with_scale(value, rest, frac)
+    if frac and scaled == value:
+        return None  # 1.5x, Patch 1.0, 1.5 coins
+    return scaled
+
+
 def target_from_text(text: str) -> int | None:
-    """The first number in an achievement's description (digits or spelled out, English or Portuguese)."""
+    """The first amount in an achievement's description (digits or spelled out, English or Portuguese)."""
+    text = text or ""
     found: list[tuple[int, int]] = []
-    m = _DIGITS.search(text or "")
-    if m:
-        found.append((m.start(), _with_scale(int(re.sub(r"\D", "", m.group())), text[m.end():])))
-    word = _first_word_number(text or "")
+    for m in _DIGITS.finditer(text):
+        value = _digit_target(text, m)
+        if value:
+            found.append((m.start(), value))
+            break
+    word = _first_word_number(text)
     if word:
         found.append(word)
     if not found:
         return None
-    value = min(found)[1]
-    return value or None
+    return min(found)[1] or None
 
 
 def unknown_progress(desc: str) -> Progress | None:
@@ -194,11 +250,13 @@ def can_count_by_hand(prog: Progress | None) -> bool:
     return prog.source == "unknown" and (prog.target or 0) <= MANUAL_LIMIT
 
 
-def progress_tip(prog: Progress | None) -> str:
-    """Why a counter shows `?`: explained on hover and behind the card's ? button."""
+def progress_tip(prog: Progress | None, can_count: bool = False) -> str:
+    """Why a counter shows `?`; `can_count`: the view offers −1/+1 (only the in-game panel does)."""
     if prog is None or prog.source != "unknown":
         return ""
-    return strings.PROGRESS_UNKNOWN_HELP if can_count_by_hand(prog) else strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
+    if can_count and can_count_by_hand(prog):
+        return strings.PROGRESS_UNKNOWN_HELP
+    return strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
 
 
 @dataclass(frozen=True)

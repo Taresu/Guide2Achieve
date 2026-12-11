@@ -576,23 +576,12 @@ def test_card_explains_unknown_and_counting_keeps_target(qtbot, tmp_path):
     assert w.progress_label(_row(w, "S")) == "?/50"       # back to unknown, not "0/50 ✎"
 
 
-def test_list_tooltip_explains_unknown(qtbot):
-    from dataclasses import replace
-
-    from PySide6.QtCore import Qt
-
+def test_list_tooltip_explains_unknown(qtbot, tmp_path):
     from guide2achieve import strings
-    from guide2achieve.app.panel_data import PanelData
-    from guide2achieve.core.progress import Progress
-    from tests.helpers import rows3
 
-    rows = [replace(r, progress=Progress(0, 5, "unknown")) if r.api_name == "S" else r for r in rows3()]
-    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
-    qtbot.addWidget(w)
-    w.show_data(PanelData(10, "Test Game", rows, True))
+    w, _ = _manual_panel(qtbot, tmp_path, _unknown_rows(5))          # main panel: counting offered
     i = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "S")
-    model = w._model
-    assert model.data(model.index(i), Qt.ToolTipRole) == strings.PROGRESS_UNKNOWN_HELP
+    assert w._model.data(w._model.index(i), Qt.ToolTipRole) == strings.PROGRESS_UNKNOWN_HELP
 
 
 def test_card_close_is_an_x_in_the_top_right(qtbot):
@@ -661,3 +650,53 @@ def test_card_for_huge_target_has_no_counting_buttons(qtbot, tmp_path):
     w.close_card()
     qtbot.keyClick(w, Qt.Key_Right)
     assert manual.for_app(10) == {}
+
+
+def _unknown_rows(target=50):
+    from dataclasses import replace
+
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    return [replace(r, progress=Progress(0, target, "unknown")) if r.api_name == "S" else r for r in rows3()]
+
+
+def test_list_tooltip_without_manual_store_never_promises_buttons(qtbot):
+    from guide2achieve import strings
+    from guide2achieve.app.panel_data import PanelData
+
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)          # Trophy Room's embedded panel: no store
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", _unknown_rows(), True))
+    i = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "S")
+    assert w._model.data(w._model.index(i), Qt.ToolTipRole) == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
+
+
+def test_help_closes_when_the_card_is_reopened(qtbot, tmp_path):
+    w, _ = _manual_panel(qtbot, tmp_path, _unknown_rows())
+    _open_card_on(w, "S")
+    w.toggle_card_help()
+    w.close_card()
+    w.open_card(_row(w, "S"))
+    assert not w.card_unknown_help_visible()
+
+
+def test_reload_keeps_focus_on_the_same_button(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import Progress
+
+    rows = _unknown_rows()
+    w, _ = _manual_panel(qtbot, tmp_path, rows)
+    _open_card_on(w, "S")
+    w.handle_nav(NavAction.LEFT)                                      # onto ?
+    steam = [replace(r, progress=Progress(3, 50, "steam")) if r.api_name == "S" else r for r in rows]
+    w.update_data(PanelData(10, "Test Game", steam, True))           # ? disappears
+    assert w._card_buttons()[w.card_index] is w._card.buttons[0]      # first guide, not "Search the web"
+
+
+def test_help_button_is_narrow_with_a_large_mark(qtbot, tmp_path):
+    w, _ = _manual_panel(qtbot, tmp_path, _unknown_rows())
+    _open_card_on(w, "S")
+    assert w._card.help_btn.width() == 40

@@ -198,7 +198,7 @@ def test_progress_tip_only_for_unknown():
     from guide2achieve import strings
     from guide2achieve.core.progress import progress_tip
 
-    assert progress_tip(Progress(0, 5, "unknown")) == strings.PROGRESS_UNKNOWN_HELP
+    assert progress_tip(Progress(0, 5, "unknown"), can_count=True) == strings.PROGRESS_UNKNOWN_HELP
     assert progress_tip(Progress(1, 5, "manual")) == ""
     assert progress_tip(None) == ""
 
@@ -270,8 +270,8 @@ def test_tip_depends_on_whether_it_can_be_counted():
     from guide2achieve import strings
     from guide2achieve.core.progress import progress_tip
 
-    assert progress_tip(Progress(0, 50, "unknown")) == strings.PROGRESS_UNKNOWN_HELP
-    assert progress_tip(Progress(0, 5000, "unknown")) == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
+    assert progress_tip(Progress(0, 50, "unknown"), can_count=True) == strings.PROGRESS_UNKNOWN_HELP
+    assert progress_tip(Progress(0, 5000, "unknown"), can_count=True) == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
 
 
 def test_spelled_numbers_one_to_a_hundred():
@@ -290,3 +290,45 @@ def test_spelled_numbers_one_to_a_hundred():
     assert target_from_text("Kill thirty enemies and twelve bosses") == 30
     assert target_from_text("in one tree") is None                     # a lone "one" is not a target
     assert target_from_text("Find forty-two") == 42
+
+
+def test_target_ignores_numbers_glued_to_letters_units_or_times():
+    from guide2achieve.core.progress import target_from_text
+
+    assert target_from_text("Get 10K kills") == 10_000
+    assert target_from_text("Get 5k points") == 5_000
+    assert target_from_text("Score 2.5k") == 2_500
+    assert target_from_text("Kill 1M enemies") == 1_000_000
+    for text in ("Destroy a C4 charge", "Use the M4A1", "Find R2-D2", "Win 1v1", "Finish 1st",
+                 "Play on 31st December", "Beat the level in under 1:30", "Finish in under 10:00",
+                 "Deal 1.5x damage", "Win a match on Patch 1.0", "Reach -5 degrees", "Beat World 1-1",
+                 "Chegue em 1º lugar", "Get 100% completion"):
+        assert target_from_text(text) is None, text
+    assert target_from_text("Destroy a C4 charge 20 times") == 20        # the next clean number counts
+    assert target_from_text("Kill 25 enemies in 1:30") == 25
+
+
+def test_spelled_hundreds():
+    from guide2achieve.core.progress import target_from_text
+
+    assert target_from_text("Defeat one hundred and fifty foes") == 150
+    assert target_from_text("Defeat two hundred fifty foes") == 250
+    assert target_from_text("Derrote cento e vinte inimigos") == 120
+    assert target_from_text("Derrote duzentos e cinquenta inimigos") == 250
+    assert target_from_text("Junte quinhentas moedas") == 500
+    assert target_from_text("Junte dois mil e quinhentos pontos") == 2500
+
+
+def test_absurd_number_does_not_raise():
+    from guide2achieve.core.progress import format_count, target_from_text
+
+    assert target_from_text("Have " + "9" * 5000 + " coins") is None
+    assert format_count(10 ** 5000).startswith("10")
+
+
+def test_tip_without_counting_never_promises_buttons():
+    from guide2achieve import strings
+    from guide2achieve.core.progress import progress_tip
+
+    assert progress_tip(Progress(0, 50, "unknown"), can_count=False) == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
+    assert progress_tip(Progress(0, 50, "unknown"), can_count=True) == strings.PROGRESS_UNKNOWN_HELP

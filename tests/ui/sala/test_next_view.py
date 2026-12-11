@@ -112,6 +112,6 @@ def test_next_view_tooltip_explains_unknown(qtbot):
     v = NextView(FakeIcons(), FakeCovers())
     qtbot.addWidget(v)
     v.set_data(games, achs, hidden=set())
-    assert v._list.item(0).toolTip() == strings.PROGRESS_UNKNOWN_HELP
+    assert v._list.item(0).toolTip() == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
     v.handle_nav(NavAction.RIGHT)
-    assert v._list.item(0).toolTip() == strings.PROGRESS_UNKNOWN_HELP
+    assert v._list.item(0).toolTip() == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT

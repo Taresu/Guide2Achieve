@@ -137,5 +137,5 @@ def test_missing_model_tooltip_explains_unknown(qtbot):
     m = MissingModel()
     m.set_rows([replace(r(1, 50.0), progress=Progress(0, 5, "unknown")), r(2, 40.0)])
     m.apply("pending", set(), "", "percent", True)
-    assert m.data(m.index(0), Qt.ToolTipRole) == strings.PROGRESS_UNKNOWN_HELP
+    assert m.data(m.index(0), Qt.ToolTipRole) == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT   # no −1/+1 here
     assert m.data(m.index(1), Qt.ToolTipRole) is None

@@ -73,6 +73,7 @@ class _Model(QAbstractListModel):
     def __init__(self) -> None:
         super().__init__()
         self.items: list[ViewItem] = []
+        self.counting = False  # the panel offers −1/+1 (main panel with a manual store)
 
     def set_items(self, items: list[ViewItem]) -> None:
         self.beginResetModel()
@@ -87,7 +88,7 @@ class _Model(QAbstractListModel):
             return self.items[index.row()]
         if role == Qt.ToolTipRole and index.isValid():
             row = self.items[index.row()].row
-            return (progress_tip(row.progress) or None) if row is not None else None
+            return (progress_tip(row.progress, self.counting) or None) if row is not None else None
         return None
 
     def refresh_api(self, api_name: str) -> None:
@@ -252,7 +253,8 @@ class _DetailCard(QFrame):
         crow.addWidget(self.count_label, 1)
         for b in (self.minus, self.plus, self.help_btn):
             b.setFocusPolicy(Qt.NoFocus)
-            b.setMinimumWidth(56)
+            if b is not self.help_btn:
+                b.setMinimumWidth(56)
             crow.addWidget(b)
         self.counter.hide()
         lay.addWidget(self.counter)
@@ -289,7 +291,8 @@ class _DetailCard(QFrame):
         active = self.buttons if active is None else active
         for b in [self.minus, self.plus, self.help_btn, *self.buttons]:
             border = color.name() if active and b is active[index] else "transparent"
-            extra = " padding: 0; font-size: 18px;" if b is self.close_btn else ""
+            extra = " padding: 0; font-size: 18px;" if b is self.close_btn else (
+                " padding: 4px 0; font-size: 18px; font-weight: bold;" if b is self.help_btn else "")
             b.setStyleSheet(f"border: 2px solid {border};{extra}")
 
 
@@ -361,6 +364,7 @@ class PanelWindow(QWidget):
         self._list.setVerticalScrollMode(QListView.ScrollPerPixel)
         self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self._model = _Model()
+        self._model.counting = self._manual is not None
         self._list.setModel(self._model)
         self._list.setItemDelegate(_Delegate(self))
         self._list.clicked.connect(self._on_click)
@@ -407,6 +411,7 @@ class PanelWindow(QWidget):
 
     # ---------- dados ----------
     def show_data(self, data) -> None:
+        self._help_api = ""
         self._data = data
         self.filter, self.sort, self.query, self.reverse = Filter.ALL, Sort.DEFAULT, "", False
         self.collapsed, self.revealed = set(), set()
@@ -441,9 +446,12 @@ class PanelWindow(QWidget):
             if new is None:
                 self.close_card()
                 return
-            index = self.card_index
+            buttons = self._card_buttons()
+            focused = buttons[self.card_index] if self.card_index < len(buttons) else None
             self.open_card(new)
-            self.card_index = min(index, len(self._card_buttons()) - 1)
+            now = self._card_buttons()
+            if focused in now:  # same button keeps the focus; a vanished one falls back to the first guide
+                self.card_index = now.index(focused)
             self._card.highlight(self.card_index, focus_outline(ViewItem("row", new.tier, row=new)),
                                  self._card_buttons())
 
@@ -696,6 +704,7 @@ class PanelWindow(QWidget):
 
     def close_card(self) -> None:
         self.card_row = None
+        self._help_api = ""  # reopening starts with the explanation closed
         self._card.hide()
         self.setFocus()
 
