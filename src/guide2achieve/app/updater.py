@@ -88,8 +88,13 @@ def installed() -> Installed:
 
 
 def version_key(text: str) -> tuple[int, ...]:
-    nums = re.findall(r"\d+", text.lstrip("vV").split("-")[0].split("+")[0])
-    return tuple(int(n) for n in nums[:3]) or (0,)
+    match = re.fullmatch(r"[vV]?(\d+)\.(\d+)\.(\d+)(?:-?(a|alpha|b|beta|rc)\.?([0-9]+))?(?:\+.*)?",
+                         text, re.IGNORECASE)
+    if not match:
+        return (0, 0, 0, -1, 0)
+    major, minor, patch, stage, serial = match.groups()
+    order = {"a": 0, "alpha": 0, "b": 1, "beta": 1, "rc": 2}
+    return (int(major), int(minor), int(patch), order[stage.lower()] if stage else 3, int(serial or 0))
 
 
 def _get_json(get: HttpGet, url: str):

@@ -46,6 +46,8 @@ def test_direct_url_tells_where_the_app_came_from():
 
 def test_version_key_orders_tags():
     assert version_key("v0.10.0") > version_key("v0.9.3") > version_key("0.2.0") == version_key("v0.2.0")
+    assert version_key("v0.3.0-rc.2") > version_key("0.3.0rc1") > version_key("0.2.0")
+    assert version_key("0.3.0") > version_key("v0.3.0-rc.2")
 
 
 def test_stable_takes_newest_release_including_prereleases():
