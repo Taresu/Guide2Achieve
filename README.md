@@ -42,7 +42,7 @@ Your first run, as a list of achievements. Rarity is made up; the steps are real
 | <img src="src/guide2achieve/assets/trophies/bronze.png" width="36" alt="Bronze"> | **First Steps** | Install and run it (below) | 94.2% |
 | <img src="src/guide2achieve/assets/trophies/silver.png" width="36" alt="Silver"> | **Trophy Hunter** | Unlock any Steam achievement and watch the trophy pop | 61.7% |
 | <img src="src/guide2achieve/assets/trophies/source_gold.png" width="36" alt="Gold"> | **Librarian** | Add your Steam Web API key and open the Trophy Room | 12.3% |
-| <img src="src/guide2achieve/assets/trophies/platinum.png" width="36" alt="Platinum"> | **Platinum** | [Open an issue](https://github.com/Taresu/Guide2Achieve/issues), send a [pull request](CONTRIBUTING.md) and get your contribution merged | 0.8% |
+| <img src="src/guide2achieve/assets/trophies/platinum.png" width="36" alt="Platinum"> | **Platinum** | [Open an issue](https://github.com/Taresu/Guide2Achieve/issues), send a [pull request linked to it](CONTRIBUTING.md#commits-and-pull-requests) and get your contribution merged | 0.8% |
 
 **First Steps** works on Linux and, experimentally, on Windows. Both need Steam open with a logged-in account. Pick your system:
 
