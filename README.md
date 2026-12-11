@@ -125,6 +125,8 @@ Open the latest successful [Windows build in GitHub Actions](https://github.com/
 
 </details>
 
+---
+
 ### 🚀 Once it's running
 
 The app lives in the system tray. Right-click the trophy icon for **Test notification** and **Test Platinum**, sound, start with the system, and **Language / Idioma** (English or Português).
@@ -132,6 +134,8 @@ The app lives in the system tray. Right-click the trophy icon for **Test notific
 Notifications use the Steam files already on your computer and don't need a Steam Web API key. The app also downloads public achievement percentages and icons from Steam. A key is optional: it lets the Trophy Room retrieve your profile, games and achievement progress through the Steam Web API, subject to your Steam privacy settings.
 
 **Updates:** installed from a zip through `uv` (`uvx --from …zip` or `uv tool install`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of a branch, checked every 15 minutes). An install from a branch zip follows that branch's test builds. A source checkout (`uv run`, `uv tool install --editable`) and the Windows portable build never update themselves.
+
+---
 
 ### 🔧 How it works on each system
 
@@ -173,6 +177,8 @@ Open your current game's achievements on top of it:
 - Hidden achievements stay hidden until you reveal them
 - Opening the panel pauses the game, and closing it resumes play
 - Each achievement links to Steam guides, YouTube and a web search
+
+---
 
 ### 🎮 Controls
 
