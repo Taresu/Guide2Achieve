@@ -14,19 +14,25 @@
   Bronze, silver or gold by global rarity. A Platinum moment when you hit 100%.
 </p>
 
+> **Status: Pre-release · Active development**
+>
+> Guide2Achieve is usable on Linux and actively evolving. Windows support is experimental and needs real-world testing.
+
 <p align="center">
   <img src="docs/media/notification.gif" alt="A gold trophy slides in over a game, then the Platinum banner fades in" width="720">
 </p>
 
 <p align="center">
-  <a href="#quest-log">Get started</a> ·
+  <a href="#quest-log-getting-started">Get started</a> ·
   <a href="#trophy-tiers">Trophy tiers</a> ·
   <a href="#in-game-panel">In-game panel</a> ·
   <a href="#trophy-room">Trophy Room</a> ·
-  <a href="#hidden-achievements">FAQ</a>
+  <a href="#hidden-achievements-faq">FAQ</a>
 </p>
 
-## Quest log
+---
+
+## Quest log (Getting started)
 
 Your first run, as a list of achievements. Rarity is made up; the steps are real.
 
@@ -48,7 +54,9 @@ uv run guide2achieve
 
 The app lives in the system tray. Right-click the trophy icon for **Test notification** and **Test Platinum**, sound, start with the system, and **Language / Idioma** (English or Português).
 
-No login and no key needed for notifications: the app reads the files Steam already writes on your computer.
+Notifications use the Steam files already on your computer and don't need a Steam Web API key. The app also downloads public achievement percentages and icons from Steam. A key is optional: it lets the Trophy Room retrieve your profile, games and achievement progress through the Steam Web API, subject to your Steam privacy settings.
+
+**Updates:** installed through `uv` (`uvx --from …zip` or `uv tool install`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of a branch, checked every 15 minutes). An install from a branch zip follows that branch's test builds; a development checkout (`uv run`) never updates itself.
 
 <details>
 <summary>Install it as a command (run from any folder)</summary>
@@ -61,6 +69,51 @@ guide2achieve
 It always runs the latest code in the folder. After updating, use **Restart** in the tray menu.
 
 </details>
+
+<details>
+<summary>Windows (experimental)</summary>
+
+The Windows build is experimental and has not yet been validated with a real game.
+
+**Portable test build:** open the latest successful [Windows build in GitHub Actions](https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml?query=branch%3Afeat%2Fwindows), download the `Guide2Achieve-Windows-portable` artifact, extract the ZIP, and run `Guide2Achieve.exe` inside the extracted folder. GitHub requires a signed-in account to download workflow artifacts. Keep the extracted files together. Open Steam and sign in before starting the app.
+
+**Check where a download came from:** each build is attested by GitHub, so you can confirm that a ZIP or executable was built by this repository's workflow and was not changed after: `gh attestation verify Guide2Achieve-Windows-portable.zip -R Taresu/Guide2Achieve` (also works on `Guide2Achieve.exe`). The attestations are listed under [Attestations](https://github.com/Taresu/Guide2Achieve/attestations).
+
+Portable builds do not update automatically: download a newer artifact to update. For startup problems, `%LOCALAPPDATA%\Guide2Achieve\startup-status.log` records the last startup stage; if an error occurs, `startup-error.log` may contain diagnostic details. Review files for private information before sharing them.
+
+**Alternative: run with uv.** Git is not needed.
+
+1. **Open Steam** and sign in to your account.
+2. **Open PowerShell** in any folder.
+3. **Install [uv](https://docs.astral.sh/uv/)** if you don't already have it. This command downloads and runs its installer:
+
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
+
+4. **Make uv available in this window** after installing it:
+
+   ```powershell
+   $env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+   ```
+
+5. **Start Guide2Achieve:**
+
+   ```powershell
+   uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/feat/windows.zip guide2achieve
+   ```
+
+If `uvx` is already available, skip steps 3 and 4. Look for the trophy icon in the system tray after the app starts.
+
+The app finds Steam through the registry (`HKCU\Software\Valve\Steam`), falling back to `C:\Program Files (x86)\Steam`. Differences from Linux:
+
+- **Controller:** read through XInput (Xbox and compatible controllers, or any controller with Steam Input on). There's no exclusive capture, so the game also gets the buttons while the panel is open.
+- **Current game:** comes from the `RunningAppID` value Steam writes to the registry.
+- **Start with the system:** writes a `Guide2Achieve` value under `HKCU\...\CurrentVersion\Run`, run with `pythonw` (no console window).
+
+</details>
+
+---
 
 ## Trophy tiers
 
@@ -75,9 +128,9 @@ Each achievement's global unlock rate decides its tier. Rarer means shinier.
 
 Points add up to your **hunter level** in the Trophy Room. Each notification also shows a rarity label: Common, Rare (under 50%), Very rare (under 15%) or Ultra rare (under 5%).
 
-## In-game panel
+---
 
-<img align="right" src="docs/media/panel.png" width="340" alt="The in-game panel listing a game's achievements by tier">
+## In-game panel
 
 Press **Ctrl+Shift+A**, or **Select + Y** on a controller, to open your current game's achievements on top of it.
 
@@ -108,7 +161,11 @@ Record your own controller combo with **Record controller shortcut…** in the t
 
 </details>
 
-<br clear="right">
+<p align="center">
+  <img src="docs/media/panel.png" width="340" alt="The in-game panel listing a game's achievements by tier">
+</p>
+
+---
 
 ## Trophy Room
 
@@ -125,7 +182,9 @@ Your whole library, outside the game, to decide what to hunt next. Open it from 
 | **All missing achievements** | Every locked achievement, filtered by global % range |
 | **Games** | Cover grid; open a game to see all its trophies |
 
-The Trophy Room needs a free **Steam Web API key** to read your whole library:
+Hidden achievements keep their description concealed: click one to reveal it, or use **Reveal hidden** to show them all. That choice is remembered.
+
+Without a key, the Trophy Room uses the Steam data available on this computer. To retrieve your library, profile and achievement progress through the **Steam Web API**, including games not present locally, add a free key and make your Steam game details public:
 
 1. Open [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey). Steam requires the account to have spent at least US$5.
 2. Set *Domain Name* to `localhost` and generate the key.
@@ -134,7 +193,7 @@ The Trophy Room needs a free **Steam Web API key** to read your whole library:
 <details>
 <summary>Where the key goes, syncing, and controller navigation</summary>
 
-The key is stored at `~/.config/Guide2Achieve/steam_api_key` (permission 0600) and only sent to the Steam Web API. Without it, the Trophy Room shows the games on this computer. Test, change or remove it with **Steam key…** in the tray.
+The key is stored locally and only sent to the Steam Web API. Test, change or remove it with **Steam key…** in the tray. Without a key, the room can use locally available game data and previously cached information; public achievement percentages and icons may still be downloaded from Steam.
 
 Syncing runs in the background at no more than 4 requests per second. The Trophy Room opens instantly with saved data, refreshes on its own when the last sync is older than 6 hours, and has a **Refresh** button. Achievements earned on other devices, like a Steam Deck, show up too. If your profile's game details are private, the Trophy Room tells you how to make them public.
 
@@ -142,10 +201,12 @@ Controller: LB/RB switch section, D-pad moves, ▼ confirms, ▶ goes back. Keyb
 
 </details>
 
-## Known boss fights
+---
+
+## Known boss fights (Limitations)
 
 - **Wayland** isn't supported yet; use an X11 session.
-- **Windows** is planned, not here yet.
+- **Windows** support is experimental and hasn't been tried with a real game yet. Games that read the keyboard through Raw Input may ignore the auto-pause Esc. [Report what you find](https://github.com/Taresu/Guide2Achieve/issues).
 - **Double notifications?** Turn off Steam's own achievement notification in its notification settings.
 
 <details>
@@ -157,37 +218,41 @@ Big Picture enables Proton's **Xalia** (controller navigation), which can turn s
 
 **Tested on** Linux Mint 22.3 (Cinnamon 6.6.9, X11) with Cookie Clicker under Proton 11.0: the trophy shows over the fullscreen game in real time. Tested it somewhere else? [Tell us](https://github.com/Taresu/Guide2Achieve/issues).
 
-## Hidden achievements
+---
+
+## Hidden achievements (FAQ)
 
 Click to reveal.
 
 <details>
-<summary><strong>Is it safe with anti-cheat?</strong></summary>
+<summary><strong>Does Guide2Achieve inject code into games?</strong></summary>
 
-The app never injects code into games and never writes to the Steam folder: it only reads the stats files Steam saves. Compatibility with specific anti-cheat systems hasn't been verified, so check a game's rules if you're unsure.
+**No.** Guide2Achieve reads the achievement files Steam saves; it does not inject code into games or modify the Steam folder. Compatibility with individual anti-cheat systems has not yet been verified.
 
 </details>
 
 <details>
 <summary><strong>Does my data leave my computer?</strong></summary>
 
-Notifications work from Steam's local files, plus public achievement percentages and icons from Steam, cached locally. The Trophy Room sends your key only to the Steam Web API. Guide links open a search with the game and achievement names, only when you click them. The local cache can contain your account, profile and progress; review it before sharing.
+**Yes.** Notifications use Steam's local files. Steam and its content providers supply public percentages and images; with your optional key, the app also requests your profile, games and progress from the Steam Web API. Supported installations check GitHub for updates. Guide links open searches only when you click them. These services receive connection details; game and achievement names may be included in guide searches. Local cache can contain your account and progress. See the [privacy notice](PRIVACY.md) for storage, recipients and deletion instructions.
 
 </details>
 
 <details>
 <summary><strong>Can I use it in Portuguese?</strong></summary>
 
-Yes: tray icon → **Language / Idioma** → Português (Brasil). Want another language? See [Translations](CONTRIBUTING.md#translations).
+**Yes.** Use tray icon → **Language / Idioma** → Português (Brasil). Want another language? See [Translations](CONTRIBUTING.md#translations).
 
 </details>
 
 <details>
 <summary><strong>Is this a stable release?</strong></summary>
 
-Not yet. 0.x is a pre-release: features and settings may change. From 1.0.0 on, the project will follow [SemVer](https://semver.org/) for its commands and settings. Python modules are not a public API.
+**No.** Version 0.x is a pre-release: features and settings may change. From 1.0.0 on, the project will follow [SemVer](https://semver.org/) for its commands and settings. Python modules are not a public API.
 
 </details>
+
+---
 
 ## Contributing
 
@@ -207,6 +272,14 @@ uv run python tools/make_readme_media.py  # regenerate the README images (needs 
 The README images are rendered by the app's own drawing code with a fictional library; no real game or account appears in them.
 
 </details>
+
+---
+
+## Testers
+
+Thank you to everyone who tests Guide2Achieve and helps make it better! Testers can be credited here by their GitHub username or by their preferred name, with their permission.
+
+---
 
 ## License
 

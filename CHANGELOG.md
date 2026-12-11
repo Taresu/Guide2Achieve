@@ -2,6 +2,13 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
+## Unreleased
+
+- Experimental Windows support: Steam found through the registry, current game from `RunningAppID`, controller through XInput, global hotkey, panel focus over games, and start with the system through the `Run` key.
+- Text files are read and written as UTF-8 on every platform.
+- CI also runs the tests on Windows.
+- Update notice in the tray: releases or test builds of a branch, installed through uv with one click and an automatic restart.
+
 ## 0.2.0 — pre-release
 
 - The interface is in English by default; switch to Portuguese (Brazil) from the tray's **Language / Idioma** menu. Numbers and dates follow the language.

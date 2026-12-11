@@ -7,6 +7,8 @@ from pathlib import Path
 
 import vdf
 
+from guide2achieve.steam.registry import Reader, steam_value
+
 STEAMID64_BASE = 76561197960265728
 
 
@@ -47,7 +49,10 @@ def current_user(root: Path) -> SteamUser | None:
     return SteamUser(steamid64=sid, account_id=sid - STEAMID64_BASE, persona=persona)
 
 
-def steam_language(home: Path | None = None) -> str:
+def steam_language(home: Path | None = None, reader: Reader | None = None) -> str:
+    lang = steam_value("Language", reader)  # Windows; None on other platforms
+    if lang:
+        return str(lang)
     home = home or Path.home()
     try:
         node = vdf.load((home / ".steam" / "registry.vdf").open(encoding="utf-8"))

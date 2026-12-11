@@ -19,6 +19,7 @@ jobs:
           python-version: '3.13'
       - name: Install uv and X11 test dependencies
         run: |
+          python -m pip install --upgrade pip
           python -m pip install uv
           sudo apt-get update
           sudo apt-get install -y xvfb xauth libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libpulse0
@@ -28,3 +29,104 @@ jobs:
         run: xvfb-run -a env QT_QPA_PLATFORM=offscreen uv run --locked pytest
       - name: Build distributions
         run: uv build
+
+  test-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install uv
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install uv
+      - name: Install project
+        run: uv sync --locked
+      - name: Test offscreen
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: uv run --locked pytest
+
+  windows-portable:
+    needs: test-windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write      # build provenance: signs the attestation with this workflow's identity
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install uv
+        run: python -m pip install uv
+      - name: Build portable Windows package
+        run: >-
+          uv run --locked --with pyinstaller==6.22.3 pyinstaller
+          --noconfirm --onedir --windowed --name Guide2Achieve
+          --paths src --add-data "src/guide2achieve/assets;guide2achieve/assets"
+          --collect-submodules guide2achieve
+          --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32
+          tools/windows_entry.py
+      - name: Build debug Windows package (console window)
+        run: >-
+          uv run --locked --with pyinstaller==6.22.3 pyinstaller
+          --noconfirm --onedir --console --name Guide2Achieve-debug
+          --paths src --add-data "src/guide2achieve/assets;guide2achieve/assets"
+          --collect-submodules guide2achieve
+          --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32
+          tools/windows_entry.py
+      - name: Smoke test packaged executable
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $process = Start-Process -FilePath 'dist/Guide2Achieve/Guide2Achieve.exe' -ArgumentList '--smoke-test' -PassThru
+          if (-not $process.WaitForExit(30000)) {
+            Stop-Process -Id $process.Id -Force
+            throw 'Portable smoke test timed out'
+          }
+          if ($process.ExitCode -ne 0) {
+            $errorLog = Join-Path $env:LOCALAPPDATA 'Guide2Achieve/startup-error.log'
+            if (Test-Path $errorLog) { Get-Content $errorLog }
+            throw "Portable smoke test failed: $($process.ExitCode)"
+          }
+          & 'dist/Guide2Achieve-debug/Guide2Achieve-debug.exe' --smoke-test
+          if ($LASTEXITCODE -ne 0) { throw "Debug smoke test failed: $LASTEXITCODE" }
+      - uses: actions/upload-artifact@v7
+        id: upload-portable
+        with:
+          name: Guide2Achieve-Windows-portable
+          path: dist/Guide2Achieve/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        id: upload-debug
+        with:
+          name: Guide2Achieve-Windows-debug
+          path: dist/Guide2Achieve-debug/
+          if-no-files-found: error
+      # Provenance: anyone can check that a download was built by this workflow from this repository,
+      # e.g. `gh attestation verify Guide2Achieve-Windows-debug.zip -R Taresu/Guide2Achieve`.
+      # Fork pull requests get no id-token, so they skip it.
+      - name: Attest the executables
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/Guide2Achieve/Guide2Achieve.exe
+            dist/Guide2Achieve-debug/Guide2Achieve-debug.exe
+      - name: Attest the portable zip
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: Guide2Achieve-Windows-portable.zip
+          subject-digest: sha256:${{ steps.upload-portable.outputs.artifact-digest }}
+      - name: Attest the debug zip
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: Guide2Achieve-Windows-debug.zip
+          subject-digest: sha256:${{ steps.upload-debug.outputs.artifact-digest }}

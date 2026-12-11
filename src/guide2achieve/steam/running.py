@@ -1,8 +1,15 @@
-"""Running Steam game (Linux): `reaper SteamLaunch AppId=N` processes."""
+"""Running Steam game.
+
+Linux: `reaper SteamLaunch AppId=N` processes in /proc.
+Windows: the `RunningAppID` value Steam keeps in HKCU\\Software\\Valve\\Steam (0 = none).
+"""
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+
+from guide2achieve.steam.registry import Reader, steam_value
 
 
 def _start_ticks(stat_text: str) -> int:
@@ -11,7 +18,20 @@ def _start_ticks(stat_text: str) -> int:
     return int(rest[19])
 
 
-def running_games(proc: Path = Path("/proc")) -> list[tuple[int, int]]:
+def windows_running_games(reader: Reader | None = None) -> list[tuple[int, int]]:
+    """Steam records a single game and no start time, so the order is 0."""
+    try:
+        appid = int(steam_value("RunningAppID", reader) or 0)
+    except (TypeError, ValueError):
+        return []
+    return [(appid, 0)] if appid > 0 else []
+
+
+def running_games(proc: Path | None = None) -> list[tuple[int, int]]:
+    if proc is None:
+        if sys.platform == "win32":
+            return windows_running_games()
+        proc = Path("/proc")
     found: dict[int, int] = {}
     try:
         entries = list(proc.iterdir())
@@ -32,6 +52,6 @@ def running_games(proc: Path = Path("/proc")) -> list[tuple[int, int]]:
     return sorted(found.items(), key=lambda kv: kv[1])
 
 
-def current_game(proc: Path = Path("/proc")) -> int | None:
+def current_game(proc: Path | None = None) -> int | None:
     games = running_games(proc)
     return games[-1][0] if games else None

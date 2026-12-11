@@ -175,6 +175,10 @@ class SalaWindow(QMainWindow):
         for v in (self.overview, self.next, self.missing):
             v.open_game.connect(self.open_game)
         self.next.hide_game.connect(lambda appid: self.db.set_hidden_next(self.db.hidden_next() | {appid}))
+        reveal = bool(getattr(ctx.settings, "reveal_hidden", False))
+        for v in (self.next, self.missing):
+            v.set_reveal_all(reveal)
+            v.reveal_all_changed.connect(self._set_reveal_secrets)
         self._validated.connect(self._on_validated)
         self._local_done.connect(self.refresh_from_db)
         ctx.gamepad.nav.connect(self._on_pad_nav)
@@ -286,7 +290,8 @@ class SalaWindow(QMainWindow):
 
     # ---------- sync ----------
     def _sync_local(self) -> None:
-        sync = LibrarySync(None, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root)
+        sync = LibrarySync(None, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root,
+                           lang=self.ctx.lang)
 
         def run() -> None:
             try:
@@ -313,7 +318,8 @@ class SalaWindow(QMainWindow):
         if self._worker is not None and self._worker.is_running():
             return
         api = self.ctx.api_factory(key, self.ctx.user.steamid64, self.ctx.lang)
-        sync = LibrarySync(api, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root)
+        sync = LibrarySync(api, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root,
+                           lang=self.ctx.lang)
         self._worker = SyncWorker(sync)
         self._worker.progress.connect(self._on_sync_progress)  # a method (not a lambda): Qt disconnects it if the window dies
         self._worker.finished.connect(self._on_sync_finished)
@@ -357,6 +363,13 @@ class SalaWindow(QMainWindow):
             self.refresh_from_db()  # sync just finished: the grid doesn't have the game yet
         self._sidebar.setCurrentRow(3)
         self.games.open_game(appid)
+
+    def _set_reveal_secrets(self, on: bool) -> None:
+        """The choice to show hidden achievements is shared by both lists and kept between sessions."""
+        self.ctx.settings.reveal_hidden = on
+        self.ctx.save()
+        for v in (self.next, self.missing):
+            v.set_reveal_all(on)
 
     def _see_all(self, which: str) -> None:
         if which == "rarest":

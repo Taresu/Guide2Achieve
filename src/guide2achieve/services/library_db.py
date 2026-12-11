@@ -105,7 +105,8 @@ class LibraryDb:
             c.executemany(
                 "INSERT INTO achievements(appid, api_name, name, description, hidden, icon, icon_gray) "
                 "VALUES(?,?,?,?,?,?,?) ON CONFLICT(appid, api_name) DO UPDATE SET name=excluded.name, "
-                "description=excluded.description, hidden=excluded.hidden, icon=excluded.icon, icon_gray=excluded.icon_gray",
+                # the Web API omits hidden achievements' descriptions: keep the one already known
+                "description=COALESCE(NULLIF(excluded.description, ''), achievements.description), hidden=excluded.hidden, icon=excluded.icon, icon_gray=excluded.icon_gray",
                 [(appid, a.api_name, a.name, a.description, int(a.hidden), a.icon, a.icon_gray) for a in achs])
             names = [a.api_name for a in achs]
             if names:
@@ -122,6 +123,14 @@ class LibraryDb:
             self._con.executemany("UPDATE achievements SET api_unlocked_at=? WHERE appid=? AND api_name=?",
                                   [(ts, appid, api) for api, ts in unlocks.items()])
             self._con.execute("UPDATE games SET player_synced_at=? WHERE appid=?", (synced_at, appid))
+            self._con.commit()
+
+    def fill_descriptions(self, appid: int, descs: dict[str, str]) -> None:
+        """Fill descriptions only where missing (local schema covers what the Web API hides)."""
+        with self._lock:
+            self._con.executemany("UPDATE achievements SET description=? WHERE appid=? AND api_name=? "
+                                  "AND (description IS NULL OR description='')",
+                                  [(d, appid, api) for api, d in descs.items() if d])
             self._con.commit()
 
     def merge_local(self, appid: int, unlocks_by_api: dict[str, int]) -> None:

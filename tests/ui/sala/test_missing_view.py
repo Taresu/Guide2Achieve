@@ -73,3 +73,37 @@ def test_compact_mode_row_height_and_nav(qtbot):
         v.handle_nav(NavAction.CONFIRM)
     assert isinstance(sig.args[0], int)
     v.grab()
+
+
+def test_hidden_achievement_is_concealed_until_clicked(qtbot):
+    from guide2achieve import strings
+
+    v = MissingView(FakeIcons())
+    qtbot.addWidget(v)
+    v.set_rows([r(1, 10.0, desc="spoiler", hidden=True), r(2, 20.0, desc="other spoiler", hidden=True)])
+    rows = v._model.rows()
+    assert [v.description_for(a) for a in rows] == [strings.SALA_SECRET, strings.SALA_SECRET]
+    v._on_click(v._model.index(0))
+    assert v.description_for(rows[0]) == rows[0].description      # only the clicked one
+    assert v.description_for(rows[1]) == strings.SALA_SECRET
+
+
+def test_reveal_all_secrets_link_toggles_and_reports(qtbot):
+    v = MissingView(FakeIcons())
+    qtbot.addWidget(v)
+    v.set_rows([r(1, 10.0, desc="spoiler", hidden=True)])
+    with qtbot.waitSignal(v.reveal_all_changed) as sig:
+        v._on_link("secrets")
+    assert sig.args == [True] and v.description_for(v._model.rows()[0]) == "spoiler"
+    v.set_reveal_all(False)
+    assert v.description_for(v._model.rows()[0]) != "spoiler"
+
+
+def test_revealed_secret_without_description_says_so(qtbot):
+    from guide2achieve import strings
+
+    v = MissingView(FakeIcons())
+    qtbot.addWidget(v)
+    v.set_rows([r(1, 10.0, desc="", hidden=True)])
+    v.set_reveal_all(True)
+    assert v.description_for(v._model.rows()[0]) == strings.SALA_SECRET_UNKNOWN

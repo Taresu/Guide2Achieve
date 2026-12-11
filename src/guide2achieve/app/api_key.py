@@ -14,7 +14,7 @@ def key_path() -> Path:
 
 def load_key(path: Path | None = None) -> str | None:
     try:
-        key = (path or key_path()).read_text().strip()
+        key = (path or key_path()).read_text(encoding="utf-8").strip()
     except OSError:
         return None
     return key or None
@@ -24,7 +24,7 @@ def save_key(key: str, path: Path | None = None) -> None:
     path = path or key_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(key.strip())
     os.chmod(path, 0o600)
 

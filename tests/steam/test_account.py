@@ -50,3 +50,13 @@ def test_language_from_registry(tmp_path):
 
 def test_language_defaults_to_english(tmp_path):
     assert steam_language(tmp_path) == "english"
+
+
+def test_language_from_windows_registry_first(tmp_path):
+    assert steam_language(tmp_path, reader={"Language": "brazilian"}.__getitem__) == "brazilian"
+
+
+def test_language_registry_missing_falls_back(tmp_path):
+    def missing(name):
+        raise FileNotFoundError(name)
+    assert steam_language(tmp_path, reader=missing) == "english"

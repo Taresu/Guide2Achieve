@@ -1,4 +1,4 @@
-"""Pauses the game when the panel opens by sending a key (default Esc ≈ Start in most PC games).\n\nThe key is sent via XTest (pynput) BEFORE the panel takes focus and again AFTER focus\nreturns to the game. We can't "press Start" on the controller: a virtual controller needs\n/dev/uinput (root).\n"""
+"""Pauses the game when the panel opens by sending a key (default Esc ≈ Start in most PC games).\n\nThe key is sent via pynput (XTest on Linux, SendInput on Windows) BEFORE the panel takes focus and again AFTER focus\nreturns to the game. We can't "press Start" on the controller: a virtual controller needs\n/dev/uinput (root) on Linux and a driver (ViGEm) on Windows.\n"""
 
 from __future__ import annotations
 

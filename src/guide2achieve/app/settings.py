@@ -25,6 +25,7 @@ class Settings:
     sound_enabled: bool = True
     volume: float = 0.8
     first_run_done: bool = False
+    privacy_notice_seen: bool = False
     autostart: bool = False
     panel_hotkey: str = "<ctrl>+<shift>+a"
     pad_combo: list[int] = field(default_factory=lambda: list(DEFAULT_PAD_COMBO))
@@ -34,17 +35,22 @@ class Settings:
     pause_hold_ms: int = 200
     sala_geometry: str = ""
     language: str = "en"
+    update_channel: str = ""   # "stable" or "testing"; empty = decided from how the app was installed
+    update_branch: str = ""    # branch followed by the testing channel
+    testing_sha: str = ""      # commit of the running test build, when the install URL doesn't say
 
     def __post_init__(self) -> None:
         if not _valid_combo(self.pad_combo):
             self.pad_combo = list(DEFAULT_PAD_COMBO)
         if self.language not in LANGUAGES:
             self.language = DEFAULT_LANGUAGE
+        if self.update_channel not in ("", "stable", "testing"):
+            self.update_channel = ""
 
     @classmethod
     def load(cls, path: Path) -> "Settings":
         try:
-            raw = json.loads(path.read_text())
+            raw = json.loads(path.read_text(encoding="utf-8"))
             known = {f.name for f in fields(cls)}
             return cls(**{k: v for k, v in raw.items() if k in known})
         except (OSError, ValueError, TypeError, AttributeError):

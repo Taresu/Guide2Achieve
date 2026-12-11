@@ -33,7 +33,8 @@ class SyncReport:
 
 class LibrarySync:
     def __init__(self, api, db: LibraryDb, rarity, sdir: Path, account_id: int, root: Path | None = None,
-                 limiter=_DEFAULT, sleep=time.sleep, now=time.time) -> None:
+                 limiter=_DEFAULT, sleep=time.sleep, now=time.time, lang: str = "english") -> None:
+        self._lang = lang
         self._api = api
         self._db = db
         self._rarity = rarity
@@ -71,12 +72,13 @@ class LibrarySync:
                 if name == f"App {appid}":  # game not installed: try the name from the local schema
                     name = schema_game_name(schema_path(self._sdir, appid), appid) or name
                 self._db.upsert_games([OwnedGame(appid, name, 0, 0)])
-                self._db.set_schema(appid, [SchemaAchievement(d.api_name, d.name("english"), d.desc("english"),
+                self._db.set_schema(appid, [SchemaAchievement(d.api_name, d.name(self._lang), d.desc(self._lang),
                                                               d.hidden, d.icon, d.icon_gray) for d in defs])
                 try:
                     self._db.set_percentages(appid, self._rarity.percentages(appid))
                 except Exception:
                     pass
+            self._db.fill_descriptions(appid, {d.api_name: d.desc(self._lang) for d in defs})
             by_key = {(d.stat_id, d.bit): d.api_name for d in defs}
             self._db.merge_local(appid, {by_key[k]: ts for k, ts in unlocks.items() if k in by_key})
 

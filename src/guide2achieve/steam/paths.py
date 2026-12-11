@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import os
+import sys
+from collections.abc import Mapping
 from pathlib import Path
+
+from guide2achieve.steam.registry import Reader, steam_value
 
 _CANDIDATES = (
     ".steam/steam",
@@ -11,11 +16,25 @@ _CANDIDATES = (
 )
 
 
-def find_steam_root(home: Path | None = None) -> Path | None:
+def windows_candidates(reader: Reader | None = None, env: Mapping[str, str] = os.environ) -> list[Path]:
+    """Windows: the path Steam itself writes to the registry, then the default install folder."""
+    found = []
+    steam_path = steam_value("SteamPath", reader)
+    if steam_path:
+        found.append(Path(str(steam_path)))
+    for var in ("ProgramFiles(x86)", "ProgramFiles"):
+        if env.get(var):
+            found.append(Path(env[var]) / "Steam")
+    return found
+
+
+def find_steam_root(home: Path | None = None, extra: list[Path] | None = None) -> Path | None:
     home = home or Path.home()
-    for rel in _CANDIDATES:
+    if extra is None:
+        extra = windows_candidates() if sys.platform == "win32" else []
+    for candidate in [*extra, *(home / rel for rel in _CANDIDATES)]:
         try:
-            root = (home / rel).resolve()
+            root = candidate.resolve()
         except OSError:
             continue
         if (root / "appcache" / "stats").is_dir():

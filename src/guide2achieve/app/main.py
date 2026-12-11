@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 
 from guide2achieve import strings
 from guide2achieve.app.controller import Controller
@@ -13,9 +13,13 @@ from guide2achieve.app.api_key import key_path
 from guide2achieve.app.instance import acquire_single_instance
 from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
+from guide2achieve.app.privacy import clear_pending_data, schedule_data_removal
+from guide2achieve.app.autostart import autostart_command, is_autostart, set_autostart
 from guide2achieve.app.restart import is_restart, restart_app
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
-from guide2achieve.app.tray import Tray, trophy_icon
+from guide2achieve.app.startup_trace import record_startup_stage
+from guide2achieve.app.update_manager import UpdateManager
+from guide2achieve.app.tray import Tray, should_announce_running, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
 from guide2achieve.services.icons import AvatarCache, CoverCache, IconCache
 from guide2achieve.services.rarity import RarityCache
@@ -26,6 +30,7 @@ from guide2achieve.ui.combo_dialog import ComboDialog
 from guide2achieve.ui.game_pause import GamePauser
 from guide2achieve.ui.gamepad import GamepadWatcher
 from guide2achieve.ui.hotkey import GlobalHotkey
+from guide2achieve.ui.notice import show_notice
 from guide2achieve.ui.panel import PanelWindow
 from guide2achieve.ui.sala.window import SalaContext, SalaWindow
 from guide2achieve.steam.schema import AchievementDef, load_schema, schema_path
@@ -50,7 +55,14 @@ def make_schema_loader(sdir: Path):
     return schema_for
 
 
+def first_run_text(platform: str = sys.platform) -> str:
+    if platform == "win32":
+        return strings.FIRST_RUN + "\n\n" + strings.FIRST_RUN_TRAY_WINDOWS
+    return strings.FIRST_RUN
+
+
 def main() -> int:
+    record_startup_stage("creating_application")
     app = QApplication(sys.argv)
     app.setApplicationName(strings.APP_NAME)
     app.setQuitOnLastWindowClosed(False)
@@ -63,25 +75,44 @@ def main() -> int:
     # on restart, wait for the previous instance to release the lock
     lock = acquire_single_instance(config_dir() / "instance.lock", wait_ms=8000 if is_restart() else 100)
     if lock is None:
-        QMessageBox.information(None, strings.APP_NAME, strings.ALREADY_RUNNING)
+        record_startup_stage("already_running")
+        show_notice(strings.APP_NAME, strings.ALREADY_RUNNING)
         return 0
 
-    root = find_steam_root()
-    user = current_user(root) if root else None
-    if root is None or user is None:
-        QMessageBox.warning(None, strings.STEAM_NOT_FOUND_TITLE, strings.STEAM_NOT_FOUND)
+    try:
+        cleared = clear_pending_data(config_dir(), cache_dir())
+    except OSError:
+        show_notice(strings.APP_NAME, strings.PRIVACY_CLEAR_FAILED, warning=True)
         return 1
+    if cleared:
+        show_notice(strings.APP_NAME, strings.PRIVACY_CLEAR_DONE)
 
     def save() -> None:
         settings.save(settings_path)
 
+    if not settings.privacy_notice_seen:
+        record_startup_stage("showing_privacy_notice")
+        show_notice(strings.PRIVACY_NOTICE_TITLE, strings.PRIVACY_FIRST_RUN)
+        settings.privacy_notice_seen = True
+        save()
+
+    record_startup_stage("checking_steam")
+    root = find_steam_root()
+    user = current_user(root) if root else None
+    if root is None or user is None:
+        record_startup_stage("steam_not_found")
+        show_notice(strings.STEAM_NOT_FOUND_TITLE, strings.STEAM_NOT_FOUND, warning=True)
+        return 1
+
     if not settings.first_run_done:
-        QMessageBox.information(None, strings.FIRST_RUN_TITLE, strings.FIRST_RUN)
+        record_startup_stage("showing_first_run_notice")
+        show_notice(strings.FIRST_RUN_TITLE, first_run_text())
         settings.first_run_done = True
         save()
 
     sdir = stats_dir(root)
     differ = StatsDiffer(sdir, user.account_id, make_schema_loader(sdir))
+    record_startup_stage("reading_steam_stats")
     differ.prime()
 
     cdir = cache_dir()
@@ -121,7 +152,7 @@ def main() -> int:
     hotkey = GlobalHotkey(settings.panel_hotkey)
     hotkey.pressed.connect(panel_ctl.key_pressed)
     hotkey.activated.connect(panel_ctl.key_released)
-    hotkey.start()  # without X/pynput the panel still opens from the controller and the tray
+    hotkey.start()  # without a global hotkey (Linux without X) the panel still opens from the controller and the tray
     gamepad.start()
 
     dialogs: list[ComboDialog] = []
@@ -166,16 +197,42 @@ def main() -> int:
     # unlock detected: the collection stays current without waiting for a sync
     watcher.events.connect(lambda _evs: sala_box["w"].refresh_local() if "w" in sala_box else None)
 
+    # after an update the app runs from another interpreter: keep "start with the system" pointing at it
+    if settings.autostart and is_autostart():
+        set_autostart(True, command=autostart_command())
+
+    updates = UpdateManager(settings, save)
+
+    def clear_local_data() -> None:
+        if QMessageBox.question(None, strings.PRIVACY_CLEAR_TITLE, strings.PRIVACY_CLEAR_CONFIRM,
+                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
+        try:
+            schedule_data_removal(config_dir())
+        except OSError:
+            QMessageBox.warning(None, strings.APP_NAME, strings.PRIVACY_CLEAR_FAILED)
+            return
+        QApplication.quit()
+
     tray = Tray(settings, save, controller, queue, sound,
                 open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
-                restart=restart_app, open_sala=open_sala, open_key=open_key)
+                restart=restart_app, open_sala=open_sala, open_key=open_key, updates=updates,
+                clear_local_data=clear_local_data)
+    record_startup_stage("creating_tray")
     tray.show()
+    if should_announce_running(restarting=is_restart()):
+        tray.announce_running()
+    record_startup_stage("tray_shown" if QSystemTrayIcon.isSystemTrayAvailable() else "tray_shown_but_no_system_tray")
+    updates.start()
     app.aboutToQuit.connect(gamepad.stop)
     app.aboutToQuit.connect(hotkey.stop)
     app.aboutToQuit.connect(panel_ctl.shutdown)
     app.aboutToQuit.connect(controller.shutdown)
     app.aboutToQuit.connect(lock.unlock)
-    return app.exec()
+    app.aboutToQuit.connect(lambda: record_startup_stage("quitting"))
+    code = app.exec()
+    record_startup_stage(f"exited_{code}")
+    return code
 
 
 if __name__ == "__main__":
