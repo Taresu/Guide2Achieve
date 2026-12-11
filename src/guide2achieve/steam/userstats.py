@@ -25,7 +25,7 @@ def userstats_path(stats_dir: Path, account_id: int, appid: int) -> Path:
     return stats_dir / f"UserGameStats_{account_id}_{appid}.bin"
 
 
-def load_unlocks(path: Path) -> Unlocks:
+def _read_cache(path: Path) -> dict:
     try:
         data = vdf.binary_loads(path.read_bytes())
         cache = data["cache"]
@@ -33,6 +33,24 @@ def load_unlocks(path: Path) -> Unlocks:
         raise UserStatsError(f"{path.name}: {exc}") from exc
     if not isinstance(cache, dict):
         raise UserStatsError(f"{path.name}: no cache block")
+    return cache
+
+
+def load_stat_values(path: Path) -> dict[int, float]:
+    """Each stat's current value by stat id; a stat the game never wrote is absent (use its default)."""
+    values: dict[int, float] = {}
+    for key, block in _read_cache(path).items():
+        if not str(key).isdigit() or not isinstance(block, dict):
+            continue
+        try:
+            values[int(key)] = float(block["data"])
+        except (KeyError, TypeError, ValueError):
+            continue
+    return values
+
+
+def load_unlocks(path: Path) -> Unlocks:
+    cache = _read_cache(path)
     unlocks: Unlocks = {}
     for key, block in cache.items():
         if not str(key).isdigit() or not isinstance(block, dict) or "data" not in block:

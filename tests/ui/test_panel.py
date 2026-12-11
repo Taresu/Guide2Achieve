@@ -347,3 +347,317 @@ def test_meta_column_fits_the_longest_text(qtbot):
     long = "Unlocked on 2026-11-11"
     assert meta_column_width(fm, ["", ""]) == 130
     assert meta_column_width(fm, ["Common · 90.7%", long]) >= fm.horizontalAdvance(long) + 14
+
+
+def test_row_progress_label(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import Progress
+
+    w = make(qtbot)
+    row = w.items()[1].row
+    assert w.progress_label(row) == ""
+    assert w.progress_label(replace(row, progress=Progress(37, 100, "steam"))) == "37/100"
+    assert w.progress_label(replace(row, progress=Progress(7, 50, "manual"))) == f"7/50 {strings.PROGRESS_MANUAL_MARK}"
+
+
+def test_rows_with_progress_paint(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(3, 10, "manual")) if r.unlocked_at is None else r for r in rows3()]
+    w = PanelWindow(FakeIcons())
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", rows, True))
+    w.show()
+    assert not w.grab().isNull()
+
+
+def _manual_panel(qtbot, tmp_path, rows=None):
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import ManualProgress
+    from tests.helpers import rows3
+
+    manual = ManualProgress(tmp_path / "manual_progress.json")
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None, manual=manual)
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", rows or rows3(), True))
+    return w, manual
+
+
+def _row(w, api):
+    return next(i.row for i in w.items() if i.row and i.row.api_name == api)
+
+
+def test_card_counter_buttons_step_manual_count(qtbot, tmp_path):
+    w, manual = _manual_panel(qtbot, tmp_path)
+    _open_card_on(w, "S")
+    assert w.card_counter_visible()
+    assert w.card_index == 2                         # [-1, +1, guides..., close]: starts on the first guide
+    w.handle_nav(NavAction.LEFT)                     # index 1 is +1
+    assert w.card_index == 1
+    w.handle_nav(NavAction.CONFIRM)
+    w.handle_nav(NavAction.CONFIRM)
+    assert manual.get(10, "S") == 2
+    assert w.progress_label(_row(w, "S")).startswith("2")
+    assert w.card_row is not None and w.card_row.progress.current == 2   # card stays open on the same row
+    w.handle_nav(NavAction.LEFT)                     # back to -1
+    w.handle_nav(NavAction.CONFIRM)
+    assert manual.get(10, "S") == 1
+
+
+def test_card_has_no_counter_for_steam_progress(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(3, 10, "steam")) if r.api_name == "S" else r for r in rows3()]
+    opened = []
+    w, _manual = _manual_panel(qtbot, tmp_path, rows)
+    w._open_url = opened.append
+    _open_card_on(w, "S")
+    assert not w.card_counter_visible()
+    w.handle_nav(NavAction.CONFIRM)                  # index 0 is the first guide, as before
+    assert opened and opened[0].startswith("https://")
+
+
+def test_arrow_keys_count_on_list(qtbot, tmp_path):
+    w, manual = _manual_panel(qtbot, tmp_path)
+    idx = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "S")
+    while w.current_index() < idx:
+        w.handle_nav(NavAction.DOWN)
+    qtbot.keyClick(w, Qt.Key_Right)
+    assert manual.get(10, "S") == 1
+    qtbot.keyClick(w, Qt.Key_Left)
+    qtbot.keyClick(w, Qt.Key_Left)
+    assert manual.get(10, "S") == 0
+    assert w.filter is Filter.ALL                    # the keyboard arrows don't switch the filter
+
+
+def test_arrow_keys_do_not_count_while_searching(qtbot, tmp_path):
+    w, manual = _manual_panel(qtbot, tmp_path)
+    qtbot.keyClicks(w, "s")
+    qtbot.keyClick(w, Qt.Key_Right)
+    assert manual.for_app(10) == {}
+
+
+def test_arrow_keys_do_not_count_unlocked_rows(qtbot, tmp_path):
+    w, manual = _manual_panel(qtbot, tmp_path)
+    idx = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "G")   # unlocked
+    while w.current_index() < idx:
+        w.handle_nav(NavAction.DOWN)
+    qtbot.keyClick(w, Qt.Key_Right)
+    assert manual.for_app(10) == {}
+
+
+def test_dpad_still_switches_filter_with_manual_store(qtbot, tmp_path):
+    w, manual = _manual_panel(qtbot, tmp_path)
+    w.handle_nav(NavAction.RIGHT)
+    assert w.filter is not Filter.ALL and manual.for_app(10) == {}
+
+
+def test_update_data_keeps_view_state(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(data())
+    w.handle_nav(NavAction.RIGHT)                    # filter: Locked
+    pending = w.filter
+    _open_card_on(w, "S")
+    index = w.current_index()
+    rows = [replace(r, progress=Progress(5, 10, "steam")) if r.api_name == "S" else r for r in rows3()]
+    w.update_data(PanelData(10, "Test Game", rows, True))
+    assert w.filter is pending and w.current_index() == index
+    assert w.card_row is not None and w.card_row.progress == Progress(5, 10, "steam")
+    assert w.progress_label(_row(w, "S")) == "5/10"
+    w.update_data(PanelData(99, "Other", rows3(), True))   # another game: ignored
+    assert w.progress_label(_row(w, "S")) == "5/10"
+    w.update_data(None)                                     # loader failed: keep what is shown
+    assert w.progress_label(_row(w, "S")) == "5/10"
+
+
+def test_update_ignores_data_read_mid_write(qtbot):
+    from dataclasses import replace
+
+    w = make(qtbot)
+    before = [(i.row.api_name, i.row.unlocked_at) for i in w.items() if i.row]
+    broken = replace(data(), rows=[replace(r, unlocked_at=None) for r in data().rows], stats_ok=False)
+    w.update_data(broken)
+    assert [(i.row.api_name, i.row.unlocked_at) for i in w.items() if i.row] == before
+
+
+def test_update_keeps_selected_achievement_when_rows_shift(qtbot):
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.panel_model import build_rows
+    from tests.helpers import d
+
+    defs = [d("X1", 0, "One"), d("X2", 1, "Two"), d("X3", 2, "Three")]
+    pct = {"X1": 70.0, "X2": 60.0, "X3": 50.0}                  # all Bronze, all locked
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "G", build_rows(defs, {}, pct, "english"), True))
+    while not (w.items()[w.current_index()].row and w.items()[w.current_index()].row.api_name == "X2"):
+        w.handle_nav(NavAction.DOWN)
+    w.filter = Filter.PENDING
+    w._rebuild()
+    while not (w.items()[w.current_index()].row and w.items()[w.current_index()].row.api_name == "X2"):
+        w.handle_nav(NavAction.DOWN)
+    unlocked = build_rows(defs, {(1, 0): 5}, pct, "english")
+    w.update_data(PanelData(10, "G", unlocked, True))       # X1 (above X2) unlocks and leaves the Locked list
+    assert w.items()[w.current_index()].row.api_name == "X2"
+
+
+def test_card_focus_starts_on_first_guide_with_counter(qtbot, tmp_path):
+    opened = []
+    w, manual = _manual_panel(qtbot, tmp_path)
+    w._open_url = opened.append
+    _open_card_on(w, "S")
+    w.handle_nav(NavAction.CONFIRM)                  # ▼▼ still opens the first guide, as before
+    assert opened and manual.for_app(10) == {}
+
+
+def test_manual_count_stops_at_target(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(2, 2, "manual")) if r.api_name == "S" else r for r in rows3()]
+    w, manual = _manual_panel(qtbot, tmp_path, rows)
+    manual.step(10, "S", 2)
+    _open_card_on(w, "S")
+    w.handle_nav(NavAction.LEFT)                     # +1
+    w.handle_nav(NavAction.CONFIRM)
+    assert manual.get(10, "S") == 2
+    assert w.progress_label(_row(w, "S")).startswith("2/2")
+
+
+def test_hidden_row_shows_counter_but_keeps_description_concealed(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(0, 5, "unknown")) if r.api_name == "H" else r for r in rows3()]
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", rows, True))
+    h = _row(w, "H")
+    assert w.progress_label(h) == "?/5"
+    assert "H" not in w.revealed and h.hidden and not w.reveal_all   # description still concealed
+    assert strings.PANEL_SECRET
+
+
+def test_card_explains_unknown_and_counting_keeps_target(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(0, 50, "unknown")) if r.api_name == "S" else r for r in rows3()]
+    w, manual = _manual_panel(qtbot, tmp_path, rows)
+    _open_card_on(w, "S")
+    assert w.card_counter_visible() and not w.card_unknown_help_visible()   # only on demand
+    w.step_manual(1)
+    assert w.progress_label(_row(w, "S")) == "1/50 ✎"
+    w.step_manual(-1)
+    assert w.progress_label(_row(w, "S")) == "?/50"       # back to unknown, not "0/50 ✎"
+
+
+def test_list_tooltip_explains_unknown(qtbot):
+    from dataclasses import replace
+
+    from PySide6.QtCore import Qt
+
+    from guide2achieve import strings
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(0, 5, "unknown")) if r.api_name == "S" else r for r in rows3()]
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", rows, True))
+    i = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "S")
+    model = w._model
+    assert model.data(model.index(i), Qt.ToolTipRole) == strings.PROGRESS_UNKNOWN_HELP
+
+
+def test_card_close_is_an_x_in_the_top_right(qtbot):
+    from guide2achieve import strings
+
+    w = make(qtbot)
+    w.resize(560, 800)
+    w.show()
+    _open_card_on(w, "S")
+    c = w._card
+    close = c.buttons[-1]
+    assert close.text() == "✕" and close.toolTip() == strings.CARD_CLOSE
+    assert close.geometry().top() < c.title.geometry().bottom()           # on the title's line
+    assert close.geometry().left() > c.title.geometry().left()            # to its right
+    close.click()
+    assert w.card_row is None
+
+
+def test_card_help_button_shows_explanation_on_demand(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(0, 50, "unknown")) if r.api_name == "S" else r for r in rows3()]
+    w, manual = _manual_panel(qtbot, tmp_path, rows)
+    _open_card_on(w, "S")
+    c = w._card
+    assert not c.help_btn.isHidden() and c.help_btn.text() == "?"
+    assert c.help_btn.toolTip() == strings.PROGRESS_UNKNOWN_HELP
+    assert not w.card_unknown_help_visible()
+    assert w.card_index == 3                               # [-1, +1, ?, guides..., ✕]: first guide
+    w.handle_nav(NavAction.LEFT)                           # onto ?
+    w.handle_nav(NavAction.CONFIRM)
+    assert w.card_unknown_help_visible()
+    assert manual.for_app(10) == {}                        # ? never counts
+    w.step_manual(1)                                       # the explanation stays open while counting
+    assert w.card_unknown_help_visible()
+    c.help_btn.click()
+    assert not w.card_unknown_help_visible()
+
+
+def test_card_without_unknown_has_no_help_button(qtbot, tmp_path):
+    w, _ = _manual_panel(qtbot, tmp_path)
+    _open_card_on(w, "S")
+    assert w._card.help_btn.isHidden() and w.card_index == 2
+
+
+def test_card_for_huge_target_has_no_counting_buttons(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(0, 10**33, "unknown")) if r.api_name == "S" else r for r in rows3()]
+    w, manual = _manual_panel(qtbot, tmp_path, rows)
+    _open_card_on(w, "S")
+    c = w._card
+    assert not c.counter.isHidden() and c.minus.isHidden() and c.plus.isHidden()
+    assert not c.help_btn.isHidden() and c.help_btn.toolTip() == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
+    assert w.card_index == 1                                 # [?, guides..., ✕]: first guide
+    assert c.count_title.text() == strings.CARD_TARGET
+    w.step_manual(1)
+    w.close_card()
+    qtbot.keyClick(w, Qt.Key_Right)
+    assert manual.for_app(10) == {}

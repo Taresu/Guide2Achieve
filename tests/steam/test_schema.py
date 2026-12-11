@@ -1,6 +1,6 @@
 import vdf
 
-from guide2achieve.steam.schema import load_schema, schema_path
+from guide2achieve.steam.schema import ProgressDef, StatDef, load_schema, load_stat_defs, schema_path
 
 
 def test_loads_achievements_sorted(make_schema):
@@ -57,3 +57,28 @@ def test_schema_game_name(tmp_path):
     p.write_bytes(vdf.binary_dumps({"7": {"stats": {}}}))
     assert schema_game_name(p, 7) is None
     assert schema_game_name(tmp_path / "nope.bin", 7) is None
+
+
+def test_progress_block_is_read(make_schema):
+    p = make_schema(10, [{"name": "KILL_100", "stat": 1, "bit": 0,
+                          "progress": {"stat": "kills", "min": 0, "max": 100}}],
+                    [{"id": 5, "name": "kills", "default": 0}])
+    (d,) = load_schema(p, 10)
+    assert d.progress == ProgressDef("kills", 0, 100)
+    assert load_stat_defs(p, 10) == {"kills": StatDef(5, "kills", 0)}
+
+
+def test_achievement_without_progress_has_none(make_schema):
+    p = make_schema(10, [{"name": "A", "stat": 1, "bit": 0}])
+    assert load_schema(p, 10)[0].progress is None
+
+
+def test_progress_with_other_operation_is_ignored(make_schema):
+    p = make_schema(10, [{"name": "A", "stat": 1, "bit": 0,
+                          "progress": {"stat": "kills", "max": 10, "operation": "sum"}}])
+    assert load_schema(p, 10)[0].progress is None
+
+
+def test_stat_defs_skip_achievement_blocks(make_schema):
+    p = make_schema(10, [{"name": "A", "stat": 1, "bit": 0}], [{"id": 7, "name": "runs", "default": 3}])
+    assert load_stat_defs(p, 10) == {"runs": StatDef(7, "runs", 3)}

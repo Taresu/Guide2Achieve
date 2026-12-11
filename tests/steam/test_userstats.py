@@ -1,7 +1,7 @@
 import pytest
 
 from guide2achieve.steam.userstats import (
-    UserStatsError, load_unlocks, parse_userstats_name, userstats_path,
+    UserStatsError, load_stat_values, load_unlocks, parse_userstats_name, userstats_path,
 )
 
 
@@ -56,3 +56,15 @@ def test_malformed_achievement_times_raises_userstats_error(tmp_path):
     p.write_bytes(vdf.binary_dumps({"cache": {"1": {"data": 1, "AchievementTimes": {"0": "abc"}}}}))
     with pytest.raises(UserStatsError):
         load_unlocks(p)
+
+
+def test_stat_values_are_read(make_userstats):
+    p = make_userstats(1, 10, {5: {"data": 37}, 6: {"data": 2.5}})
+    assert load_stat_values(p) == {5: 37.0, 6: 2.5}
+
+
+def test_stat_values_truncated_file_raises(tmp_path):
+    p = tmp_path / "UserGameStats_1_10.bin"
+    p.write_bytes(b"\x00\x01")
+    with pytest.raises(UserStatsError):
+        load_stat_values(p)

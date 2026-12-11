@@ -20,8 +20,10 @@ def _write(path, obj):
 
 @pytest.fixture
 def make_schema(tmp_path):
-    def make(appid: int, achs: list[dict]):
+    def make(appid: int, achs: list[dict], stats_defs: list[dict] | None = None):
         stats: dict = {}
+        for st in stats_defs or []:
+            stats[str(st["id"])] = {"type": st.get("type", "INT"), "name": st["name"], "default": st.get("default", 0)}
         for a in achs:
             names = {"english": a.get("en", a["name"]), "token": "X"}
             if a.get("br") is not None:
@@ -37,6 +39,12 @@ def make_schema(tmp_path):
                     "icon_gray": "g.jpg",
                 },
             }
+            if "progress" in a:
+                pr = a["progress"]
+                block["bits"][str(a["bit"])]["progress"] = {
+                    "min_val": pr.get("min", 0), "max_val": pr["max"],
+                    "value": {"operation": pr.get("operation", "statvalue"), "operand1": pr["stat"]},
+                }
         return _write(tmp_path / f"UserGameStatsSchema_{appid}.bin", {str(appid): {"stats": stats}})
 
     return make

@@ -13,6 +13,7 @@ from guide2achieve.app.api_key import key_path
 from guide2achieve.app.instance import acquire_single_instance
 from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
+from guide2achieve.core.progress import ManualProgress, default_map_path, load_progress_map
 from guide2achieve.app.privacy import clear_pending_data, schedule_data_removal
 from guide2achieve.app.autostart import autostart_command, is_autostart, set_autostart
 from guide2achieve.app.restart import is_restart, restart_app
@@ -128,16 +129,19 @@ def main() -> int:
     # ---- current game panel ----
     rarity = RarityCache(cdir)
     lang = steam_language()
+    progress_map = load_progress_map(default_map_path())
+    manual = ManualProgress(config_dir() / "manual_progress.json")
 
     def load_current():
         newest_first = [appid for appid, _start in reversed(running_games())]
         picked = pick_appid(sdir, user.account_id, newest_first)
         if picked is None:
             return None
-        return load_panel_data(root, sdir, user.account_id, picked[0], picked[1], rarity, lang)
+        return load_panel_data(root, sdir, user.account_id, picked[0], picked[1], rarity, lang,
+                               progress_map=progress_map, manual=manual)
 
     gamepad = GamepadWatcher(settings.pad_combo)
-    panel = PanelWindow(IconCache(cdir))
+    panel = PanelWindow(IconCache(cdir), manual=manual)
     pauser = GamePauser(settings.pause_key, enabled=settings.pause_game, hold_ms=settings.pause_hold_ms)
     sala_box: dict = {}  # SalaWindow is created only when first opened
 
@@ -148,6 +152,7 @@ def main() -> int:
     panel_ctl = PanelController(panel, load_current, gamepad, pauser=pauser,
                                 running=lambda: bool(running_games()), blocked=sala_active)
     gamepad.combo_pressed.connect(lambda: panel_ctl.toggle(skip_pause=combo_pauses_game(settings.pad_combo)))
+    watcher.stats_changed.connect(panel_ctl.stats_changed)
 
     hotkey = GlobalHotkey(settings.panel_hotkey)
     hotkey.pressed.connect(panel_ctl.key_pressed)
@@ -177,7 +182,7 @@ def main() -> int:
         if "w" not in sala_box:
             ctx = SalaContext(user=user, sdir=sdir, root=root, lang=lang, rarity=rarity, icons=IconCache(cdir),
                               covers=covers, gamepad=gamepad, settings=settings, save=save, key_path=key_path(),
-                              avatars=AvatarCache(cdir))
+                              avatars=AvatarCache(cdir), progress_map=progress_map, manual=manual)
             sala_box["w"] = SalaWindow(ctx)
         return sala_box["w"]
 

@@ -36,3 +36,12 @@ def test_removal_failure_keeps_request_for_retry(tmp_path, monkeypatch):
     with pytest.raises(PermissionError):
         clear_pending_data(config, cache)
     assert (config / "remove-local-data.pending").exists()
+
+
+def test_removal_deletes_manual_progress(tmp_path):
+    config, cache = tmp_path / "config", tmp_path / "cache"
+    config.mkdir()
+    (config / "manual_progress.json").write_text('{"10": {"A": 3}}')
+    schedule_data_removal(config)
+    assert clear_pending_data(config, cache)
+    assert not (config / "manual_progress.json").exists()

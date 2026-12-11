@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 from PySide6.QtCore import (
     QAbstractListModel, QModelIndex, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal,
@@ -18,6 +19,7 @@ from guide2achieve.core.panel_model import (
     Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, is_descending, panel_stats, view_items,
 )
 from guide2achieve.core.guides import guide_links
+from guide2achieve.core.progress import Progress, can_count_by_hand, progress_tip
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
@@ -83,6 +85,9 @@ class _Model(QAbstractListModel):
     def data(self, index, role=Qt.DisplayRole):
         if role == Qt.UserRole and index.isValid():
             return self.items[index.row()]
+        if role == Qt.ToolTipRole and index.isValid():
+            row = self.items[index.row()].row
+            return (progress_tip(row.progress) or None) if row is not None else None
         return None
 
     def refresh_api(self, api_name: str) -> None:
@@ -148,7 +153,8 @@ class _Delegate(QStyledItemDelegate):
         parts = [row.band.label if row.band else "", format_percent(row.percent) if row.percent is not None else ""]
         rarity = " · ".join(x for x in parts if x)
         date = format_unlock_date(row.unlocked_at or 0) if done else ""
-        right_w = meta_column_width(QFontMetrics(meta_font), [rarity, date])
+        counter = "" if done else self._panel.progress_label(row)
+        right_w = meta_column_width(QFontMetrics(meta_font), [rarity, date, counter])
         x = icon.right() + 12
         text_w = r.right() - right_w - x
         name_font = _font(14, QFont.DemiBold)
@@ -169,6 +175,17 @@ class _Delegate(QStyledItemDelegate):
         p.drawText(QRect(rx, r.top() + 10, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, rarity)
         if done:
             p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, date)
+        elif counter:
+            p.setPen(TEXT)
+            p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, counter)
+            frac = row.progress.fraction()
+            if frac is not None:  # thin bar along the bottom of the row, in the tier's color
+                track = QRect(x, r.bottom() - 5, r.right() - 14 - x, 3)
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(255, 255, 255, 28))
+                p.drawRoundedRect(track, 1.5, 1.5)
+                p.setBrush(QColor(TIER_COLORS[it.tier][0]))
+                p.drawRoundedRect(QRect(track.left(), track.top(), int(track.width() * frac), 3), 1.5, 1.5)
 
 
 def meta_column_width(metrics: QFontMetrics, texts: list[str], minimum: int = 130) -> int:
@@ -197,8 +214,14 @@ class _DetailCard(QFrame):
         self.title = QLabel()
         self.title.setFont(_font(16, QFont.Bold))
         self.title.setWordWrap(True)
+        self.close_btn = QPushButton("✕")
+        self.close_btn.setFocusPolicy(Qt.NoFocus)
+        self.close_btn.setFixedSize(36, 36)
+        self.close_btn.setToolTip(strings.CARD_CLOSE)
+        self.close_btn.setStyleSheet("padding: 0; font-size: 18px;")
         top.addWidget(self.icon)
         top.addWidget(self.title, 1)
+        top.addWidget(self.close_btn, 0, Qt.AlignTop)
         top.setSpacing(12)
         lay.addLayout(top)
         lay.addSpacing(2)
@@ -211,14 +234,43 @@ class _DetailCard(QFrame):
         how.setFont(_font(12, QFont.DemiBold))
         lay.addWidget(self.meta)
         lay.addWidget(self.desc)
+        self.counter = QWidget()
+        crow = QHBoxLayout(self.counter)
+        crow.setContentsMargins(0, 4, 0, 0)
+        crow.setSpacing(8)
+        self.count_title = title = QLabel(strings.CARD_COUNT)
+        title.setFont(_font(12, QFont.DemiBold))
+        self.count_label = QLabel()
+        self.count_label.setFont(_font(13))
+        self.minus = QPushButton(strings.CARD_MINUS)
+        self.plus = QPushButton(strings.CARD_PLUS)
+        self.help_btn = QPushButton("?")  # why the counter shows "?": the text opens only on demand
+        self.help_btn.setToolTip(strings.PROGRESS_UNKNOWN_HELP)
+        self.help_btn.setFixedWidth(40)
+        self.help_btn.hide()
+        crow.addWidget(title)
+        crow.addWidget(self.count_label, 1)
+        for b in (self.minus, self.plus, self.help_btn):
+            b.setFocusPolicy(Qt.NoFocus)
+            b.setMinimumWidth(56)
+            crow.addWidget(b)
+        self.counter.hide()
+        lay.addWidget(self.counter)
+        self.unknown_help = QLabel(strings.PROGRESS_UNKNOWN_HELP)
+        self.unknown_help.setWordWrap(True)
+        self.unknown_help.setFont(_font(11))
+        self.unknown_help.setStyleSheet("color: #9aa4b8;")
+        self.unknown_help.hide()
+        lay.addWidget(self.unknown_help)
         lay.addSpacing(4)
         lay.addWidget(how)
         self.buttons: list[QPushButton] = []
-        for _ in range(4):
+        for _ in range(3):
             b = QPushButton()
             b.setFocusPolicy(Qt.NoFocus)
             self.buttons.append(b)
             lay.addWidget(b)
+        self.buttons.append(self.close_btn)  # last in the card's navigation, drawn as ✕ in the top-right corner
         hint = QLabel(strings.CARD_HINT)
         hint.setFont(_font(11))
         lay.addWidget(hint)
@@ -232,10 +284,13 @@ class _DetailCard(QFrame):
         p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 12, 12)
         p.end()
 
-    def highlight(self, index: int, color: QColor) -> None:
-        for i, b in enumerate(self.buttons):
-            border = color.name() if i == index else "transparent"
-            b.setStyleSheet(f"border: 2px solid {border};")
+    def highlight(self, index: int, color: QColor, active: list | None = None) -> None:
+        """Outlines `active[index]` (the buttons the card currently navigates, in order)."""
+        active = self.buttons if active is None else active
+        for b in [self.minus, self.plus, self.help_btn, *self.buttons]:
+            border = color.name() if active and b is active[index] else "transparent"
+            extra = " padding: 0; font-size: 18px;" if b is self.close_btn else ""
+            b.setStyleSheet(f"border: 2px solid {border};{extra}")
 
 
 class PanelWindow(QWidget):
@@ -246,8 +301,12 @@ class PanelWindow(QWidget):
     _icon_ready = Signal(str, str)
 
     def __init__(self, icons, reveal_all: bool = False, reveal_ms: int = 5000, open_url=None,
-                 embedded: bool = False) -> None:
+                 embedded: bool = False, manual=None) -> None:
         self.embedded = embedded
+        self._manual = manual  # ManualProgress: counts the player keeps by hand (None = no manual counting)
+        self._card_counter = False
+        self._card_help = False   # the card shows the "?" button (counter target from the description)
+        self._help_api = ""       # achievement whose explanation was last shown
         if embedded:
             super().__init__(None)
         else:
@@ -276,7 +335,10 @@ class PanelWindow(QWidget):
         self._build_ui()
         self._card = _DetailCard(self)
         for i, b in enumerate(self._card.buttons):
-            b.clicked.connect(lambda _c=False, i=i: self._card_activate(i))
+            b.clicked.connect(lambda _c=False, i=i: self._link_activate(i))
+        self._card.minus.clicked.connect(lambda _c=False: self.step_manual(-1))
+        self._card.plus.clicked.connect(lambda _c=False: self.step_manual(1))
+        self._card.help_btn.clicked.connect(lambda _c=False: self.toggle_card_help())
         self._place()
 
     # ---------- construction ----------
@@ -352,6 +414,40 @@ class PanelWindow(QWidget):
         self.close_card()
         self._index = 0
         self._search.setText("")
+        self._set_header(data)
+        self._rebuild()
+
+    def data_appid(self) -> int | None:
+        return self._data.appid if self._data is not None else None
+
+    def update_data(self, data) -> None:
+        """New values for the game on screen, keeping filter, sort, search, selection and the open card."""
+        if (data is None or self._data is None or data.appid != self._data.appid
+                or not getattr(data, "stats_ok", True)):
+            return
+        items = self._model.items
+        selected = items[self._index].row if items and self._index < len(items) else None
+        self._data = data
+        self._set_header(data)
+        self._rebuild()
+        if selected is not None:  # keep the same achievement selected when rows move
+            for i, it in enumerate(self._model.items):
+                if it.row is not None and it.row.api_name == selected.api_name:
+                    self._index = i
+                    self._scroll()
+                    break
+        if self.card_row is not None:
+            new = next((r for r in data.rows if r.api_name == self.card_row.api_name), None)
+            if new is None:
+                self.close_card()
+                return
+            index = self.card_index
+            self.open_card(new)
+            self.card_index = min(index, len(self._card_buttons()) - 1)
+            self._card.highlight(self.card_index, focus_outline(ViewItem("row", new.tier, row=new)),
+                                 self._card_buttons())
+
+    def _set_header(self, data) -> None:
         stats = panel_stats(data.rows)
         title = data.game if (data.is_running or self.embedded) else strings.PANEL_LAST_GAME.format(game=data.game)
         progress = strings.PANEL_PROGRESS.format(unlocked=stats.unlocked, total=stats.total, pct=stats.percent)
@@ -361,7 +457,6 @@ class PanelWindow(QWidget):
         self._tier_bar.set_stats(stats)
         self._tier_bar.show()
         self._sala_button.setVisible(not self.embedded and not data.is_running)  # the Trophy Room is for outside games
-        self._rebuild()
 
     def show_message(self, text: str) -> None:
         self._data = None
@@ -376,6 +471,14 @@ class PanelWindow(QWidget):
 
     def header_text(self) -> str:
         return self._header
+
+    @staticmethod
+    def progress_label(row) -> str:
+        """`37/100`; a count the player keeps by hand carries a mark so it isn't mistaken for Steam's."""
+        prog = row.progress
+        if prog is None:
+            return ""
+        return f"{prog.text()} {strings.PROGRESS_MANUAL_MARK}" if prog.source == "manual" else prog.text()
 
     def items(self) -> list[ViewItem]:
         return self._model.items
@@ -561,9 +664,28 @@ class PanelWindow(QWidget):
         c.desc.setText(row.desc if visible else strings.PANEL_SECRET)
         for b, link in zip(c.buttons, self._card_links):
             b.setText(link.label)
-        c.buttons[-1].setText(strings.CARD_CLOSE)
+        c.buttons[-1].setText("✕")
+        same = self._help_api == row.api_name
+        self._card_counter = self._can_count(row)
+        prog = row.progress
+        self._card_help = (row.unlocked_at is None and prog is not None
+                           and (prog.source == "unknown" or (self._card_counter and prog.from_desc)))
+        tip = strings.PROGRESS_UNKNOWN_HELP if self._card_counter else strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
+        c.help_btn.setToolTip(tip)
+        c.unknown_help.setText(tip)
+        c.help_btn.setVisible(self._card_help)
+        c.count_title.setText(strings.CARD_COUNT if self._card_counter else strings.CARD_TARGET)
+        c.minus.setVisible(self._card_counter)
+        c.plus.setVisible(self._card_counter)
+        if not (same and self._card_help):
+            c.unknown_help.hide()  # a reload keeps it open; another achievement starts closed
+        self._help_api = row.api_name
+        if self._card_prefix():
+            self.card_index = len(self._card_prefix())  # first guide: ▼▼ never changes a count by surprise
+        c.counter.setVisible(self._card_counter or self._card_help)  # a huge ?/target shows, read-only
+        self._refresh_card_count(row)
         self._place_card()
-        c.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)))
+        c.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)), self._card_buttons())
         c.show()
         c.raise_()
 
@@ -577,14 +699,81 @@ class PanelWindow(QWidget):
         self._card.hide()
         self.setFocus()
 
+    def card_counter_visible(self) -> bool:
+        return self.card_row is not None and self._card_counter
+
+    def _card_prefix(self) -> list:
+        c = self._card
+        return ([c.minus, c.plus] if self._card_counter else []) + ([c.help_btn] if self._card_help else [])
+
+    def _card_buttons(self) -> list:
+        return self._card_prefix() + self._card.buttons
+
+    def toggle_card_help(self) -> None:
+        if self.card_row is not None and self._card_help:
+            self._card.unknown_help.setVisible(self._card.unknown_help.isHidden())
+            self._place_card()
+
+    def card_unknown_help_visible(self) -> bool:
+        return self.card_row is not None and not self._card.unknown_help.isHidden()
+
+    def _refresh_card_count(self, row) -> None:
+        prog = row.progress
+        text = prog.text() if prog is not None else "0"
+        hint = "" if prog is not None and prog.source == "unknown" else f" · {strings.PROGRESS_MANUAL_HINT}"
+        self._card.count_label.setText(text + hint)
+
+    def _can_count(self, row) -> bool:
+        return (self._manual is not None and self._data is not None and row is not None
+                and row.unlocked_at is None
+                and can_count_by_hand(row.progress))
+
+    def step_manual(self, delta: int) -> None:
+        """+1/-1 on the open card's achievement or, without a card, on the selected row."""
+        if self.card_row is not None:
+            row = self.card_row
+        elif self._model.items and self._model.items[self._index].row is not None:
+            row = self._model.items[self._index].row
+        else:
+            return
+        if not self._can_count(row):
+            return
+        prog = row.progress
+        target = prog.target if prog is not None else None
+        from_desc = prog is not None and (prog.from_desc or prog.source == "unknown")
+        count = self._manual.step(self._data.appid, row.api_name, delta, limit=target)
+        if count == 0 and from_desc:
+            new_prog = Progress(0, target, "unknown", from_desc=True)   # back to "?/target"
+        elif count or target:
+            new_prog = Progress(count, target, "manual", from_desc=from_desc)
+        else:
+            new_prog = None
+        new = replace(row, progress=new_prog)
+        self._data = replace(self._data, rows=[new if r.api_name == row.api_name else r for r in self._data.rows])
+        self._rebuild()
+        if self.card_row is not None:
+            self.card_row = new
+            self._refresh_card_count(new)
+
     def _card_activate(self, index: int) -> None:
+        prefix = self._card_prefix()
+        if index < len(prefix):
+            b = prefix[index]
+            if b is self._card.help_btn:
+                self.toggle_card_help()
+            else:
+                self.step_manual(-1 if b is self._card.minus else 1)
+            return
+        self._link_activate(index - len(prefix))
+
+    def _link_activate(self, index: int) -> None:
         if index < len(self._card_links):
             self._open_url(self._card_links[index].url)
         else:
             self.close_card()
 
     def _card_nav(self, action: NavAction) -> None:
-        n = len(self._card.buttons)
+        n = len(self._card_buttons())
         if action in (NavAction.LEFT, NavAction.UP, NavAction.PREV_TAB):
             self.card_index = (self.card_index - 1) % n
         elif action in (NavAction.RIGHT, NavAction.DOWN, NavAction.NEXT_TAB):
@@ -596,7 +785,7 @@ class PanelWindow(QWidget):
             self.close_card()
             return
         row = self.card_row
-        self._card.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)))
+        self._card.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)), self._card_buttons())
 
     def handle_nav(self, action: NavAction) -> None:
         if self.card_row is not None:
@@ -638,7 +827,9 @@ class PanelWindow(QWidget):
             Qt.Key_Tab: NavAction.NEXT_TAB, Qt.Key_Backtab: NavAction.PREV_TAB,
             Qt.Key_F2: NavAction.REVERSE, Qt.Key_F3: NavAction.SORT, Qt.Key_F4: NavAction.REVEAL_ALL,
         }
-        if key in keymap:
+        if key in (Qt.Key_Left, Qt.Key_Right) and not self.query:
+            self.step_manual(1 if key == Qt.Key_Right else -1)  # keyboard-only shortcut; the D-pad keeps the filter
+        elif key in keymap:
             self.handle_nav(keymap[key])
         elif key == Qt.Key_PageDown:
             self._move(8)

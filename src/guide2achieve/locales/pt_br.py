@@ -96,6 +96,19 @@ OV_CLOSEST = "Mais perto da Platina"
 OV_EASIEST = "Mais fáceis de platinar"
 OV_RAREST = "Suas conquistas mais raras"
 OV_SEE_ALL = "Ver tudo"
+CARD_MINUS = "−1"
+CARD_PLUS = "+1"
+CARD_COUNT = "Sua contagem"
+CARD_TARGET = "Meta"
+PROGRESS_MANUAL_MARK = "✎"
+PROGRESS_MANUAL_HINT = "contado por você"
+PROGRESS_UNKNOWN_HELP_NOCOUNT = (
+    "A Steam e o jogo não informam este progresso enquanto você joga. A meta vem da descrição."
+)
+PROGRESS_UNKNOWN_HELP = (
+    "A Steam e o jogo não informam este progresso enquanto você joga. "
+    "A meta vem da descrição; faça sua própria contagem com −1 / +1."
+)
 NEXT_BY_GAME = "Por jogo"
 NEXT_OVERALL = "Mais fáceis no geral"
 SALA_SECRET = "Conquista secreta — clique para revelar"
@@ -141,7 +154,7 @@ PRIVACY_FIRST_RUN = ("O Guide2Achieve lê dados da Steam neste computador e arma
                      "Ele acessa a Steam para dados públicos e o GitHub para atualizações quando disponíveis. "
                      "A chave da Steam Web API é opcional. Consulte Aviso de privacidade no menu para detalhes e exclusão.")
 PRIVACY_CLEAR_TITLE = "Remover dados locais"
-PRIVACY_CLEAR_CONFIRM = ("Fechar agora e remover a chave da Steam salva e todo o cache do Guide2Achieve "
+PRIVACY_CLEAR_CONFIRM = ("Fechar agora e remover a chave da Steam salva, suas contagens manuais de conquistas e todo o cache do Guide2Achieve "
                          "de todas as contas na próxima abertura? As configurações serão mantidas. "
                          "Isso não revoga a chave na Steam nem apaga arquivos da Steam ou dados de terceiros.")
 PRIVACY_CLEAR_FAILED = "Não foi possível remover ou agendar a remoção dos dados locais. Verifique as permissões e tente novamente."
@@ -158,6 +171,8 @@ NEXT_GAME_LINE = "{pct}% · faltam {left}  —  próxima: {name}"
 MENU_LANGUAGE = "Idioma / Language"
 
 DECIMAL_SEP = ","
+THOUSANDS_SEP = "."
+LARGE_SCALES = (('quatrilhão', 'quatrilhões'), ('quintilhão', 'quintilhões'), ('sextilhão', 'sextilhões'), ('septilhão', 'septilhões'), ('octilhão', 'octilhões'), ('nonilhão', 'nonilhões'), ('decilhão', 'decilhões'), ('undecilhão', 'undecilhões'), ('duodecilhão', 'duodecilhões'), ('tredecilhão', 'tredecilhões'), ('quatuordecilhão', 'quatuordecilhões'), ('quindecilhão', 'quindecilhões'), ('sexdecilhão', 'sexdecilhões'), ('septendecilhão', 'septendecilhões'), ('octodecilhão', 'octodecilhões'), ('novendecilhão', 'novendecilhões'), ('vigintilhão', 'vigintilhões'))
 DATE_FORMAT = "%d/%m/%Y"
 
 MENU_UPDATES = "Atualizações"

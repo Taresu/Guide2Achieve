@@ -96,6 +96,19 @@ OV_CLOSEST = "Closest to Platinum"
 OV_EASIEST = "Easiest to Platinum"
 OV_RAREST = "Your rarest achievements"
 OV_SEE_ALL = "See all"
+CARD_MINUS = "−1"
+CARD_PLUS = "+1"
+CARD_COUNT = "Your count"
+CARD_TARGET = "Target"
+PROGRESS_MANUAL_MARK = "✎"
+PROGRESS_MANUAL_HINT = "counted by you"
+PROGRESS_UNKNOWN_HELP_NOCOUNT = (
+    "Steam and the game don't share this progress while you play. The target comes from the description."
+)
+PROGRESS_UNKNOWN_HELP = (
+    "Steam and the game don't share this progress while you play. "
+    "The target comes from the description; keep your own count with −1 / +1."
+)
 NEXT_BY_GAME = "By game"
 NEXT_OVERALL = "Easiest overall"
 SALA_SECRET = "Hidden achievement — click to reveal"
@@ -141,7 +154,7 @@ PRIVACY_FIRST_RUN = ("Guide2Achieve reads Steam data on this computer and stores
                      "It contacts Steam for public data and GitHub for updates when enabled. "
                      "A Steam Web API key is optional. See Privacy notice in the tray menu for details and deletion.")
 PRIVACY_CLEAR_TITLE = "Remove local data"
-PRIVACY_CLEAR_CONFIRM = ("Quit now and remove the saved Steam API key and all Guide2Achieve cached data "
+PRIVACY_CLEAR_CONFIRM = ("Quit now and remove the saved Steam API key, your manual achievement counts and all Guide2Achieve cached data "
                          "for all accounts the next time the app starts? Settings remain. "
                          "This does not revoke the Steam key or delete Steam files or third-party data.")
 PRIVACY_CLEAR_FAILED = "Could not remove or schedule removal of local data. Check file permissions and try again."
@@ -158,6 +171,106 @@ NEXT_GAME_LINE = "{pct}% · {left} left  —  next: {name}"
 MENU_LANGUAGE = "Language / Idioma"
 
 DECIMAL_SEP = "."
+THOUSANDS_SEP = ","
+LARGE_SCALES = tuple((w, w) for w in (
+    'quadrillion',
+    'quintillion',
+    'sextillion',
+    'septillion',
+    'octillion',
+    'nonillion',
+    'decillion',
+    'undecillion',
+    'duodecillion',
+    'tredecillion',
+    'quattuordecillion',
+    'quindecillion',
+    'sexdecillion',
+    'septendecillion',
+    'octodecillion',
+    'novemdecillion',
+    'vigintillion',
+    'unvigintillion',
+    'duovigintillion',
+    'trevigintillion',
+    'quattuorvigintillion',
+    'quinvigintillion',
+    'sexvigintillion',
+    'septenvigintillion',
+    'octovigintillion',
+    'novemvigintillion',
+    'trigintillion',
+    'untrigintillion',
+    'duotrigintillion',
+    'tretrigintillion',
+    'quattuortrigintillion',
+    'quintrigintillion',
+    'sextrigintillion',
+    'septentrigintillion',
+    'octotrigintillion',
+    'novemtrigintillion',
+    'quadragintillion',
+    'unquadragintillion',
+    'duoquadragintillion',
+    'trequadragintillion',
+    'quattuorquadragintillion',
+    'quinquadragintillion',
+    'sexquadragintillion',
+    'septenquadragintillion',
+    'octoquadragintillion',
+    'novemquadragintillion',
+    'quinquagintillion',
+    'unquinquagintillion',
+    'duoquinquagintillion',
+    'trequinquagintillion',
+    'quattuorquinquagintillion',
+    'quinquinquagintillion',
+    'sexquinquagintillion',
+    'septenquinquagintillion',
+    'octoquinquagintillion',
+    'novemquinquagintillion',
+    'sexagintillion',
+    'unsexagintillion',
+    'duosexagintillion',
+    'tresexagintillion',
+    'quattuorsexagintillion',
+    'quinsexagintillion',
+    'sexsexagintillion',
+    'septensexagintillion',
+    'octosexagintillion',
+    'novemsexagintillion',
+    'septuagintillion',
+    'unseptuagintillion',
+    'duoseptuagintillion',
+    'treseptuagintillion',
+    'quattuorseptuagintillion',
+    'quinseptuagintillion',
+    'sexseptuagintillion',
+    'septenseptuagintillion',
+    'octoseptuagintillion',
+    'novemseptuagintillion',
+    'octogintillion',
+    'unoctogintillion',
+    'duooctogintillion',
+    'treoctogintillion',
+    'quattuoroctogintillion',
+    'quinoctogintillion',
+    'sexoctogintillion',
+    'septenoctogintillion',
+    'octooctogintillion',
+    'novemoctogintillion',
+    'nonagintillion',
+    'unnonagintillion',
+    'duononagintillion',
+    'trenonagintillion',
+    'quattuornonagintillion',
+    'quinnonagintillion',
+    'sexnonagintillion',
+    'septennonagintillion',
+    'octononagintillion',
+    'novemnonagintillion',
+    'centillion',
+))
 DATE_FORMAT = "%Y-%m-%d"
 
 MENU_UPDATES = "Updates"

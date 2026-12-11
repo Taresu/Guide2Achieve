@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from guide2achieve.app.settings import cache_dir
+from guide2achieve.core.progress import Progress
 from guide2achieve.core.tiers import RarityBand, Tier, band_for, tier_for
 from guide2achieve.services.steam_api import OwnedGame, SchemaAchievement
 
@@ -59,6 +60,7 @@ class AchRow:
     icon_gray: str
     percent: float | None
     unlocked_at: int | None
+    progress: Progress | None = None  # filled from local files when the Trophy Room loads, never stored
 
     @property
     def tier(self) -> Tier:
