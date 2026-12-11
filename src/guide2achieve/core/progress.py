@@ -70,7 +70,8 @@ def format_count(n: int) -> str:
     if frac:
         num += strings.DECIMAL_SEP + frac
     singular, plural = names[i]
-    return f"{num} {singular if whole == 1 else plural  # "1,5 milhão": singular below 2} ({_power(n)})"
+    name = singular if whole == 1 else plural  # "1,5 milhão": singular below 2
+    return f"{num} {name} ({_power(n)})"
 
 
 # digits, with thousands separators of any language (1,000 / 1.000 / 1 000)
