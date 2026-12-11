@@ -93,3 +93,50 @@ def test_map_skips_comment_and_bad_entries(tmp_path):
     p.write_text('{"_comment": "x", "10": {"A": {"stat": "kills", "target": 5}, "B": {"target": "x"}}}',
                  encoding="utf-8")
     assert load_progress_map(p) == {10: {"A": MapEntry("kills", 5)}}
+
+
+def test_target_digits_with_separators():
+    from guide2achieve.core.progress import target_from_text
+
+    assert target_from_text("Have 1,000,000,000 coins") == 1_000_000_000
+    assert target_from_text("Tenha 1.000.000 moedas") == 1_000_000
+    assert target_from_text("Earn 1 000 gold") == 1000
+    assert target_from_text("Kill 5 foes in under 10 seconds") == 5
+    assert target_from_text("Reach level 35.") == 35
+    assert target_from_text("Find every secret room") is None
+
+
+def test_target_spelled_out():
+    from guide2achieve.core.progress import target_from_text
+
+    assert target_from_text("Win ten races") == 10
+    assert target_from_text("Collect two million coins") == 2_000_000
+    assert target_from_text("Junte dez mil moedas") == 10_000
+    assert target_from_text("Acquire all the Abilities in one tree") is None
+    assert target_from_text("Earn one million gold") == 1_000_000
+    assert target_from_text("Kill 3 enemies with ten arrows") == 3      # the first number wins
+
+
+def test_unknown_text_formats_thousands():
+    assert Progress(0, 1_000_000_000, "unknown").text() == "?/1,000,000,000"
+    assert Progress(1500, 2000, "steam").text() == "1,500/2,000"
+    assert Progress(37, 100, "steam").text() == "37/100"
+
+
+def test_resolve_unknown_and_manual_with_desc_target():
+    descs = {"COINS": "Have 1,000,000,000 coins", "RACES": "Win 50 races", "ROOM": "Find every room"}
+    defs = [_def("COINS", 0), _def("RACES", 1), _def("ROOM", 2)]
+    got = resolve_progress(defs, {}, {}, {}, {}, {"RACES": 3}, descs=descs)
+    assert got["COINS"] == Progress(0, 1_000_000_000, "unknown")
+    assert got["RACES"] == Progress(3, 50, "manual")
+    assert "ROOM" not in got
+
+
+def test_hidden_has_no_unknown():
+    got = resolve_progress([_def("H")], {}, {}, {}, {}, {}, descs={"H": "Kill 5 bosses"}, hidden={"H"})
+    assert got == {}
+
+
+def test_map_target_beats_description():
+    got = resolve_progress([_def("B")], {}, {}, {}, {"B": MapEntry(None, 30)}, {}, descs={"B": "Read 99 books"})
+    assert got["B"] == Progress(0, 30, "manual")

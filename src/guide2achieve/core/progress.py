@@ -7,14 +7,16 @@ the app, and a count the player keeps by hand. Only pending achievements get pro
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from guide2achieve import strings
 from guide2achieve.services.http import atomic_write
 from guide2achieve.steam.schema import AchievementDef, StatDef
 
-Source = Literal["steam", "mapped", "manual"]
+Source = Literal["steam", "mapped", "manual", "unknown"]  # unknown: target from the description, no count
 
 
 @dataclass(frozen=True)
@@ -24,10 +26,87 @@ class Progress:
     source: Source
 
     def text(self) -> str:
-        return f"{self.current}/{self.target}" if self.target else str(self.current)
+        if self.source == "unknown":
+            return f"?/{format_count(self.target or 0)}"
+        if not self.target:
+            return format_count(self.current)
+        return f"{format_count(self.current)}/{format_count(self.target)}"
 
     def fraction(self) -> float | None:
-        return min(1.0, self.current / self.target) if self.target else None
+        if self.source == "unknown" or not self.target:
+            return None
+        return min(1.0, self.current / self.target)
+
+
+def format_count(n: int) -> str:
+    return f"{n:,}".replace(",", strings.THOUSANDS_SEP)
+
+
+# digits, with thousands separators of any language (1,000 / 1.000 / 1 000)
+_DIGITS = re.compile(r"(?<!\d)(\d{1,3}(?:[,.\u00a0\u202f ]\d{3})+|\d+)(?!\d)")
+_WORD = re.compile(r"[^\W\d_]+")
+_SMALL = {
+    "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
+    "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
+    "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+    "dois": 2, "duas": 2, "três": 3, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "oito": 8,
+    "nove": 9, "dez": 10, "onze": 11, "doze": 12, "treze": 13, "catorze": 14, "quatorze": 14, "quinze": 15,
+    "dezesseis": 16, "dezasseis": 16, "dezessete": 17, "dezoito": 18, "dezenove": 19, "vinte": 20,
+    "trinta": 30, "quarenta": 40, "cinquenta": 50, "sessenta": 60, "setenta": 70, "oitenta": 80,
+    "noventa": 90, "cem": 100,
+}
+_SCALES = {
+    "hundred": 100, "thousand": 1_000, "million": 1_000_000, "billion": 1_000_000_000,
+    "trillion": 1_000_000_000_000, "mil": 1_000, "milhão": 1_000_000, "milhao": 1_000_000,
+    "milhões": 1_000_000, "milhoes": 1_000_000, "bilhão": 1_000_000_000, "bilhao": 1_000_000_000,
+    "bilhões": 1_000_000_000, "bilhoes": 1_000_000_000, "trilhão": 1_000_000_000_000,
+    "trilhao": 1_000_000_000_000, "trilhões": 1_000_000_000_000, "trilhoes": 1_000_000_000_000,
+}
+_ONE = {"one", "um", "uma"}  # only as a multiplier ("one million"): alone it is rarely a target
+
+
+def _first_word_number(text: str) -> tuple[int, int] | None:
+    words = [(m.start(), m.group().lower()) for m in _WORD.finditer(text)]
+    for i, (pos, w) in enumerate(words):
+        if w in _SMALL:
+            value = _SMALL[w]
+        elif w in _SCALES:
+            value = 1
+            i -= 1  # the scale itself is read below
+        elif w in _ONE and i + 1 < len(words) and words[i + 1][1] in _SCALES:
+            value = 1
+        else:
+            continue
+        j = i + 1
+        while j < len(words) and words[j][1] in _SCALES:
+            value *= _SCALES[words[j][1]]
+            j += 1
+        return pos, value
+    return None
+
+
+def target_from_text(text: str) -> int | None:
+    """The first number in an achievement's description (digits or spelled out, English or Portuguese)."""
+    found: list[tuple[int, int]] = []
+    m = _DIGITS.search(text or "")
+    if m:
+        found.append((m.start(), int(re.sub(r"\D", "", m.group()))))
+    word = _first_word_number(text or "")
+    if word:
+        found.append(word)
+    if not found:
+        return None
+    value = min(found)[1]
+    return value or None
+
+
+def unknown_progress(desc: str, hidden: bool) -> Progress | None:
+    """`?/target` for an achievement whose progress can't be tracked; none for hidden ones (no spoilers)."""
+    if hidden:
+        return None
+    target = target_from_text(desc)
+    return Progress(0, target, "unknown") if target else None
 
 
 @dataclass(frozen=True)
@@ -108,7 +187,9 @@ def _clamp(value: float, low: float, high: float) -> int:
 
 def resolve_progress(defs: list[AchievementDef], stat_defs: dict[str, StatDef], values: dict[int, float],
                      unlocks: dict[tuple[int, int], int], mapping: dict[str, MapEntry],
-                     manual: dict[str, int]) -> dict[str, Progress]:
+                     manual: dict[str, int], descs: dict[str, str] | None = None,
+                     hidden: set[str] | None = None) -> dict[str, Progress]:
+    descs, hidden = descs or {}, hidden or set()
     out: dict[str, Progress] = {}
     for d in defs:
         if (d.stat_id, d.bit) in unlocks:
@@ -127,5 +208,11 @@ def resolve_progress(defs: list[AchievementDef], stat_defs: dict[str, StatDef], 
             continue
         count = manual.get(d.api_name, 0)
         if entry is not None or count:
-            out[d.api_name] = Progress(count, entry.target if entry else None, "manual")
+            target = entry.target if entry else (None if d.api_name in hidden
+                                                 else target_from_text(descs.get(d.api_name, "")))
+            out[d.api_name] = Progress(count, target, "manual")
+            continue
+        unknown = unknown_progress(descs.get(d.api_name, ""), d.api_name in hidden)
+        if unknown is not None:
+            out[d.api_name] = unknown
     return out

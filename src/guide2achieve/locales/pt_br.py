@@ -163,6 +163,7 @@ NEXT_GAME_LINE = "{pct}% · faltam {left}  —  próxima: {name}"
 MENU_LANGUAGE = "Idioma / Language"
 
 DECIMAL_SEP = ","
+THOUSANDS_SEP = "."
 DATE_FORMAT = "%d/%m/%Y"
 
 MENU_UPDATES = "Atualizações"
