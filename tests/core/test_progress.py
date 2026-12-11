@@ -332,3 +332,23 @@ def test_tip_without_counting_never_promises_buttons():
 
     assert progress_tip(Progress(0, 50, "unknown"), can_count=False) == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
     assert progress_tip(Progress(0, 50, "unknown"), can_count=True) == strings.PROGRESS_UNKNOWN_HELP
+
+
+def test_target_span_marks_the_amount_in_the_text():
+    from guide2achieve.core.progress import highlight_parts
+
+    assert highlight_parts("Have 1,000,000,000 coins") == [("Have ", False), ("1,000,000,000", True), (" coins", False)]
+    assert highlight_parts("Bake 1 decillion cookies.") == [("Bake ", False), ("1 decillion", True), (" cookies.", False)]
+    assert highlight_parts("Get 10K kills") == [("Get ", False), ("10K", True), (" kills", False)]
+    assert highlight_parts("Defeat one hundred and fifty foes") == [
+        ("Defeat ", False), ("one hundred and fifty", True), (" foes", False)]
+    assert highlight_parts("Vença vinte e um jogos") == [("Vença ", False), ("vinte e um", True), (" jogos", False)]
+    assert highlight_parts("Find every secret room") == [("Find every secret room", False)]
+    assert highlight_parts("") == []
+
+
+def test_huge_decimal_part_does_not_raise():
+    from guide2achieve.core.progress import target_from_text
+
+    assert target_from_text("Get 1." + "5" * 5000 + "k coins") is None
+    target_from_text("Get 1." + "5" * 5000 + " million coins")          # no ValueError
