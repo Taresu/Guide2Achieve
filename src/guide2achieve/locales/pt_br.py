@@ -102,9 +102,8 @@ CARD_COUNT = "Sua contagem"
 PROGRESS_MANUAL_MARK = "✎"
 PROGRESS_MANUAL_HINT = "contado por você"
 PROGRESS_UNKNOWN_HELP = (
-    "A Steam e o jogo não permitem que o Guide2Achieve acompanhe este progresso enquanto você joga. "
-    "A meta vem da descrição; você pode fazer sua própria contagem com −1 / +1 "
-    "no cartão de detalhes do painel no jogo."
+    "A Steam e o jogo não informam este progresso enquanto você joga. "
+    "A meta vem da descrição; faça sua própria contagem com −1 / +1."
 )
 NEXT_BY_GAME = "Por jogo"
 NEXT_OVERALL = "Mais fáceis no geral"

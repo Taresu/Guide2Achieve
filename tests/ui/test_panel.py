@@ -569,7 +569,7 @@ def test_card_explains_unknown_and_counting_keeps_target(qtbot, tmp_path):
     rows = [replace(r, progress=Progress(0, 50, "unknown")) if r.api_name == "S" else r for r in rows3()]
     w, manual = _manual_panel(qtbot, tmp_path, rows)
     _open_card_on(w, "S")
-    assert w.card_counter_visible() and w.card_unknown_help_visible()
+    assert w.card_counter_visible() and not w.card_unknown_help_visible()   # only on demand
     w.step_manual(1)
     assert w.progress_label(_row(w, "S")) == "1/50 ✎"
     w.step_manual(-1)
@@ -609,3 +609,34 @@ def test_card_close_is_an_x_in_the_top_right(qtbot):
     assert close.geometry().left() > c.title.geometry().left()            # to its right
     close.click()
     assert w.card_row is None
+
+
+def test_card_help_button_shows_explanation_on_demand(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(0, 50, "unknown")) if r.api_name == "S" else r for r in rows3()]
+    w, manual = _manual_panel(qtbot, tmp_path, rows)
+    _open_card_on(w, "S")
+    c = w._card
+    assert not c.help_btn.isHidden() and c.help_btn.text() == "?"
+    assert c.help_btn.toolTip() == strings.PROGRESS_UNKNOWN_HELP
+    assert not w.card_unknown_help_visible()
+    assert w.card_index == 3                               # [-1, +1, ?, guides..., ✕]: first guide
+    w.handle_nav(NavAction.LEFT)                           # onto ?
+    w.handle_nav(NavAction.CONFIRM)
+    assert w.card_unknown_help_visible()
+    assert manual.for_app(10) == {}                        # ? never counts
+    w.step_manual(1)                                       # the explanation stays open while counting
+    assert w.card_unknown_help_visible()
+    c.help_btn.click()
+    assert not w.card_unknown_help_visible()
+
+
+def test_card_without_unknown_has_no_help_button(qtbot, tmp_path):
+    w, _ = _manual_panel(qtbot, tmp_path)
+    _open_card_on(w, "S")
+    assert w._card.help_btn.isHidden() and w.card_index == 2

@@ -244,9 +244,13 @@ class _DetailCard(QFrame):
         self.count_label.setFont(_font(13))
         self.minus = QPushButton(strings.CARD_MINUS)
         self.plus = QPushButton(strings.CARD_PLUS)
+        self.help_btn = QPushButton("?")  # why the counter shows "?": the text opens only on demand
+        self.help_btn.setToolTip(strings.PROGRESS_UNKNOWN_HELP)
+        self.help_btn.setFixedWidth(40)
+        self.help_btn.hide()
         crow.addWidget(title)
         crow.addWidget(self.count_label, 1)
-        for b in (self.minus, self.plus):
+        for b in (self.minus, self.plus, self.help_btn):
             b.setFocusPolicy(Qt.NoFocus)
             b.setMinimumWidth(56)
             crow.addWidget(b)
@@ -283,7 +287,7 @@ class _DetailCard(QFrame):
     def highlight(self, index: int, color: QColor, active: list | None = None) -> None:
         """Outlines `active[index]` (the buttons the card currently navigates, in order)."""
         active = self.buttons if active is None else active
-        for b in [self.minus, self.plus, *self.buttons]:
+        for b in [self.minus, self.plus, self.help_btn, *self.buttons]:
             border = color.name() if active and b is active[index] else "transparent"
             extra = " padding: 0; font-size: 18px;" if b is self.close_btn else ""
             b.setStyleSheet(f"border: 2px solid {border};{extra}")
@@ -301,6 +305,8 @@ class PanelWindow(QWidget):
         self.embedded = embedded
         self._manual = manual  # ManualProgress: counts the player keeps by hand (None = no manual counting)
         self._card_counter = False
+        self._card_help = False   # the card shows the "?" button (counter target from the description)
+        self._help_api = ""       # achievement whose explanation was last shown
         if embedded:
             super().__init__(None)
         else:
@@ -332,6 +338,7 @@ class PanelWindow(QWidget):
             b.clicked.connect(lambda _c=False, i=i: self._link_activate(i))
         self._card.minus.clicked.connect(lambda _c=False: self.step_manual(-1))
         self._card.plus.clicked.connect(lambda _c=False: self.step_manual(1))
+        self._card.help_btn.clicked.connect(lambda _c=False: self.toggle_card_help())
         self._place()
 
     # ---------- construction ----------
@@ -658,9 +665,16 @@ class PanelWindow(QWidget):
         for b, link in zip(c.buttons, self._card_links):
             b.setText(link.label)
         c.buttons[-1].setText("✕")
+        same = self._help_api == row.api_name
         self._card_counter = self._can_count(row)
+        prog = row.progress
+        self._card_help = self._card_counter and prog is not None and (prog.from_desc or prog.source == "unknown")
+        c.help_btn.setVisible(self._card_help)
+        if not (same and self._card_help):
+            c.unknown_help.hide()  # a reload keeps it open; another achievement starts closed
+        self._help_api = row.api_name
         if self._card_counter:
-            self.card_index = 2  # first guide, as before the counter existed: ▼▼ never changes a count by surprise
+            self.card_index = len(self._card_prefix())  # first guide: ▼▼ never changes a count by surprise
         c.counter.setVisible(self._card_counter)
         self._refresh_card_count(row)
         self._place_card()
@@ -681,9 +695,19 @@ class PanelWindow(QWidget):
     def card_counter_visible(self) -> bool:
         return self.card_row is not None and self._card_counter
 
-    def _card_buttons(self) -> list:
+    def _card_prefix(self) -> list:
         c = self._card
-        return ([c.minus, c.plus] if self._card_counter else []) + c.buttons
+        if not self._card_counter:
+            return []
+        return [c.minus, c.plus] + ([c.help_btn] if self._card_help else [])
+
+    def _card_buttons(self) -> list:
+        return self._card_prefix() + self._card.buttons
+
+    def toggle_card_help(self) -> None:
+        if self.card_row is not None and self._card_help:
+            self._card.unknown_help.setVisible(self._card.unknown_help.isHidden())
+            self._place_card()
 
     def card_unknown_help_visible(self) -> bool:
         return self.card_row is not None and not self._card.unknown_help.isHidden()
@@ -693,7 +717,6 @@ class PanelWindow(QWidget):
         text = prog.text() if prog is not None else "0"
         hint = "" if prog is not None and prog.source == "unknown" else f" · {strings.PROGRESS_MANUAL_HINT}"
         self._card.count_label.setText(text + hint)
-        self._card.unknown_help.setVisible(prog is not None and (prog.from_desc or prog.source == "unknown"))
 
     def _can_count(self, row) -> bool:
         return (self._manual is not None and self._data is not None and row is not None
@@ -728,12 +751,15 @@ class PanelWindow(QWidget):
             self._refresh_card_count(new)
 
     def _card_activate(self, index: int) -> None:
-        if self._card_counter:
-            if index < 2:
-                self.step_manual(-1 if index == 0 else 1)
-                return
-            index -= 2
-        self._link_activate(index)
+        prefix = self._card_prefix()
+        if index < len(prefix):
+            b = prefix[index]
+            if b is self._card.help_btn:
+                self.toggle_card_help()
+            else:
+                self.step_manual(-1 if b is self._card.minus else 1)
+            return
+        self._link_activate(index - len(prefix))
 
     def _link_activate(self, index: int) -> None:
         if index < len(self._card_links):
