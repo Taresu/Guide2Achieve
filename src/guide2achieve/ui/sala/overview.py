@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPixmap
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QStyle, QStyledItemDelegate,
+                               QVBoxLayout, QWidget)
 
 from guide2achieve import strings
 from guide2achieve.core.collection import closest_to_platinum, easiest_to_platinum, profile_stats, rarest_unlocked
@@ -14,6 +15,48 @@ from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons
 from guide2achieve.ui.trophies import trophy_pixmap
 
 ROW_LIMIT = 12
+GRID = QSize(190, 130)
+CARD = QSize(182, 124)  # grid minus a gap, so neighbours never touch
+
+
+class _CardDelegate(QStyledItemDelegate):
+    """Draws every card the same way on every platform: cover on top, two elided lines below.
+
+    The platform style used to lay the card out around its label, so on Windows 11 cards had
+    different widths and covers overlapped their neighbours.
+    """
+
+    def __init__(self, icon: QSize, parent=None) -> None:
+        super().__init__(parent)
+        self._icon = icon
+
+    def sizeHint(self, _option, _index) -> QSize:  # noqa: N802
+        return CARD
+
+    def paint(self, p: QPainter, option, index) -> None:
+        r = option.rect
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing)
+        if option.state & QStyle.State_MouseOver:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(255, 255, 255, 18))
+            p.drawRoundedRect(r, 8, 8)
+        icon = index.data(Qt.DecorationRole)
+        box = QRect(r.x() + (r.width() - self._icon.width()) // 2, r.y() + 4, self._icon.width(), self._icon.height())
+        if icon is not None and not icon.isNull():
+            pm = icon.pixmap(self._icon, p.device().devicePixelRatioF())
+            size = pm.deviceIndependentSize().toSize().scaled(self._icon, Qt.KeepAspectRatio)
+            target = QRect(0, 0, size.width(), size.height())
+            target.moveCenter(box.center())
+            p.drawPixmap(target, pm)
+        p.setPen(option.palette.color(option.palette.ColorRole.Text))
+        fm = option.fontMetrics
+        y = box.bottom() + 6
+        for line in str(index.data(Qt.DisplayRole) or "").split("\n")[:2]:
+            text = fm.elidedText(line, Qt.ElideRight, r.width() - 8)
+            p.drawText(QRect(r.x() + 4, y, r.width() - 8, fm.height()), Qt.AlignHCenter | Qt.AlignVCenter, text)
+            y += fm.height()
+        p.restore()
 
 
 class _Header(QWidget):
@@ -144,8 +187,11 @@ class OverviewView(QWidget):
             lst.setFlow(QListWidget.LeftToRight)
             lst.setWrapping(False)
             lst.setFixedHeight(150)
-            lst.setIconSize(QSize(160, 75) if key != "rarest" else QSize(48, 48))
-            lst.setGridSize(QSize(190, 130))
+            icon_size = QSize(160, 75) if key != "rarest" else QSize(48, 48)
+            lst.setIconSize(icon_size)
+            lst.setGridSize(GRID)
+            lst.setUniformItemSizes(True)
+            lst.setItemDelegate(_CardDelegate(icon_size, lst))
             # sem barra de rolagem (parecia uma barra de progresso vazia): roda do mouse, teclado e controle
             lst.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
             lst.setHorizontalScrollMode(QListWidget.ScrollPerPixel)
@@ -159,8 +205,6 @@ class OverviewView(QWidget):
             lst.setSelectionMode(QListWidget.NoSelection)
             lst.setFocusPolicy(Qt.NoFocus)
             lst.viewport().setCursor(Qt.PointingHandCursor)
-            lst.setStyleSheet("QListWidget::item { border: none; padding: 4px; border-radius: 8px; }"
-                              "QListWidget::item:hover { background: rgba(255,255,255,0.07); }")
             lst.itemClicked.connect(lambda item: self.open_game.emit(int(item.data(Qt.UserRole))))
             lay.addWidget(lst)
             self._rows[key] = lst
