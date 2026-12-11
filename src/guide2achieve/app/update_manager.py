@@ -17,6 +17,10 @@ INTERVAL_MS = {STABLE: 6 * 3600_000,    # releases are rare
                TESTING: 15 * 60_000}    # test builds: near real time, within GitHub's 60 requests/hour
 
 
+# branches merged and deleted on GitHub: whoever followed them now follows their replacement
+RETIRED_BRANCHES = {"feat/windows": "main"}
+
+
 def resolve_channel(settings, installed: Installed) -> bool:
     """Fills in the channel and branch from how the app was installed. Returns True if anything changed."""
     changed = False
@@ -25,6 +29,9 @@ def resolve_channel(settings, installed: Installed) -> bool:
         changed = True
     if not settings.update_branch:
         settings.update_branch = installed.branch or "main"
+        changed = True
+    if settings.update_branch in RETIRED_BRANCHES:
+        settings.update_branch = RETIRED_BRANCHES[settings.update_branch]
         changed = True
     return changed
 
