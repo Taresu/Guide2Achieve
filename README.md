@@ -46,7 +46,8 @@ Your first run, as a list of achievements. Rarity is made up; the steps are real
 
 **First Steps** works on Linux and, experimentally, on Windows. Both need Steam open with a logged-in account. Pick your system:
 
-### 🐧 Linux
+<details>
+<summary><strong>🐧 Linux</strong></summary>
 
 Needs an X11 session (Wayland isn't supported yet), Python 3.13+ and [uv](https://docs.astral.sh/uv/).
 
@@ -80,7 +81,10 @@ uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/main.zip g
 
 </details>
 
-### 🪟 Windows (experimental)
+</details>
+
+<details>
+<summary><strong>🪟 Windows (experimental)</strong></summary>
 
 Tested on Windows 11 with The Witcher 3, with notifications working. Git is not needed.
 
@@ -116,6 +120,8 @@ Open the latest successful [Windows build in GitHub Actions](https://github.com/
 **Check where a download came from:** each build is attested by GitHub, so you can confirm that a ZIP or executable was built by this repository's workflow and was not changed after: `gh attestation verify Guide2Achieve-Windows-portable.zip -R Taresu/Guide2Achieve` (also works on `Guide2Achieve.exe`). The attestations are listed under [Attestations](https://github.com/Taresu/Guide2Achieve/attestations).
 
 **If it doesn't start:** `%LOCALAPPDATA%\Guide2Achieve\startup-status.log` records the last startup stage; if an error occurs, `startup-error.log` may contain diagnostic details. Review files for private information before sharing them.
+
+</details>
 
 </details>
 
