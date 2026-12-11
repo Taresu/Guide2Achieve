@@ -375,3 +375,86 @@ def test_rows_with_progress_paint(qtbot):
     w.show_data(PanelData(10, "Test Game", rows, True))
     w.show()
     assert not w.grab().isNull()
+
+
+def _manual_panel(qtbot, tmp_path, rows=None):
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import ManualProgress
+    from tests.helpers import rows3
+
+    manual = ManualProgress(tmp_path / "manual_progress.json")
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None, manual=manual)
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", rows or rows3(), True))
+    return w, manual
+
+
+def _row(w, api):
+    return next(i.row for i in w.items() if i.row and i.row.api_name == api)
+
+
+def test_card_counter_buttons_step_manual_count(qtbot, tmp_path):
+    w, manual = _manual_panel(qtbot, tmp_path)
+    _open_card_on(w, "S")
+    assert w.card_counter_visible()
+    w.handle_nav(NavAction.RIGHT)                    # [-1, +1, guides..., close]: index 1 is +1
+    assert w.card_index == 1
+    w.handle_nav(NavAction.CONFIRM)
+    w.handle_nav(NavAction.CONFIRM)
+    assert manual.get(10, "S") == 2
+    assert w.progress_label(_row(w, "S")).startswith("2")
+    assert w.card_row is not None and w.card_row.progress.current == 2   # card stays open on the same row
+    w.handle_nav(NavAction.LEFT)                     # back to -1
+    w.handle_nav(NavAction.CONFIRM)
+    assert manual.get(10, "S") == 1
+
+
+def test_card_has_no_counter_for_steam_progress(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(3, 10, "steam")) if r.api_name == "S" else r for r in rows3()]
+    opened = []
+    w, _manual = _manual_panel(qtbot, tmp_path, rows)
+    w._open_url = opened.append
+    _open_card_on(w, "S")
+    assert not w.card_counter_visible()
+    w.handle_nav(NavAction.CONFIRM)                  # index 0 is the first guide, as before
+    assert opened and opened[0].startswith("https://")
+
+
+def test_arrow_keys_count_on_list(qtbot, tmp_path):
+    w, manual = _manual_panel(qtbot, tmp_path)
+    idx = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "S")
+    while w.current_index() < idx:
+        w.handle_nav(NavAction.DOWN)
+    qtbot.keyClick(w, Qt.Key_Right)
+    assert manual.get(10, "S") == 1
+    qtbot.keyClick(w, Qt.Key_Left)
+    qtbot.keyClick(w, Qt.Key_Left)
+    assert manual.get(10, "S") == 0
+    assert w.filter is Filter.ALL                    # the keyboard arrows don't switch the filter
+
+
+def test_arrow_keys_do_not_count_while_searching(qtbot, tmp_path):
+    w, manual = _manual_panel(qtbot, tmp_path)
+    qtbot.keyClicks(w, "s")
+    qtbot.keyClick(w, Qt.Key_Right)
+    assert manual.for_app(10) == {}
+
+
+def test_arrow_keys_do_not_count_unlocked_rows(qtbot, tmp_path):
+    w, manual = _manual_panel(qtbot, tmp_path)
+    idx = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "G")   # unlocked
+    while w.current_index() < idx:
+        w.handle_nav(NavAction.DOWN)
+    qtbot.keyClick(w, Qt.Key_Right)
+    assert manual.for_app(10) == {}
+
+
+def test_dpad_still_switches_filter_with_manual_store(qtbot, tmp_path):
+    w, manual = _manual_panel(qtbot, tmp_path)
+    w.handle_nav(NavAction.RIGHT)
+    assert w.filter is not Filter.ALL and manual.for_app(10) == {}

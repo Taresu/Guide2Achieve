@@ -141,7 +141,7 @@ def main() -> int:
                                progress_map=progress_map, manual=manual)
 
     gamepad = GamepadWatcher(settings.pad_combo)
-    panel = PanelWindow(IconCache(cdir))
+    panel = PanelWindow(IconCache(cdir), manual=manual)
     pauser = GamePauser(settings.pause_key, enabled=settings.pause_game, hold_ms=settings.pause_hold_ms)
     sala_box: dict = {}  # SalaWindow is created only when first opened
 

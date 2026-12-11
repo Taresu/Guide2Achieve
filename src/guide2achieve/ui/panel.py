@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 from PySide6.QtCore import (
     QAbstractListModel, QModelIndex, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal,
@@ -18,6 +19,7 @@ from guide2achieve.core.panel_model import (
     Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, is_descending, panel_stats, view_items,
 )
 from guide2achieve.core.guides import guide_links
+from guide2achieve.core.progress import Progress
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
@@ -223,6 +225,24 @@ class _DetailCard(QFrame):
         how.setFont(_font(12, QFont.DemiBold))
         lay.addWidget(self.meta)
         lay.addWidget(self.desc)
+        self.counter = QWidget()
+        crow = QHBoxLayout(self.counter)
+        crow.setContentsMargins(0, 4, 0, 0)
+        crow.setSpacing(8)
+        title = QLabel(strings.CARD_COUNT)
+        title.setFont(_font(12, QFont.DemiBold))
+        self.count_label = QLabel()
+        self.count_label.setFont(_font(13))
+        self.minus = QPushButton(strings.CARD_MINUS)
+        self.plus = QPushButton(strings.CARD_PLUS)
+        crow.addWidget(title)
+        crow.addWidget(self.count_label, 1)
+        for b in (self.minus, self.plus):
+            b.setFocusPolicy(Qt.NoFocus)
+            b.setMinimumWidth(56)
+            crow.addWidget(b)
+        self.counter.hide()
+        lay.addWidget(self.counter)
         lay.addSpacing(4)
         lay.addWidget(how)
         self.buttons: list[QPushButton] = []
@@ -244,9 +264,11 @@ class _DetailCard(QFrame):
         p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 12, 12)
         p.end()
 
-    def highlight(self, index: int, color: QColor) -> None:
-        for i, b in enumerate(self.buttons):
-            border = color.name() if i == index else "transparent"
+    def highlight(self, index: int, color: QColor, active: list | None = None) -> None:
+        """Outlines `active[index]` (the buttons the card currently navigates, in order)."""
+        active = self.buttons if active is None else active
+        for b in [self.minus, self.plus, *self.buttons]:
+            border = color.name() if active and b is active[index] else "transparent"
             b.setStyleSheet(f"border: 2px solid {border};")
 
 
@@ -258,8 +280,10 @@ class PanelWindow(QWidget):
     _icon_ready = Signal(str, str)
 
     def __init__(self, icons, reveal_all: bool = False, reveal_ms: int = 5000, open_url=None,
-                 embedded: bool = False) -> None:
+                 embedded: bool = False, manual=None) -> None:
         self.embedded = embedded
+        self._manual = manual  # ManualProgress: counts the player keeps by hand (None = no manual counting)
+        self._card_counter = False
         if embedded:
             super().__init__(None)
         else:
@@ -288,7 +312,9 @@ class PanelWindow(QWidget):
         self._build_ui()
         self._card = _DetailCard(self)
         for i, b in enumerate(self._card.buttons):
-            b.clicked.connect(lambda _c=False, i=i: self._card_activate(i))
+            b.clicked.connect(lambda _c=False, i=i: self._link_activate(i))
+        self._card.minus.clicked.connect(lambda _c=False: self.step_manual(-1))
+        self._card.plus.clicked.connect(lambda _c=False: self.step_manual(1))
         self._place()
 
     # ---------- construction ----------
@@ -582,8 +608,11 @@ class PanelWindow(QWidget):
         for b, link in zip(c.buttons, self._card_links):
             b.setText(link.label)
         c.buttons[-1].setText(strings.CARD_CLOSE)
+        self._card_counter = self._can_count(row)
+        c.counter.setVisible(self._card_counter)
+        self._refresh_card_count(row)
         self._place_card()
-        c.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)))
+        c.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)), self._card_buttons())
         c.show()
         c.raise_()
 
@@ -597,14 +626,57 @@ class PanelWindow(QWidget):
         self._card.hide()
         self.setFocus()
 
+    def card_counter_visible(self) -> bool:
+        return self.card_row is not None and self._card_counter
+
+    def _card_buttons(self) -> list:
+        c = self._card
+        return ([c.minus, c.plus] if self._card_counter else []) + c.buttons
+
+    def _refresh_card_count(self, row) -> None:
+        prog = row.progress
+        text = prog.text() if prog is not None else "0"
+        self._card.count_label.setText(f"{text} · {strings.PROGRESS_MANUAL_HINT}")
+
+    def _can_count(self, row) -> bool:
+        return (self._manual is not None and self._data is not None and row is not None
+                and row.unlocked_at is None and (row.progress is None or row.progress.source == "manual"))
+
+    def step_manual(self, delta: int) -> None:
+        """+1/-1 on the open card's achievement or, without a card, on the selected row."""
+        if self.card_row is not None:
+            row = self.card_row
+        elif self._model.items and self._model.items[self._index].row is not None:
+            row = self._model.items[self._index].row
+        else:
+            return
+        if not self._can_count(row):
+            return
+        count = self._manual.step(self._data.appid, row.api_name, delta)
+        target = row.progress.target if row.progress is not None else None
+        new = replace(row, progress=Progress(count, target, "manual") if (count or target) else None)
+        self._data = replace(self._data, rows=[new if r.api_name == row.api_name else r for r in self._data.rows])
+        self._rebuild()
+        if self.card_row is not None:
+            self.card_row = new
+            self._refresh_card_count(new)
+
     def _card_activate(self, index: int) -> None:
+        if self._card_counter:
+            if index < 2:
+                self.step_manual(-1 if index == 0 else 1)
+                return
+            index -= 2
+        self._link_activate(index)
+
+    def _link_activate(self, index: int) -> None:
         if index < len(self._card_links):
             self._open_url(self._card_links[index].url)
         else:
             self.close_card()
 
     def _card_nav(self, action: NavAction) -> None:
-        n = len(self._card.buttons)
+        n = len(self._card_buttons())
         if action in (NavAction.LEFT, NavAction.UP, NavAction.PREV_TAB):
             self.card_index = (self.card_index - 1) % n
         elif action in (NavAction.RIGHT, NavAction.DOWN, NavAction.NEXT_TAB):
@@ -616,7 +688,7 @@ class PanelWindow(QWidget):
             self.close_card()
             return
         row = self.card_row
-        self._card.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)))
+        self._card.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)), self._card_buttons())
 
     def handle_nav(self, action: NavAction) -> None:
         if self.card_row is not None:
@@ -658,7 +730,9 @@ class PanelWindow(QWidget):
             Qt.Key_Tab: NavAction.NEXT_TAB, Qt.Key_Backtab: NavAction.PREV_TAB,
             Qt.Key_F2: NavAction.REVERSE, Qt.Key_F3: NavAction.SORT, Qt.Key_F4: NavAction.REVEAL_ALL,
         }
-        if key in keymap:
+        if key in (Qt.Key_Left, Qt.Key_Right) and not self.query:
+            self.step_manual(1 if key == Qt.Key_Right else -1)  # keyboard-only shortcut; the D-pad keeps the filter
+        elif key in keymap:
             self.handle_nav(keymap[key])
         elif key == Qt.Key_PageDown:
             self._move(8)
