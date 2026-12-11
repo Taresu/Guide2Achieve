@@ -41,20 +41,36 @@ class Progress:
         return min(1.0, self.current / self.target)
 
 
+_SUPER = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def _power(n: int) -> str:
+    """`10²⁸`, `1.5 × 10¹⁸`: every significant digit is kept."""
+    digits = str(n)
+    exp = str(len(digits) - 1).translate(_SUPER)
+    sig = digits.rstrip("0")
+    if sig == "1":
+        return f"10{exp}"
+    mant = sig[0] + (strings.DECIMAL_SEP + sig[1:] if len(sig) > 1 else "")
+    return f"{mant} × 10{exp}"
+
+
 def format_count(n: int) -> str:
-    """`1,500`; from a quadrillion on, the scale's name (`10 octillion`): the digits wouldn't fit a row."""
-    if n >= 10**15:
-        names = strings.LARGE_SCALES  # (singular, plural) from 10^15, every 10^3
-        i = min((len(str(n)) - 16) // 3, len(names) - 1)
-        unit = 10 ** (15 + 3 * i)
-        whole, rest = divmod(n, unit)
-        cents = rest * 100 // unit
-        num = f"{whole:,}".replace(",", strings.THOUSANDS_SEP)
-        if cents:
-            num += strings.DECIMAL_SEP + f"{cents:02d}".rstrip("0")
-        singular, plural = names[i]
-        return f"{num} {singular if whole == 1 and not cents else plural}"
-    return f"{n:,}".replace(",", strings.THOUSANDS_SEP)
+    """`1,500`; from a quadrillion on, the scale's name and the power (`10 octillion (10²⁸)`)."""
+    if n < 10**15:
+        return f"{n:,}".replace(",", strings.THOUSANDS_SEP)
+    names = strings.LARGE_SCALES  # (singular, plural) from 10^15, every 10^3
+    i = (len(str(n)) - 16) // 3
+    if i >= len(names):
+        return _power(n)  # past every name the language has
+    unit = 10 ** (15 + 3 * i)
+    whole, rest = divmod(n, unit)
+    num = f"{whole:,}".replace(",", strings.THOUSANDS_SEP)
+    frac = str(rest).zfill(len(str(unit)) - 1).rstrip("0") if rest else ""
+    if frac:
+        num += strings.DECIMAL_SEP + frac
+    singular, plural = names[i]
+    return f"{num} {singular if whole == 1 else plural  # "1,5 milhão": singular below 2} ({_power(n)})"
 
 
 # digits, with thousands separators of any language (1,000 / 1.000 / 1 000)
@@ -78,16 +94,19 @@ _SCALES = {
     "bilhões": 1_000_000_000, "bilhoes": 1_000_000_000, "trilhão": 1_000_000_000_000,
     "trilhao": 1_000_000_000_000, "trilhões": 1_000_000_000_000, "trilhoes": 1_000_000_000_000,
 }
-_LARGE_EN = ("quadrillion quintillion sextillion septillion octillion nonillion decillion undecillion "
-             "duodecillion tredecillion quattuordecillion quindecillion sexdecillion septendecillion "
-             "octodecillion novemdecillion vigintillion").split()
+_UNITS = ("", "un", "duo", "tre", "quattuor", "quin", "sex", "septen", "octo", "novem")
+_TENS = ("", "dec", "vigint", "trigint", "quadragint", "quinquagint", "sexagint", "septuagint", "octogint",
+         "nonagint")
+# short scale from 10^15 (n = 5) to 10^303 (centillion): 10^(3n + 3)
+_LARGE_EN = ["quadrillion", "quintillion", "sextillion", "septillion", "octillion", "nonillion"] + [
+    _UNITS[n % 10] + _TENS[n // 10] + "illion" for n in range(10, 100)] + ["centillion"]
 _LARGE_PT = ("quatril quintil sextil septil octil nonil decil undecil duodecil tredecil quatuordecil "
              "quindecil sexdecil septendecil octodecil novendecil vigintil").split()
-for _i, (_en, _pt) in enumerate(zip(_LARGE_EN, _LARGE_PT)):
-    _v = 10 ** (15 + 3 * _i)
-    _SCALES[_en] = _v
+for _i, _en in enumerate(_LARGE_EN):
+    _SCALES[_en] = 10 ** (15 + 3 * _i)
+for _i, _pt in enumerate(_LARGE_PT):
     for _w in (_pt + "hão", _pt + "hões", _pt + "hao", _pt + "hoes"):
-        _SCALES[_w] = _v
+        _SCALES[_w] = 10 ** (15 + 3 * _i)
 _SCALES.update({"setilhão": 10**24, "setilhões": 10**24})
 _SCALE_AFTER = re.compile(r"(?:[.,](\d{1,2}))?((?:\s+[^\W\d_]+)+)")
 _ONE = {"one", "um", "uma"}  # only as a multiplier ("one million"): alone it is rarely a target

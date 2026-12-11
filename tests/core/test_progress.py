@@ -215,7 +215,29 @@ def test_target_digits_with_large_scale_words():
 
 
 def test_huge_targets_keep_the_scale_name():
-    assert Progress(0, 10 * 10**27, "unknown").text() == "?/10 octillion"
-    assert Progress(0, 10**36, "unknown").text() == "?/1 undecillion"
-    assert Progress(3, 15 * 10**17, "manual").text() == "3/1.5 quintillion"
+    assert Progress(0, 10 * 10**27, "unknown").text() == "?/10 octillion (10²⁸)"
+    assert Progress(0, 10**36, "unknown").text() == "?/1 undecillion (10³⁶)"
+    assert Progress(3, 15 * 10**17, "manual").text() == "3/1.5 quintillion (1.5 × 10¹⁸)"
+    assert Progress(0, 123456789 * 10**10, "unknown").text() == "?/1.23456789 quintillion (1.23456789 × 10¹⁸)"
+    assert Progress(0, 10**66, "unknown").text() == "?/1 unvigintillion (10⁶⁶)"
+    assert Progress(0, 10**400, "unknown").text() == "?/10⁴⁰⁰"                   # past every name: power only
     assert Progress(0, 999_000_000_000_000, "unknown").text() == "?/999,000,000,000,000"
+
+
+def test_target_names_past_vigintillion():
+    from guide2achieve.core.progress import target_from_text
+
+    assert target_from_text("Bake 1 unvigintillion cookies") == 10**66
+    assert target_from_text("Bake 3 trigintillion cookies") == 3 * 10**93
+    assert target_from_text("Bake 1 centillion cookies") == 10**303
+
+def test_portuguese_scale_names_and_powers():
+    from guide2achieve import strings
+
+    strings.set_language("pt-BR")
+    try:
+        assert Progress(0, 10 * 10**27, "unknown").text() == "?/10 octilhões (10²⁸)"
+        assert Progress(0, 15 * 10**17, "unknown").text() == "?/1,5 quintilhão (1,5 × 10¹⁸)"
+        assert Progress(0, 10**66, "unknown").text() == "?/10⁶⁶"
+    finally:
+        strings.set_language("en")
