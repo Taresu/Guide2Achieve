@@ -268,3 +268,21 @@ def test_tip_depends_on_whether_it_can_be_counted():
 
     assert progress_tip(Progress(0, 50, "unknown")) == strings.PROGRESS_UNKNOWN_HELP
     assert progress_tip(Progress(0, 5000, "unknown")) == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
+
+
+def test_spelled_numbers_one_to_a_hundred():
+    from guide2achieve.core.progress import target_from_text
+
+    assert target_from_text("Find twenty-one relics") == 21
+    assert target_from_text("Find twenty one relics") == 21
+    assert target_from_text("Win ninety-nine races") == 99
+    assert target_from_text("Defeat one hundred foes") == 100
+    assert target_from_text("Defeat a hundred foes") == 100
+    assert target_from_text("Encontre vinte e um relíquias") == 21
+    assert target_from_text("Vença noventa e nove corridas") == 99
+    assert target_from_text("Derrote cem inimigos") == 100
+    assert target_from_text("Derrote dezesseis chefes") == 16
+    assert target_from_text("Find seventeen gems") == 17
+    assert target_from_text("Kill thirty enemies and twelve bosses") == 30
+    assert target_from_text("in one tree") is None                     # a lone "one" is not a target
+    assert target_from_text("Find forty-two") == 42

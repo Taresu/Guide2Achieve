@@ -113,11 +113,22 @@ _SCALE_AFTER = re.compile(r"(?:[.,](\d{1,2}))?((?:\s+[^\W\d_]+)+)")
 _ONE = {"one", "um", "uma"}  # only as a multiplier ("one million"): alone it is rarely a target
 
 
+_UNIT = {w: v for w, v in _SMALL.items() if v < 10} | {w: 1 for w in _ONE}
+
+
 def _first_word_number(text: str) -> tuple[int, int] | None:
     words = [(m.start(), m.group().lower()) for m in _WORD.finditer(text)]
     for i, (pos, w) in enumerate(words):
         if w in _SMALL:
             value = _SMALL[w]
+            if value >= 20 and value % 10 == 0:  # twenty-one, vinte e um
+                k = i + 1
+                if k + 1 < len(words) and words[k][1] == "e":
+                    k += 1
+                unit = _UNIT.get(words[k][1]) if k < len(words) else None
+                if unit:
+                    value += unit
+                    i = k
         elif w in _SCALES:
             value = 1
             i -= 1  # the scale itself is read below
