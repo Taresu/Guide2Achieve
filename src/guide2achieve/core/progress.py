@@ -173,9 +173,21 @@ def unknown_progress(desc: str) -> Progress | None:
     return Progress(0, target, "unknown", from_desc=True) if target else None
 
 
+MANUAL_LIMIT = 100  # a target from the description above this is not counted by hand (1 decillion cookies…)
+
+
+def can_count_by_hand(prog: Progress | None) -> bool:
+    """No counter yet, the player's own count, or `?/target` small enough to count with +1."""
+    if prog is None or prog.source == "manual":
+        return True
+    return prog.source == "unknown" and (prog.target or 0) <= MANUAL_LIMIT
+
+
 def progress_tip(prog: Progress | None) -> str:
-    """Why a counter shows `?`: explained on hover and in the details card."""
-    return strings.PROGRESS_UNKNOWN_HELP if prog is not None and prog.source == "unknown" else ""
+    """Why a counter shows `?`: explained on hover and behind the card's ? button."""
+    if prog is None or prog.source != "unknown":
+        return ""
+    return strings.PROGRESS_UNKNOWN_HELP if can_count_by_hand(prog) else strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
 
 
 @dataclass(frozen=True)
@@ -288,6 +300,8 @@ def resolve_progress(defs: list[AchievementDef], stat_defs: dict[str, StatDef], 
                                        entry.target, "mapped")
             continue
         count = manual.get(d.api_name, 0)
+        if entry is None and count and (target_from_text(descs.get(d.api_name, "")) or 0) > MANUAL_LIMIT:
+            count = 0  # a count kept before the limit existed: the target is too large to count by hand
         if entry is not None or count:
             target = entry.target if entry else target_from_text(descs.get(d.api_name, ""))
             out[d.api_name] = Progress(count, target, "manual", from_desc=entry is None and target is not None)

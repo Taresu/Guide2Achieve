@@ -241,3 +241,30 @@ def test_portuguese_scale_names_and_powers():
         assert Progress(0, 10**66, "unknown").text() == "?/10⁶⁶"
     finally:
         strings.set_language("en")
+
+
+def test_manual_counting_only_up_to_100():
+    from guide2achieve.core.progress import MANUAL_LIMIT, can_count_by_hand
+
+    assert MANUAL_LIMIT == 100
+    assert can_count_by_hand(None)
+    assert can_count_by_hand(Progress(0, 100, "unknown"))
+    assert not can_count_by_hand(Progress(0, 101, "unknown"))
+    assert not can_count_by_hand(Progress(0, 10**33, "unknown"))
+    assert can_count_by_hand(Progress(3, 500, "manual"))        # curated target: the map decided it
+    assert not can_count_by_hand(Progress(3, 100, "steam"))
+
+
+def test_large_description_target_ignores_a_saved_count():
+    descs = {"BIG": "Have 5,000 coins", "SMALL": "Win 50 races"}
+    got = resolve_progress([_def("BIG"), _def("SMALL", 1)], {}, {}, {}, {}, {"BIG": 3, "SMALL": 3}, descs=descs)
+    assert got["BIG"] == Progress(0, 5000, "unknown")
+    assert got["SMALL"] == Progress(3, 50, "manual")
+
+
+def test_tip_depends_on_whether_it_can_be_counted():
+    from guide2achieve import strings
+    from guide2achieve.core.progress import progress_tip
+
+    assert progress_tip(Progress(0, 50, "unknown")) == strings.PROGRESS_UNKNOWN_HELP
+    assert progress_tip(Progress(0, 5000, "unknown")) == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT

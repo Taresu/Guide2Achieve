@@ -640,3 +640,24 @@ def test_card_without_unknown_has_no_help_button(qtbot, tmp_path):
     w, _ = _manual_panel(qtbot, tmp_path)
     _open_card_on(w, "S")
     assert w._card.help_btn.isHidden() and w.card_index == 2
+
+
+def test_card_for_huge_target_has_no_counting_buttons(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(0, 10**33, "unknown")) if r.api_name == "S" else r for r in rows3()]
+    w, manual = _manual_panel(qtbot, tmp_path, rows)
+    _open_card_on(w, "S")
+    c = w._card
+    assert not c.counter.isHidden() and c.minus.isHidden() and c.plus.isHidden()
+    assert not c.help_btn.isHidden() and c.help_btn.toolTip() == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
+    assert w.card_index == 1                                 # [?, guides..., ✕]: first guide
+    assert c.count_title.text() == strings.CARD_TARGET
+    w.step_manual(1)
+    w.close_card()
+    qtbot.keyClick(w, Qt.Key_Right)
+    assert manual.for_app(10) == {}

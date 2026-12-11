@@ -99,8 +99,12 @@ OV_SEE_ALL = "Ver tudo"
 CARD_MINUS = "−1"
 CARD_PLUS = "+1"
 CARD_COUNT = "Sua contagem"
+CARD_TARGET = "Meta"
 PROGRESS_MANUAL_MARK = "✎"
 PROGRESS_MANUAL_HINT = "contado por você"
+PROGRESS_UNKNOWN_HELP_NOCOUNT = (
+    "A Steam e o jogo não informam este progresso enquanto você joga. A meta vem da descrição."
+)
 PROGRESS_UNKNOWN_HELP = (
     "A Steam e o jogo não informam este progresso enquanto você joga. "
     "A meta vem da descrição; faça sua própria contagem com −1 / +1."

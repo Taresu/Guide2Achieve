@@ -19,7 +19,7 @@ from guide2achieve.core.panel_model import (
     Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, is_descending, panel_stats, view_items,
 )
 from guide2achieve.core.guides import guide_links
-from guide2achieve.core.progress import Progress, progress_tip
+from guide2achieve.core.progress import Progress, can_count_by_hand, progress_tip
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
@@ -238,7 +238,7 @@ class _DetailCard(QFrame):
         crow = QHBoxLayout(self.counter)
         crow.setContentsMargins(0, 4, 0, 0)
         crow.setSpacing(8)
-        title = QLabel(strings.CARD_COUNT)
+        self.count_title = title = QLabel(strings.CARD_COUNT)
         title.setFont(_font(12, QFont.DemiBold))
         self.count_label = QLabel()
         self.count_label.setFont(_font(13))
@@ -668,14 +668,21 @@ class PanelWindow(QWidget):
         same = self._help_api == row.api_name
         self._card_counter = self._can_count(row)
         prog = row.progress
-        self._card_help = self._card_counter and prog is not None and (prog.from_desc or prog.source == "unknown")
+        self._card_help = (row.unlocked_at is None and prog is not None
+                           and (prog.source == "unknown" or (self._card_counter and prog.from_desc)))
+        tip = strings.PROGRESS_UNKNOWN_HELP if self._card_counter else strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
+        c.help_btn.setToolTip(tip)
+        c.unknown_help.setText(tip)
         c.help_btn.setVisible(self._card_help)
+        c.count_title.setText(strings.CARD_COUNT if self._card_counter else strings.CARD_TARGET)
+        c.minus.setVisible(self._card_counter)
+        c.plus.setVisible(self._card_counter)
         if not (same and self._card_help):
             c.unknown_help.hide()  # a reload keeps it open; another achievement starts closed
         self._help_api = row.api_name
-        if self._card_counter:
+        if self._card_prefix():
             self.card_index = len(self._card_prefix())  # first guide: ▼▼ never changes a count by surprise
-        c.counter.setVisible(self._card_counter)
+        c.counter.setVisible(self._card_counter or self._card_help)  # a huge ?/target shows, read-only
         self._refresh_card_count(row)
         self._place_card()
         c.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)), self._card_buttons())
@@ -697,9 +704,7 @@ class PanelWindow(QWidget):
 
     def _card_prefix(self) -> list:
         c = self._card
-        if not self._card_counter:
-            return []
-        return [c.minus, c.plus] + ([c.help_btn] if self._card_help else [])
+        return ([c.minus, c.plus] if self._card_counter else []) + ([c.help_btn] if self._card_help else [])
 
     def _card_buttons(self) -> list:
         return self._card_prefix() + self._card.buttons
@@ -721,7 +726,7 @@ class PanelWindow(QWidget):
     def _can_count(self, row) -> bool:
         return (self._manual is not None and self._data is not None and row is not None
                 and row.unlocked_at is None
-                and (row.progress is None or row.progress.source in ("manual", "unknown")))
+                and can_count_by_hand(row.progress))
 
     def step_manual(self, delta: int) -> None:
         """+1/-1 on the open card's achievement or, without a card, on the selected row."""

@@ -99,8 +99,12 @@ OV_SEE_ALL = "See all"
 CARD_MINUS = "−1"
 CARD_PLUS = "+1"
 CARD_COUNT = "Your count"
+CARD_TARGET = "Target"
 PROGRESS_MANUAL_MARK = "✎"
 PROGRESS_MANUAL_HINT = "counted by you"
+PROGRESS_UNKNOWN_HELP_NOCOUNT = (
+    "Steam and the game don't share this progress while you play. The target comes from the description."
+)
 PROGRESS_UNKNOWN_HELP = (
     "Steam and the game don't share this progress while you play. "
     "The target comes from the description; keep your own count with −1 / +1."
