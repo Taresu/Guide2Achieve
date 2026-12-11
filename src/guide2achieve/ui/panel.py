@@ -24,7 +24,7 @@ from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_p
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
-from guide2achieve.ui.text_paint import bold_of, counter_fonts, counter_parts, desc_html, draw_parts, parts_width
+from guide2achieve.ui.text_paint import bold_of, counter_fonts, rarity_color, counter_parts, desc_html, draw_parts, parts_width
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 from guide2achieve.ui.trophies import trophy_pixmap
 
@@ -176,7 +176,16 @@ class _Delegate(QStyledItemDelegate):
 
         rx = r.right() - right_w
         p.setFont(meta_font)
-        p.drawText(QRect(rx, r.top() + 10, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, rarity)
+        pct_text = format_percent(row.percent) if row.percent is not None else ""
+        label = rarity[: len(rarity) - len(pct_text)] if pct_text else rarity
+        mrect = QRect(rx, r.top() + 10, right_w - 14, 18)
+        if pct_text:
+            pen = p.pen()
+            p.setPen(rarity_color(row.percent))
+            p.drawText(mrect, Qt.AlignRight | Qt.AlignVCenter, pct_text)
+            p.setPen(pen)
+            mrect = mrect.adjusted(0, 0, -QFontMetrics(meta_font).horizontalAdvance(pct_text), 0)
+        p.drawText(mrect, Qt.AlignRight | Qt.AlignVCenter, label)
         if done:
             p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, date)
         elif counter:
@@ -231,6 +240,7 @@ class _DetailCard(QFrame):
         lay.addLayout(top)
         lay.addSpacing(2)
         self.meta = QLabel()
+        self.meta.setTextFormat(Qt.RichText)  # the percentage in its rarity color
         self.meta.setFont(_font(12))
         self.desc = QLabel()
         self.desc.setTextFormat(Qt.RichText)  # the amount in bold
@@ -684,9 +694,10 @@ class PanelWindow(QWidget):
         else:
             c.icon.setPixmap(trophy_pixmap(row.tier, 64))
         c.title.setText(row.name)
-        parts = [row.tier.label, row.band.label if row.band else "",
-                 format_percent(row.percent) if row.percent is not None else "",
-                 format_unlock_date(row.unlocked_at or 0) if done else ""]
+        pct = (f'<span style="color:{rarity_color(row.percent).name()}">{format_percent(row.percent)}</span>'
+               if row.percent is not None else "")
+        parts = [escape(row.tier.label), escape(row.band.label) if row.band else "", pct,
+                 escape(format_unlock_date(row.unlocked_at or 0)) if done else ""]
         c.meta.setText(" · ".join(x for x in parts if x))
         visible = is_desc_visible(row, self.revealed, self.reveal_all)
         c.desc.setText(desc_html(row.desc) if visible else escape(strings.PANEL_SECRET, quote=False))

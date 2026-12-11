@@ -32,3 +32,28 @@ def test_counter_fonts_keep_the_number_close_to_the_question_mark(qtbot):
 
     font, mark = counter_fonts()
     assert font.pixelSize() == 13 and mark.pixelSize() == 15 and mark.bold()
+
+
+def test_rarity_color_goes_from_red_to_green(qtbot):
+    from guide2achieve.ui.text_paint import rarity_color
+
+    hues = [rarity_color(p).hslHue() for p in (0.0, 1.0, 10.0, 50.0, 100.0)]
+    assert hues[0] == 0 and hues[-1] == 120
+    assert hues == sorted(hues) and len(set(hues)) == 5          # every step is a different color
+    assert 40 <= rarity_color(10.0).hslHue() <= 70                 # 10%: around yellow
+    assert rarity_color(150.0).hslHue() == 120 and rarity_color(-1).hslHue() == 0
+
+
+def test_card_meta_colors_the_percentage(qtbot):
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.ui.panel import PanelWindow
+    from guide2achieve.ui.text_paint import rarity_color
+    from tests.helpers import FakeIcons, rows3
+
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    rows = rows3()
+    w.show_data(PanelData(10, "Test Game", rows, True))
+    row = next(r for r in rows if r.percent is not None)
+    w.open_card(row)
+    assert rarity_color(row.percent).name() in w._card.meta.text()

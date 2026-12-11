@@ -17,7 +17,7 @@ from guide2achieve.core.tiers import format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.core.progress import highlight_parts, progress_tip
-from guide2achieve.ui.text_paint import bold_of, counter_fonts, counter_parts, draw_parts, parts_width
+from guide2achieve.ui.text_paint import rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
 from guide2achieve.ui.sala.common import CoverIcons, LINK, STYLE, desc_visible, progress_text, secrets_link, shown_description, stats_from_game
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 
@@ -152,7 +152,7 @@ class _OverallDelegate(QStyledItemDelegate):
                    QFontMetrics(f).elidedText(a.game, Qt.ElideRight, gw))
         f = _font(15, QFont.Bold)
         p.setFont(f)
-        p.setPen(QColor(TIER_COLORS[a.tier][0]))
+        p.setPen(rarity_color(a.percent) if a.percent is not None else QColor(TIER_COLORS[a.tier][0]))
         pct = format_percent(a.percent) if a.percent is not None else "—"
         p.drawText(pct_rect, Qt.AlignRight | Qt.AlignVCenter, pct)
         p.restore()

@@ -1,9 +1,10 @@
 """Text with bold parts in painted rows: the amount in a description and the `?` of an unknown counter."""
 
+import math
 from html import escape
 
 from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QFont, QFontMetrics, QPainter
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
 
 from guide2achieve.core.progress import highlight_parts
 
@@ -82,3 +83,10 @@ def counter_fonts(px: int = 13) -> tuple[QFont, QFont]:
     mark.setPixelSize(px + 2)
     mark.setBold(True)
     return font, mark
+
+
+def rarity_color(percent: float) -> QColor:
+    """Red (almost nobody got it) → green (almost everyone), on a log scale: 1%, 10% and 50% look different."""
+    pct = min(100.0, max(0.0, percent))
+    t = math.log10(1 + pct) / math.log10(101)
+    return QColor.fromHsl(round(120 * t), 170, 150)

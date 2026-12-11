@@ -18,7 +18,7 @@ from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.core.progress import highlight_parts, progress_tip
-from guide2achieve.ui.text_paint import bold_of, counter_fonts, counter_parts, draw_parts, parts_width
+from guide2achieve.ui.text_paint import rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
 from guide2achieve.ui.sala.common import desc_visible, progress_text, secrets_link, shown_description
 from guide2achieve.ui.tier_bar import TIER_COLORS
 
@@ -161,7 +161,7 @@ class _Delegate(QStyledItemDelegate):
         p.setPen(MUTED)
         game_rect = QRect(r.right() - right_w, r.top(), right_w - 70, r.height())
         p.drawText(game_rect, Qt.AlignVCenter | Qt.AlignLeft, QFontMetrics(f).elidedText(a.game, Qt.ElideRight, right_w - 76))
-        p.setPen(TEXT)
+        p.setPen(rarity_color(a.percent) if a.percent is not None else TEXT)
         p.drawText(QRect(r.right() - 66, r.top(), 56, r.height()), Qt.AlignVCenter | Qt.AlignRight, pct)
         p.restore()
 
