@@ -140,3 +140,52 @@ def test_hidden_has_no_unknown():
 def test_map_target_beats_description():
     got = resolve_progress([_def("B")], {}, {}, {}, {"B": MapEntry(None, 30)}, {}, descs={"B": "Read 99 books"})
     assert got["B"] == Progress(0, 30, "manual")
+
+
+def test_manual_save_error_keeps_count_in_memory(tmp_path, monkeypatch):
+    import guide2achieve.core.progress as progress
+
+    m = ManualProgress(tmp_path / "manual_progress.json")
+
+    def boom(path, data):
+        raise OSError("locked by antivirus")
+
+    monkeypatch.setattr(progress, "atomic_write", boom)
+    assert m.step(1, "A", 1) == 1                    # no exception escapes
+    assert m.get(1, "A") == 1
+
+
+def test_manual_store_is_thread_safe(tmp_path):
+    import threading
+
+    m = ManualProgress(tmp_path / "manual_progress.json")
+    errors = []
+
+    def stepper(appid):
+        try:
+            for i in range(200):
+                m.step(appid, f"A{i}", 1)
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+
+    def clearer():
+        try:
+            for i in range(200):
+                m.clear(1, f"A{i}")
+                m.for_app(2)
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+
+    threads = [threading.Thread(target=stepper, args=(a,)) for a in (1, 2, 3)] + [threading.Thread(target=clearer)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    assert ManualProgress(tmp_path / "manual_progress.json").for_app(3) == m.for_app(3)
+
+
+def test_manual_step_respects_limit(tmp_path):
+    m = ManualProgress(tmp_path / "manual_progress.json")
+    m.step(1, "A", 5, limit=3)
+    assert m.get(1, "A") == 3

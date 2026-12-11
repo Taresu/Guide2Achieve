@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -144,6 +145,7 @@ class ManualProgress:
 
     def __init__(self, path: Path) -> None:
         self._path = path
+        self._lock = threading.RLock()  # the panel's loader thread clears counts while the UI thread steps them
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -155,30 +157,41 @@ class ManualProgress:
                                           if isinstance(v, int) and not isinstance(v, bool) and v > 0}
 
     def get(self, appid: int, api_name: str) -> int:
-        return self._data.get(str(appid), {}).get(api_name, 0)
+        with self._lock:
+            return self._data.get(str(appid), {}).get(api_name, 0)
 
     def for_app(self, appid: int) -> dict[str, int]:
-        return dict(self._data.get(str(appid), {}))
+        with self._lock:
+            return dict(self._data.get(str(appid), {}))
 
-    def step(self, appid: int, api_name: str, delta: int) -> int:
-        value = max(0, self.get(appid, api_name) + delta)
-        game = self._data.setdefault(str(appid), {})
-        if value:
-            game[api_name] = value
-        else:
-            game.pop(api_name, None)
-        self._save()
-        return value
+    def step(self, appid: int, api_name: str, delta: int, limit: int | None = None) -> int:
+        """Adds `delta` (never below 0 nor above `limit`) and returns the new count."""
+        with self._lock:
+            value = max(0, self.get(appid, api_name) + delta)
+            if limit is not None:
+                value = min(value, limit)
+            game = self._data.setdefault(str(appid), {})
+            if value:
+                game[api_name] = value
+            else:
+                game.pop(api_name, None)
+            self._save()
+            return value
 
     def clear(self, appid: int, api_name: str) -> None:
-        if api_name in self._data.get(str(appid), {}):
-            self._data[str(appid)].pop(api_name)
-            self._save()
+        with self._lock:
+            if api_name in self._data.get(str(appid), {}):
+                self._data[str(appid)].pop(api_name)
+                self._save()
 
     def _save(self) -> None:
-        data = {k: v for k, v in self._data.items() if v}
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write(self._path, json.dumps(data, indent=2, sort_keys=True).encode("utf-8"))
+        """Writes under the lock; a failed write (file locked by antivirus…) keeps the count in memory."""
+        data = {k: dict(v) for k, v in self._data.items() if v}
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write(self._path, json.dumps(data, indent=2, sort_keys=True).encode("utf-8"))
+        except OSError:
+            pass
 
 
 def _clamp(value: float, low: float, high: float) -> int:

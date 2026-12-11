@@ -83,3 +83,10 @@ def test_unlock_clears_manual_count(tmp_path, make_schema, make_userstats):
     data = load_panel_data(tmp_path, tmp_path, 5, 10, True, Rarity(), "english", manual=manual)
     assert data.rows[0].progress is None
     assert manual.get(10, "A") == 0
+
+
+def test_unreadable_stats_flag_the_data(tmp_path, make_schema):
+    make_schema(10, [{"stat": 1, "bit": 0, "name": "A"}])
+    (tmp_path / "UserGameStats_5_10.bin").write_bytes(b"\x00\x01")      # read mid-write
+    data = load_panel_data(tmp_path, tmp_path, 5, 10, True, Rarity(), "english")
+    assert data.stats_ok is False

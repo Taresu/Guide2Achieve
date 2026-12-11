@@ -20,6 +20,7 @@ class PanelData:
     game: str
     rows: list[AchievementRow]
     is_running: bool
+    stats_ok: bool = True  # False when the stats file couldn't be read (e.g. mid-write): don't trust it to refresh
 
 
 def pick_appid(sdir: Path, account_id: int, running) -> tuple[int, bool] | None:
@@ -53,8 +54,9 @@ def load_panel_data(root: Path, sdir: Path, account_id: int, appid: int, is_runn
     try:
         unlocks = load_unlocks(stats_file)
         values = load_stat_values(stats_file)
+        stats_ok = True
     except UserStatsError:
-        unlocks, values = {}, {}
+        unlocks, values, stats_ok = {}, {}, False
     if manual is not None:  # an unlocked achievement no longer needs the player's own count
         for d in defs:
             if (d.stat_id, d.bit) in unlocks:
@@ -65,4 +67,5 @@ def load_panel_data(root: Path, sdir: Path, account_id: int, appid: int, is_runn
         percentages = rarity.percentages(appid)
     except Exception:
         percentages = {}
-    return PanelData(appid, game_name(root, appid), build_rows(defs, unlocks, percentages, lang, progress), is_running)
+    return PanelData(appid, game_name(root, appid), build_rows(defs, unlocks, percentages, lang, progress), is_running,
+                     stats_ok)

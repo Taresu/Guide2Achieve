@@ -398,11 +398,20 @@ class PanelWindow(QWidget):
 
     def update_data(self, data) -> None:
         """New values for the game on screen, keeping filter, sort, search, selection and the open card."""
-        if data is None or self._data is None or data.appid != self._data.appid:
+        if (data is None or self._data is None or data.appid != self._data.appid
+                or not getattr(data, "stats_ok", True)):
             return
+        items = self._model.items
+        selected = items[self._index].row if items and self._index < len(items) else None
         self._data = data
         self._set_header(data)
         self._rebuild()
+        if selected is not None:  # keep the same achievement selected when rows move
+            for i, it in enumerate(self._model.items):
+                if it.row is not None and it.row.api_name == selected.api_name:
+                    self._index = i
+                    self._scroll()
+                    break
         if self.card_row is not None:
             new = next((r for r in data.rows if r.api_name == self.card_row.api_name), None)
             if new is None:
@@ -633,6 +642,8 @@ class PanelWindow(QWidget):
             b.setText(link.label)
         c.buttons[-1].setText(strings.CARD_CLOSE)
         self._card_counter = self._can_count(row)
+        if self._card_counter:
+            self.card_index = 2  # first guide, as before the counter existed: ▼▼ never changes a count by surprise
         c.counter.setVisible(self._card_counter)
         self._refresh_card_count(row)
         self._place_card()
@@ -676,8 +687,8 @@ class PanelWindow(QWidget):
             return
         if not self._can_count(row):
             return
-        count = self._manual.step(self._data.appid, row.api_name, delta)
         target = row.progress.target if row.progress is not None else None
+        count = self._manual.step(self._data.appid, row.api_name, delta, limit=target)
         new = replace(row, progress=Progress(count, target, "manual") if (count or target) else None)
         self._data = replace(self._data, rows=[new if r.api_name == row.api_name else r for r in self._data.rows])
         self._rebuild()

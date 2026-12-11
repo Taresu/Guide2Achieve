@@ -397,7 +397,8 @@ def test_card_counter_buttons_step_manual_count(qtbot, tmp_path):
     w, manual = _manual_panel(qtbot, tmp_path)
     _open_card_on(w, "S")
     assert w.card_counter_visible()
-    w.handle_nav(NavAction.RIGHT)                    # [-1, +1, guides..., close]: index 1 is +1
+    assert w.card_index == 2                         # [-1, +1, guides..., close]: starts on the first guide
+    w.handle_nav(NavAction.LEFT)                     # index 1 is +1
     assert w.card_index == 1
     w.handle_nav(NavAction.CONFIRM)
     w.handle_nav(NavAction.CONFIRM)
@@ -483,3 +484,59 @@ def test_update_data_keeps_view_state(qtbot):
     assert w.progress_label(_row(w, "S")) == "5/10"
     w.update_data(None)                                     # loader failed: keep what is shown
     assert w.progress_label(_row(w, "S")) == "5/10"
+
+
+def test_update_ignores_data_read_mid_write(qtbot):
+    from dataclasses import replace
+
+    w = make(qtbot)
+    before = [(i.row.api_name, i.row.unlocked_at) for i in w.items() if i.row]
+    broken = replace(data(), rows=[replace(r, unlocked_at=None) for r in data().rows], stats_ok=False)
+    w.update_data(broken)
+    assert [(i.row.api_name, i.row.unlocked_at) for i in w.items() if i.row] == before
+
+
+def test_update_keeps_selected_achievement_when_rows_shift(qtbot):
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.panel_model import build_rows
+    from tests.helpers import d
+
+    defs = [d("X1", 0, "One"), d("X2", 1, "Two"), d("X3", 2, "Three")]
+    pct = {"X1": 70.0, "X2": 60.0, "X3": 50.0}                  # all Bronze, all locked
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "G", build_rows(defs, {}, pct, "english"), True))
+    while not (w.items()[w.current_index()].row and w.items()[w.current_index()].row.api_name == "X2"):
+        w.handle_nav(NavAction.DOWN)
+    w.filter = Filter.PENDING
+    w._rebuild()
+    while not (w.items()[w.current_index()].row and w.items()[w.current_index()].row.api_name == "X2"):
+        w.handle_nav(NavAction.DOWN)
+    unlocked = build_rows(defs, {(1, 0): 5}, pct, "english")
+    w.update_data(PanelData(10, "G", unlocked, True))       # X1 (above X2) unlocks and leaves the Locked list
+    assert w.items()[w.current_index()].row.api_name == "X2"
+
+
+def test_card_focus_starts_on_first_guide_with_counter(qtbot, tmp_path):
+    opened = []
+    w, manual = _manual_panel(qtbot, tmp_path)
+    w._open_url = opened.append
+    _open_card_on(w, "S")
+    w.handle_nav(NavAction.CONFIRM)                  # ▼▼ still opens the first guide, as before
+    assert opened and manual.for_app(10) == {}
+
+
+def test_manual_count_stops_at_target(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(2, 2, "manual")) if r.api_name == "S" else r for r in rows3()]
+    w, manual = _manual_panel(qtbot, tmp_path, rows)
+    manual.step(10, "S", 2)
+    _open_card_on(w, "S")
+    w.handle_nav(NavAction.LEFT)                     # +1
+    w.handle_nav(NavAction.CONFIRM)
+    assert manual.get(10, "S") == 2
+    assert w.progress_label(_row(w, "S")).startswith("2/2")
