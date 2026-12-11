@@ -101,6 +101,11 @@ CARD_PLUS = "+1"
 CARD_COUNT = "Your count"
 PROGRESS_MANUAL_MARK = "✎"
 PROGRESS_MANUAL_HINT = "counted by you"
+PROGRESS_UNKNOWN_HELP = (
+    "Steam and the game don't let Guide2Achieve follow this progress as you play. "
+    "The target comes from the description; you can keep your own count with −1 / +1 "
+    "in the in-game panel's details card."
+)
 NEXT_BY_GAME = "By game"
 NEXT_OVERALL = "Easiest overall"
 SALA_SECRET = "Hidden achievement — click to reveal"

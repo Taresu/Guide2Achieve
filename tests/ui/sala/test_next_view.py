@@ -99,3 +99,19 @@ def test_next_view_shows_progress(qtbot):
     v.set_started_only(False)
     v.show()
     assert not v.grab().isNull()
+
+
+def test_next_view_tooltip_explains_unknown(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import Progress
+
+    games, achs = library()
+    achs = [replace(a, progress=Progress(0, 5, "unknown")) if a.unlocked_at is None else a for a in achs]
+    v = NextView(FakeIcons(), FakeCovers())
+    qtbot.addWidget(v)
+    v.set_data(games, achs, hidden=set())
+    assert v._list.item(0).toolTip() == strings.PROGRESS_UNKNOWN_HELP
+    v.handle_nav(NavAction.RIGHT)
+    assert v._list.item(0).toolTip() == strings.PROGRESS_UNKNOWN_HELP

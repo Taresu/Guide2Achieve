@@ -32,3 +32,13 @@ def test_attach_progress_survives_unreadable_files(tmp_path, make_schema):
     (tmp_path / "UserGameStats_7_10.bin").write_bytes(b"\x00\x01")
     out = attach_progress([ach(10, "A", 5.0)], tmp_path, 7, {}, None)
     assert out[0].progress is None
+
+
+def test_attach_progress_unknown_for_games_without_files(tmp_path):
+    from dataclasses import replace
+
+    a = replace(ach(20, "COINS", 5.0), description="Have 1,000 coins")
+    b = replace(ach(20, "DONE", 5.0, 9), description="Have 50 coins")
+    out = attach_progress([a, b], tmp_path, 7, {}, None)
+    assert out[0].progress == Progress(0, 1000, "unknown")
+    assert out[1].progress is None                     # unlocked: nothing to track

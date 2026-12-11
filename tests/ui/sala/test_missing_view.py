@@ -124,3 +124,18 @@ def test_missing_view_progress_text(qtbot):
     v.set_rows([replace(a, progress=Progress(37, 100, "steam"))])
     v.show()
     assert not v.grab().isNull()
+
+
+def test_missing_model_tooltip_explains_unknown(qtbot):
+    from dataclasses import replace
+
+    from PySide6.QtCore import Qt
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import Progress
+
+    m = MissingModel()
+    m.set_rows([replace(r(1, 50.0), progress=Progress(0, 5, "unknown")), r(2, 40.0)])
+    m.apply("pending", set(), "", "percent", True)
+    assert m.data(m.index(0), Qt.ToolTipRole) == strings.PROGRESS_UNKNOWN_HELP
+    assert m.data(m.index(1), Qt.ToolTipRole) is None

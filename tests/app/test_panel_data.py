@@ -90,3 +90,13 @@ def test_unreadable_stats_flag_the_data(tmp_path, make_schema):
     (tmp_path / "UserGameStats_5_10.bin").write_bytes(b"\x00\x01")      # read mid-write
     data = load_panel_data(tmp_path, tmp_path, 5, 10, True, Rarity(), "english")
     assert data.stats_ok is False
+
+
+def test_rows_carry_unknown_progress(tmp_path, make_schema, make_userstats):
+    make_schema(10, [{"stat": 1, "bit": 0, "name": "COINS", "desc": "Have 1,000,000 coins"},
+                     {"stat": 1, "bit": 1, "name": "ROOM", "desc": "Find every room"}])
+    make_userstats(5, 10, {1: {"data": 0}})
+    data = load_panel_data(tmp_path, tmp_path, 5, 10, True, Rarity(), "english")
+    by = {r.api_name: r for r in data.rows}
+    assert by["COINS"].progress.source == "unknown" and by["COINS"].progress.target == 1_000_000
+    assert by["ROOM"].progress is None

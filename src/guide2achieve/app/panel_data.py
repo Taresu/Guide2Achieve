@@ -62,7 +62,8 @@ def load_panel_data(root: Path, sdir: Path, account_id: int, appid: int, is_runn
             if (d.stat_id, d.bit) in unlocks:
                 manual.clear(appid, d.api_name)
     progress = resolve_progress(defs, load_stat_defs(schema_path(sdir, appid), appid), values, unlocks,
-                                (progress_map or {}).get(appid, {}), manual.for_app(appid) if manual else {})
+                                (progress_map or {}).get(appid, {}), manual.for_app(appid) if manual else {},
+                                descs={d.api_name: d.desc(lang) for d in defs})
     try:
         percentages = rarity.percentages(appid)
     except Exception:

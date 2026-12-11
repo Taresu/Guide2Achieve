@@ -19,7 +19,7 @@ from guide2achieve.core.panel_model import (
     Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, is_descending, panel_stats, view_items,
 )
 from guide2achieve.core.guides import guide_links
-from guide2achieve.core.progress import Progress
+from guide2achieve.core.progress import Progress, progress_tip
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
@@ -85,6 +85,9 @@ class _Model(QAbstractListModel):
     def data(self, index, role=Qt.DisplayRole):
         if role == Qt.UserRole and index.isValid():
             return self.items[index.row()]
+        if role == Qt.ToolTipRole and index.isValid():
+            row = self.items[index.row()].row
+            return (progress_tip(row.progress) or None) if row is not None else None
         return None
 
     def refresh_api(self, api_name: str) -> None:
@@ -243,6 +246,12 @@ class _DetailCard(QFrame):
             crow.addWidget(b)
         self.counter.hide()
         lay.addWidget(self.counter)
+        self.unknown_help = QLabel(strings.PROGRESS_UNKNOWN_HELP)
+        self.unknown_help.setWordWrap(True)
+        self.unknown_help.setFont(_font(11))
+        self.unknown_help.setStyleSheet("color: #9aa4b8;")
+        self.unknown_help.hide()
+        lay.addWidget(self.unknown_help)
         lay.addSpacing(4)
         lay.addWidget(how)
         self.buttons: list[QPushButton] = []
@@ -668,14 +677,20 @@ class PanelWindow(QWidget):
         c = self._card
         return ([c.minus, c.plus] if self._card_counter else []) + c.buttons
 
+    def card_unknown_help_visible(self) -> bool:
+        return self.card_row is not None and not self._card.unknown_help.isHidden()
+
     def _refresh_card_count(self, row) -> None:
         prog = row.progress
         text = prog.text() if prog is not None else "0"
-        self._card.count_label.setText(f"{text} · {strings.PROGRESS_MANUAL_HINT}")
+        hint = "" if prog is not None and prog.source == "unknown" else f" · {strings.PROGRESS_MANUAL_HINT}"
+        self._card.count_label.setText(text + hint)
+        self._card.unknown_help.setVisible(prog is not None and (prog.from_desc or prog.source == "unknown"))
 
     def _can_count(self, row) -> bool:
         return (self._manual is not None and self._data is not None and row is not None
-                and row.unlocked_at is None and (row.progress is None or row.progress.source == "manual"))
+                and row.unlocked_at is None
+                and (row.progress is None or row.progress.source in ("manual", "unknown")))
 
     def step_manual(self, delta: int) -> None:
         """+1/-1 on the open card's achievement or, without a card, on the selected row."""
@@ -687,9 +702,17 @@ class PanelWindow(QWidget):
             return
         if not self._can_count(row):
             return
-        target = row.progress.target if row.progress is not None else None
+        prog = row.progress
+        target = prog.target if prog is not None else None
+        from_desc = prog is not None and (prog.from_desc or prog.source == "unknown")
         count = self._manual.step(self._data.appid, row.api_name, delta, limit=target)
-        new = replace(row, progress=Progress(count, target, "manual") if (count or target) else None)
+        if count == 0 and from_desc:
+            new_prog = Progress(0, target, "unknown", from_desc=True)   # back to "?/target"
+        elif count or target:
+            new_prog = Progress(count, target, "manual", from_desc=from_desc)
+        else:
+            new_prog = None
+        new = replace(row, progress=new_prog)
         self._data = replace(self._data, rows=[new if r.api_name == row.api_name else r for r in self._data.rows])
         self._rebuild()
         if self.card_row is not None:

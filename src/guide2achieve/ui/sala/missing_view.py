@@ -17,6 +17,7 @@ from guide2achieve.core.tiers import format_percent
 from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
+from guide2achieve.core.progress import progress_tip
 from guide2achieve.ui.sala.common import desc_visible, progress_text, secrets_link, shown_description
 from guide2achieve.ui.tier_bar import TIER_COLORS
 
@@ -86,6 +87,8 @@ class MissingModel(QAbstractListModel):
     def data(self, index, role=Qt.DisplayRole):
         if role == Qt.UserRole and index.isValid():
             return self._view[index.row()]
+        if role == Qt.ToolTipRole and index.isValid():
+            return progress_tip(self._view[index.row()].progress) or None
         return None
 
 

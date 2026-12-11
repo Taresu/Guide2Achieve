@@ -132,9 +132,12 @@ def test_resolve_unknown_and_manual_with_desc_target():
     assert "ROOM" not in got
 
 
-def test_hidden_has_no_unknown():
-    got = resolve_progress([_def("H")], {}, {}, {}, {}, {}, descs={"H": "Kill 5 bosses"}, hidden={"H"})
-    assert got == {}
+def test_hidden_achievements_show_their_counter():
+    # the description stays concealed in the UI; the counter is a clue for the player
+    got = resolve_progress([_def("H"), _def("M", 1)], {}, {}, {}, {}, {"M": 2},
+                           descs={"H": "Kill 5 bosses", "M": "Find 9 relics"}, hidden={"H", "M"})
+    assert got["H"] == Progress(0, 5, "unknown")
+    assert got["M"] == Progress(2, 9, "manual")
 
 
 def test_map_target_beats_description():
@@ -189,3 +192,12 @@ def test_manual_step_respects_limit(tmp_path):
     m = ManualProgress(tmp_path / "manual_progress.json")
     m.step(1, "A", 5, limit=3)
     assert m.get(1, "A") == 3
+
+
+def test_progress_tip_only_for_unknown():
+    from guide2achieve import strings
+    from guide2achieve.core.progress import progress_tip
+
+    assert progress_tip(Progress(0, 5, "unknown")) == strings.PROGRESS_UNKNOWN_HELP
+    assert progress_tip(Progress(1, 5, "manual")) == ""
+    assert progress_tip(None) == ""

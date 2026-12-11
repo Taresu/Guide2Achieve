@@ -16,6 +16,7 @@ from guide2achieve.core.collection import easiest_overall, next_by_game
 from guide2achieve.core.tiers import format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
+from guide2achieve.core.progress import progress_tip
 from guide2achieve.ui.sala.common import CoverIcons, LINK, STYLE, desc_visible, progress_text, secrets_link, shown_description, stats_from_game
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 
@@ -271,6 +272,7 @@ class NextView(QWidget):
                 self._entries.append((g.appid, label))
                 item = QListWidgetItem()
                 item.setData(Qt.UserRole, (g.appid, ""))
+                item.setToolTip(progress_tip(a.progress))
                 sub = strings.NEXT_GAME_LINE.format(pct=int(g.percent), left=g.total - g.unlocked, name=a.name)
                 sub += f" ({format_percent(a.percent)})" if a.percent is not None else ""
                 counter = progress_text(a)
@@ -289,6 +291,7 @@ class NextView(QWidget):
                 item = QListWidgetItem()
                 item.setData(Qt.UserRole, (a.appid, a.icon_gray))
                 item.setData(ACH_ROLE, a)  # desenhada pelo _OverallDelegate
+                item.setToolTip(progress_tip(a.progress))
                 item.setSizeHint(QSize(0, ROW_H))
                 self._list.addItem(item)
             del started

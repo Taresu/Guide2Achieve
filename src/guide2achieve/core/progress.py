@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import re
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -25,6 +25,8 @@ class Progress:
     current: int
     target: int | None
     source: Source
+    # the target came from the description: at 0 the count goes back to "?/target"
+    from_desc: bool = field(default=False, compare=False)
 
     def text(self) -> str:
         if self.source == "unknown":
@@ -102,12 +104,18 @@ def target_from_text(text: str) -> int | None:
     return value or None
 
 
-def unknown_progress(desc: str, hidden: bool) -> Progress | None:
-    """`?/target` for an achievement whose progress can't be tracked; none for hidden ones (no spoilers)."""
-    if hidden:
-        return None
+def unknown_progress(desc: str) -> Progress | None:
+    """`?/target` for an achievement whose progress can't be tracked.
+
+    Hidden achievements get it too: the UI keeps their description concealed, and the counter is a clue.
+    """
     target = target_from_text(desc)
-    return Progress(0, target, "unknown") if target else None
+    return Progress(0, target, "unknown", from_desc=True) if target else None
+
+
+def progress_tip(prog: Progress | None) -> str:
+    """Why a counter shows `?`: explained on hover and in the details card."""
+    return strings.PROGRESS_UNKNOWN_HELP if prog is not None and prog.source == "unknown" else ""
 
 
 @dataclass(frozen=True)
@@ -202,7 +210,7 @@ def resolve_progress(defs: list[AchievementDef], stat_defs: dict[str, StatDef], 
                      unlocks: dict[tuple[int, int], int], mapping: dict[str, MapEntry],
                      manual: dict[str, int], descs: dict[str, str] | None = None,
                      hidden: set[str] | None = None) -> dict[str, Progress]:
-    descs, hidden = descs or {}, hidden or set()
+    descs = descs or {}  # `hidden` is accepted for callers' clarity; hidden achievements show counters too
     out: dict[str, Progress] = {}
     for d in defs:
         if (d.stat_id, d.bit) in unlocks:
@@ -221,11 +229,10 @@ def resolve_progress(defs: list[AchievementDef], stat_defs: dict[str, StatDef], 
             continue
         count = manual.get(d.api_name, 0)
         if entry is not None or count:
-            target = entry.target if entry else (None if d.api_name in hidden
-                                                 else target_from_text(descs.get(d.api_name, "")))
-            out[d.api_name] = Progress(count, target, "manual")
+            target = entry.target if entry else target_from_text(descs.get(d.api_name, ""))
+            out[d.api_name] = Progress(count, target, "manual", from_desc=entry is None and target is not None)
             continue
-        unknown = unknown_progress(descs.get(d.api_name, ""), d.api_name in hidden)
+        unknown = unknown_progress(descs.get(d.api_name, ""))
         if unknown is not None:
             out[d.api_name] = unknown
     return out

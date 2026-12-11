@@ -540,3 +540,56 @@ def test_manual_count_stops_at_target(qtbot, tmp_path):
     w.handle_nav(NavAction.CONFIRM)
     assert manual.get(10, "S") == 2
     assert w.progress_label(_row(w, "S")).startswith("2/2")
+
+
+def test_hidden_row_shows_counter_but_keeps_description_concealed(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(0, 5, "unknown")) if r.api_name == "H" else r for r in rows3()]
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", rows, True))
+    h = _row(w, "H")
+    assert w.progress_label(h) == "?/5"
+    assert "H" not in w.revealed and h.hidden and not w.reveal_all   # description still concealed
+    assert strings.PANEL_SECRET
+
+
+def test_card_explains_unknown_and_counting_keeps_target(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(0, 50, "unknown")) if r.api_name == "S" else r for r in rows3()]
+    w, manual = _manual_panel(qtbot, tmp_path, rows)
+    _open_card_on(w, "S")
+    assert w.card_counter_visible() and w.card_unknown_help_visible()
+    w.step_manual(1)
+    assert w.progress_label(_row(w, "S")) == "1/50 ✎"
+    w.step_manual(-1)
+    assert w.progress_label(_row(w, "S")) == "?/50"       # back to unknown, not "0/50 ✎"
+
+
+def test_list_tooltip_explains_unknown(qtbot):
+    from dataclasses import replace
+
+    from PySide6.QtCore import Qt
+
+    from guide2achieve import strings
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(0, 5, "unknown")) if r.api_name == "S" else r for r in rows3()]
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", rows, True))
+    i = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "S")
+    model = w._model
+    assert model.data(model.index(i), Qt.ToolTipRole) == strings.PROGRESS_UNKNOWN_HELP
