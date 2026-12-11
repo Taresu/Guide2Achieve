@@ -81,3 +81,21 @@ def test_overall_hidden_achievement_reveals_on_click(qtbot):
     with qtbot.waitSignal(v.reveal_all_changed) as sig:
         v._on_secrets_link("secrets")
     assert sig.args == [True]
+
+
+def test_next_view_shows_progress(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve.core.progress import Progress
+
+    games, achs = library()
+    achs = [replace(a, progress=Progress(37, 100, "steam")) if a.unlocked_at is None else a for a in achs]
+    v = NextView(FakeIcons(), FakeCovers())
+    qtbot.addWidget(v)
+    v.set_data(games, achs, hidden=set())
+    assert v.progress_text_for(achs[3]) == "37/100"
+    assert any("37/100" in w.findChild(type(w.cover), "subtitle").text() for _a, w in v._row_widgets)
+    v.set_mode("overall")
+    v.set_started_only(False)
+    v.show()
+    assert not v.grab().isNull()

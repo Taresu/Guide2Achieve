@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from guide2achieve import strings
+from guide2achieve.app.library_progress import attach_progress
 from guide2achieve.app.api_key import delete_key, load_key, save_key
 from guide2achieve.app.library_sync import LibrarySync, SyncWorker
 from guide2achieve.services.library_db import LibraryDb, db_path
@@ -47,6 +48,8 @@ class SalaContext:
     api_factory: Callable = SteamApi
     db_factory: Callable[[int], LibraryDb] = field(default=lambda steamid: LibraryDb(db_path(steamid)))
     avatars: object = None  # AvatarCache; None = sem foto (testes)
+    progress_map: dict = field(default_factory=dict)  # curated progress map (core/progress.py)
+    manual: object = None   # ManualProgress; None = no manual counts
 
 
 class _KeyCard(QFrame):
@@ -203,7 +206,8 @@ class SalaWindow(QMainWindow):
 
     def refresh_from_db(self) -> None:
         games = [g for g in self.db.games()]
-        achs = self.db.achievements()
+        achs = attach_progress(self.db.achievements(), self.ctx.sdir, self.ctx.user.account_id,
+                               self.ctx.progress_map, self.ctx.manual)
         with_ach = [g for g in games if g.total > 0]
         self.overview.set_data((self.db.get_meta("persona") or self.ctx.user.persona, self.db.get_meta("avatar") or ""),
                                with_ach, achs)

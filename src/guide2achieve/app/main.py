@@ -182,7 +182,7 @@ def main() -> int:
         if "w" not in sala_box:
             ctx = SalaContext(user=user, sdir=sdir, root=root, lang=lang, rarity=rarity, icons=IconCache(cdir),
                               covers=covers, gamepad=gamepad, settings=settings, save=save, key_path=key_path(),
-                              avatars=AvatarCache(cdir))
+                              avatars=AvatarCache(cdir), progress_map=progress_map, manual=manual)
             sala_box["w"] = SalaWindow(ctx)
         return sala_box["w"]
 

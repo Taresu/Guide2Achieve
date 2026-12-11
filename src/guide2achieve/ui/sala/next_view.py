@@ -16,7 +16,7 @@ from guide2achieve.core.collection import easiest_overall, next_by_game
 from guide2achieve.core.tiers import format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
-from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons, desc_visible, secrets_link, shown_description, stats_from_game
+from guide2achieve.ui.sala.common import CoverIcons, LINK, STYLE, desc_visible, progress_text, secrets_link, shown_description, stats_from_game
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 
 Mode = Literal["game", "overall"]
@@ -69,6 +69,7 @@ class _GameRowWidget(QWidget):
             bar.set_stats(stats)
             lay.addWidget(bar)
         sub = QLabel(subtitle)
+        sub.setObjectName("subtitle")
         sub.setStyleSheet("color: rgba(255,255,255,0.65);")
         lay.addWidget(sub)
 
@@ -120,8 +121,12 @@ class _OverallDelegate(QStyledItemDelegate):
         f = _font(14, QFont.DemiBold)
         p.setFont(f)
         p.setPen(TEXT)
-        p.drawText(QRect(x, r.top() + 10, tw, 20), Qt.AlignLeft | Qt.AlignVCenter,
-                   QFontMetrics(f).elidedText(a.name, Qt.ElideRight, tw))
+        counter = self._v.progress_text_for(a)
+        cw = QFontMetrics(f).horizontalAdvance(counter) + 12 if counter else 0
+        p.drawText(QRect(x, r.top() + 10, tw - cw, 20), Qt.AlignLeft | Qt.AlignVCenter,
+                   QFontMetrics(f).elidedText(a.name, Qt.ElideRight, tw - cw))
+        if counter:
+            p.drawText(QRect(x, r.top() + 10, tw, 20), Qt.AlignRight | Qt.AlignVCenter, counter)
         desc = self._v.description_for(a)
         f = _font(12)
         p.setFont(f)
@@ -208,6 +213,10 @@ class NextView(QWidget):
     def description_for(self, a) -> str:
         return shown_description(a, self.revealed, self.reveal_all)
 
+    @staticmethod
+    def progress_text_for(a) -> str:
+        return progress_text(a)
+
     def set_reveal_all(self, on: bool, notify: bool = False) -> None:
         self.reveal_all = bool(on)
         if notify:
@@ -264,6 +273,8 @@ class NextView(QWidget):
                 item.setData(Qt.UserRole, (g.appid, ""))
                 sub = strings.NEXT_GAME_LINE.format(pct=int(g.percent), left=g.total - g.unlocked, name=a.name)
                 sub += f" ({format_percent(a.percent)})" if a.percent is not None else ""
+                counter = progress_text(a)
+                sub += f" · {counter}" if counter else ""
                 w = _GameRowWidget(g.name, sub, stats_from_game(g),
                                    lambda _c=False, i=len(self._entries) - 1: self.hide_game_at(i))
                 item.setSizeHint(w.sizeHint())

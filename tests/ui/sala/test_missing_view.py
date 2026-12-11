@@ -107,3 +107,20 @@ def test_revealed_secret_without_description_says_so(qtbot):
     v.set_rows([r(1, 10.0, desc="", hidden=True)])
     v.set_reveal_all(True)
     assert v.description_for(v._model.rows()[0]) == strings.SALA_SECRET_UNKNOWN
+
+
+def test_missing_view_progress_text(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import Progress
+
+    v = MissingView(FakeIcons())
+    qtbot.addWidget(v)
+    a = r(1, 20.0)
+    assert v.progress_text_for(a) == ""
+    assert v.progress_text_for(replace(a, progress=Progress(37, 100, "steam"))) == "37/100"
+    assert v.progress_text_for(replace(a, progress=Progress(3, 10, "manual"))) == f"3/10 {strings.PROGRESS_MANUAL_MARK}"
+    v.set_rows([replace(a, progress=Progress(37, 100, "steam"))])
+    v.show()
+    assert not v.grab().isNull()

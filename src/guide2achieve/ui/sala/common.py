@@ -30,7 +30,15 @@ def stats_from_game(g: GameRow) -> PanelStats:
 
 def rows_from_achs(achs: list[AchRow]) -> list[AchievementRow]:
     return [AchievementRow(a.api_name, a.name, a.description, a.hidden, a.unlocked_at, a.percent,
-                           a.tier, a.band, a.icon, a.icon_gray) for a in achs]
+                           a.tier, a.band, a.icon, a.icon_gray, a.progress) for a in achs]
+
+
+def progress_text(a) -> str:
+    """`37/100`, with a mark when the player keeps the count by hand."""
+    prog = getattr(a, "progress", None)
+    if prog is None or a.unlocked_at is not None:
+        return ""
+    return f"{prog.text()} {strings.PROGRESS_MANUAL_MARK}" if prog.source == "manual" else prog.text()
 
 
 class CoverIcons:

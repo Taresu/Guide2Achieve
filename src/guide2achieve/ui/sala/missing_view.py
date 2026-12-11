@@ -17,7 +17,7 @@ from guide2achieve.core.tiers import format_percent
 from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
-from guide2achieve.ui.sala.common import desc_visible, secrets_link, shown_description
+from guide2achieve.ui.sala.common import desc_visible, progress_text, secrets_link, shown_description
 from guide2achieve.ui.tier_bar import TIER_COLORS
 
 Filt = Literal["pending", "all", "unlocked"]
@@ -141,8 +141,12 @@ class _Delegate(QStyledItemDelegate):
             f = _font(14, QFont.DemiBold)
             p.setFont(f)
             p.setPen(TEXT)
-            p.drawText(QRect(x, r.top() + 8, w, 20), Qt.AlignLeft | Qt.AlignVCenter,
-                       QFontMetrics(f).elidedText(a.name, Qt.ElideRight, w))
+            counter = self._v.progress_text_for(a)
+            cw = QFontMetrics(f).horizontalAdvance(counter) + 12 if counter else 0
+            p.drawText(QRect(x, r.top() + 8, w - cw, 20), Qt.AlignLeft | Qt.AlignVCenter,
+                       QFontMetrics(f).elidedText(a.name, Qt.ElideRight, w - cw))
+            if counter:
+                p.drawText(QRect(x, r.top() + 8, w, 20), Qt.AlignRight | Qt.AlignVCenter, counter)
             f = _font(12)
             p.setFont(f)
             p.setPen(MUTED)
@@ -246,6 +250,10 @@ class MissingView(QWidget):
 
     def description_for(self, a: AchRow) -> str:
         return shown_description(a, self.revealed, self.reveal_all)
+
+    @staticmethod
+    def progress_text_for(a: AchRow) -> str:
+        return progress_text(a)
 
     def set_reveal_all(self, on: bool, notify: bool = False) -> None:
         self.reveal_all = bool(on)
