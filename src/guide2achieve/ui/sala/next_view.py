@@ -222,6 +222,7 @@ class NextView(QWidget):
 
     def set_data(self, games, achs, hidden: set[int]) -> None:
         self._games, self._achs, self._hidden = games, achs, set(hidden)
+        populate_rarity_filter(self._rarity, [a for a in achs if a.unlocked_at is None])
         self._index = 0
         self._rebuild()
 

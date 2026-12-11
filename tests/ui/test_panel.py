@@ -33,10 +33,23 @@ def test_rarity_filter_displays_midpoint_color(qtbot):
     from guide2achieve.ui.text_paint import rarity_color
 
     w = make(qtbot)
-    band = RarityBand.UNCOMMON
+    band = RarityBand.COMMON
     icon = w._rarity.itemIcon(w._rarity.findData(band.value))
     assert icon.pixmap(14, 14).toImage().pixelColor(7, 7).name() == rarity_color(band.midpoint).name()
-    assert w._rarity.itemIcon(w._rarity.findData("unknown")).isNull()
+    assert w._rarity.findData("unknown") == -1
+
+
+def test_rarity_filter_only_offers_categories_in_current_game(qtbot):
+    from dataclasses import replace
+    from guide2achieve.core.tiers import RarityBand
+
+    w = make(qtbot)
+    assert w._rarity.findData(RarityBand.LEGENDARY.value) == -1
+    assert w._rarity.findData(RarityBand.ULTRA_RARE.value) >= 0
+    single = replace(data(), rows=[next(row for row in data().rows if row.band is RarityBand.COMMON)])
+    w.show_data(single)
+    assert w._rarity.count() == 2
+    assert w._rarity.findData(RarityBand.ULTRA_RARE.value) == -1
 
 
 def test_flags_take_focus_and_stay_on_top(qtbot):

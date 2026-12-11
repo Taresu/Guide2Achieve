@@ -271,6 +271,7 @@ class MissingView(MarkClicks, QWidget):
     # ---------- dados / estado ----------
     def set_rows(self, rows: list[AchRow]) -> None:
         self._model.set_rows(rows)
+        populate_rarity_filter(self._rarity, rows)
         self._index = 0
         self._refresh()
 

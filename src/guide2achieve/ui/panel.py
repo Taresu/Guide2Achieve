@@ -468,6 +468,7 @@ class PanelWindow(MarkClicks, QWidget):
     def show_data(self, data) -> None:
         self._help_api = ""
         self._data = data
+        populate_rarity_filter(self._rarity, data.rows)
         self.filter, self.sort, self.query, self.reverse = Filter.ALL, Sort.DEFAULT, "", False
         self.collapsed, self.revealed = set(), set()
         self.reveal_all = False  # hidden achievements always start concealed
@@ -488,6 +489,7 @@ class PanelWindow(MarkClicks, QWidget):
         items = self._model.items
         selected = items[self._index].row if items and self._index < len(items) else None
         self._data = data
+        populate_rarity_filter(self._rarity, data.rows)
         self._set_header(data)
         self._rebuild()
         if selected is not None:  # keep the same achievement selected when rows move
