@@ -12,7 +12,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor, QCursor, QDesktopServices, QFont, QFontMetrics, QGuiApplication, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
+    QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
 
 from guide2achieve import strings
@@ -21,9 +21,10 @@ from guide2achieve.core.panel_model import (
 )
 from guide2achieve.core.guides import guide_links
 from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_parts, progress_tip
-from guide2achieve.core.tiers import Tier, format_percent
+from guide2achieve.core.tiers import RarityBand, Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
+from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
 from guide2achieve.ui.text_paint import (
     SECRET_INK, draw_secret_frame, draw_secret_mark, secret_font,
 )
@@ -161,7 +162,8 @@ class _Delegate(QStyledItemDelegate):
             draw_secret_frame(p, r.adjusted(4, 2, -4, -2))
 
         meta_font = _font(11)
-        parts = [row.band.label if row.band else "", format_percent(row.percent) if row.percent is not None else ""]
+        parts = [row.band.label if row.band else strings.RARITY_UNKNOWN,
+                 format_percent(row.percent) if row.percent is not None else ""]
         rarity = " · ".join(x for x in parts if x)
         date = format_unlock_date(row.unlocked_at or 0) if done else ""
         counter = "" if done else self._panel.progress_label(row)
@@ -174,7 +176,7 @@ class _Delegate(QStyledItemDelegate):
         p.setFont(name_font)
         p.setPen(TEXT if done else QColor(238, 240, 246, 210))
         p.drawText(QRect(x, r.top() + 10, text_w, 20), Qt.AlignLeft | Qt.AlignVCenter,
-                   QFontMetrics(name_font).elidedText(row.name, Qt.ElideRight, text_w))
+                   QFontMetrics(name_font).elidedText(row.name if visible else strings.SECRET_NAME, Qt.ElideRight, text_w))
         desc_font = _font(12) if visible else secret_font(_font(12))
         p.setFont(desc_font)
         p.setPen(MUTED if visible else SECRET_INK)
@@ -258,6 +260,11 @@ class _DetailCard(QFrame):
         how = QLabel(strings.CARD_HOW)
         how.setFont(_font(12, QFont.DemiBold))
         lay.addWidget(self.meta)
+        rarity_help = QLabel(strings.RARITY_EXPLANATION)
+        rarity_help.setWordWrap(True)
+        rarity_help.setFont(_font(11))
+        rarity_help.setStyleSheet("color: #9aa4b8;")
+        lay.addWidget(rarity_help)
         lay.addWidget(self.desc)
         self.counter = QWidget()
         crow = QHBoxLayout(self.counter)
@@ -380,6 +387,13 @@ class PanelWindow(MarkClicks, QWidget):
         self._tabs = QLabel()
         self._sort = QLabel()
         self._search = QLineEdit()
+        self._rarity = QComboBox()
+        self._rarity.addItem(strings.RARITY_ALL, "")
+        for band in RarityBand:
+            self._rarity.addItem(band.filter_label, band.value)
+        self._rarity.addItem(strings.RARITY_UNKNOWN, "unknown")
+        self._rarity.setFocusPolicy(Qt.NoFocus)
+        self._rarity.currentIndexChanged.connect(self._rarity_changed)
         self._search.setPlaceholderText(strings.PANEL_SEARCH)
         self._search.setFocusPolicy(Qt.NoFocus)
         self._list = QListView()
@@ -421,8 +435,12 @@ class PanelWindow(MarkClicks, QWidget):
         self._close_button.setVisible(not self.embedded)  # the Trophy Room has its own way back
         head.addWidget(self._close_button, 0, Qt.AlignTop)
         lay.addLayout(head)
+        rarity_help = QLabel(strings.RARITY_EXPLANATION)
+        rarity_help.setWordWrap(True)
+        rarity_help.setFont(_font(11))
+        rarity_help.setStyleSheet("color: #9aa4b8;")
         for wdg in (self._progress_text, self._tier_bar, self._tabs,
-                    self._sort, self._search, self._list, self._sala_button, self._footer):
+                    self._sort, self._rarity, rarity_help, self._search, self._list, self._sala_button, self._footer):
             lay.addWidget(wdg)
         if self.embedded:
             self._footer.hide()
@@ -430,7 +448,7 @@ class PanelWindow(MarkClicks, QWidget):
             "QLabel { color: #eef0f6; background: transparent; }"
             "QLineEdit { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);"
             " border-radius: 6px; padding: 6px 8px; font-size: 13px; }"
-            "QListView { background: transparent; border: none; }"
+            "QListView { background: transparent; border: none; }" + SCROLLBAR_STYLE
         )
 
     def sala_button_visible(self) -> bool:
@@ -537,7 +555,7 @@ class PanelWindow(MarkClicks, QWidget):
         if self._data is None:
             return
         items = view_items(self._data.rows, self.filter, self.sort, self.query,
-                           self.collapsed, self.revealed, self.reveal_all, self.reverse)
+                           self.collapsed, self.revealed, self.reveal_all, self.reverse, self._rarity.currentData())
         self._model.set_items(items)
         self._index = max(0, min(self._index, len(items) - 1))
         self._tabs.setText("&nbsp;&nbsp;&nbsp;".join(
@@ -548,6 +566,10 @@ class PanelWindow(MarkClicks, QWidget):
             f'<a href="sort" style="{_LINK}">{strings.PANEL_SORT.format(label=self.sort.label)}</a>'
             f'&nbsp;&nbsp;<a href="dir" style="{_LINK}">{arrow} {self._direction_word()}</a>')
         self._scroll()
+
+    def _rarity_changed(self) -> None:
+        self._index = 0
+        self._rebuild()
 
     def _direction_word(self) -> str:
         return strings.SORT_DESC if is_descending(self.sort, self.reverse) else strings.SORT_ASC

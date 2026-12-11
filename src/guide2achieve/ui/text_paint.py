@@ -1,6 +1,5 @@
 """Text with bold parts in painted rows: the amount in a description and the `?` of an unknown counter."""
 
-import math
 from html import escape
 
 from PySide6.QtCore import QRect, QRectF, Qt
@@ -123,10 +122,9 @@ def counter_fonts(px: int = 13) -> tuple[QFont, QFont]:
 
 
 def rarity_color(percent: float) -> QColor:
-    """Red (almost nobody got it) → green (almost everyone), on a log scale: 1%, 10% and 50% look different."""
+    """Red (almost nobody got it) → yellow (half) → green (almost everyone)."""
     pct = min(100.0, max(0.0, percent))
-    t = math.log10(1 + pct) / math.log10(101)
-    return QColor.fromHsl(round(120 * t), 170, 150)
+    return QColor.fromHsl(round(120 * pct / 100), 170, 150)
 
 
 SECRET_INK = QColor(170, 180, 205)
@@ -135,7 +133,9 @@ SECRET_INK = QColor(170, 180, 205)
 def draw_secret_frame(p: QPainter, rect: QRect) -> None:
     """Dashed outline around a concealed secret achievement."""
     p.save()
-    pen = QPen(SECRET_INK, 1.4, Qt.CustomDashLine)
+    color = QColor(SECRET_INK)
+    color.setAlpha(110)
+    pen = QPen(color, 1.0, Qt.CustomDashLine)
     pen.setDashPattern([5, 4])
     p.setPen(pen)
     p.setBrush(Qt.NoBrush)

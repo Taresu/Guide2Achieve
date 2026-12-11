@@ -45,6 +45,38 @@ def test_hidden_desc_not_shown_or_searchable(qtbot):
     assert names(m) == ["A2"]                       # the unlocked one may; the locked hidden one doesn't leak
 
 
+def test_hidden_name_stays_searchable_but_concealed():
+    from guide2achieve import strings
+    from guide2achieve.ui.sala.common import shown_name
+
+    a = r(1, 10.0, name="Spoiler title", hidden=True)
+    m = MissingModel()
+    m.set_rows([a])
+    m.apply("pending", set(), "spoiler", "name", False)
+    assert m.rows() == [a]
+    assert shown_name(a, set(), False) == strings.SECRET_NAME
+    assert shown_name(a, {(a.appid, a.api_name)}, False) == a.name
+    assert shown_name(a, set(), True) == a.name
+
+
+def test_rarity_filter_combines_with_percent_and_search(qtbot):
+    from guide2achieve.core.tiers import RarityBand
+
+    v = MissingView(FakeIcons())
+    qtbot.addWidget(v)
+    v.set_rows([r(1, 0.5), r(2, 12), r(3, None)])
+    v._rarity.setCurrentIndex(v._rarity.findData(RarityBand.LEGENDARY.value))
+    assert names(v._model) == ["A1"]
+    v._search.setText(RarityBand.LEGENDARY.label)
+    assert names(v._model) == ["A1"]
+    v._chips["10–15%"].setChecked(True)
+    assert names(v._model) == []
+    v._chips["10–15%"].setChecked(False)
+    v._search.clear()
+    v._rarity.setCurrentIndex(v._rarity.findData("unknown"))
+    assert names(v._model) == ["A3"]
+
+
 def test_missing_view_handles_10k_rows_quickly(qtbot):
     rows = [AchRow(i % 300, f"Game {i % 300}", f"A{i}", f"Achievement {i}", "d", False, "", "", float(i % 100), None)
             for i in range(10_000)]

@@ -17,6 +17,17 @@ def row_names(w):
     return [i.row.api_name for i in w.items() if i.row]
 
 
+def test_rarity_filter_combines_with_search(qtbot):
+    w = make(qtbot)
+    target = next(i.row for i in w.items() if i.row and i.row.band)
+    w._rarity.setCurrentIndex(w._rarity.findData(target.band.value))
+    assert row_names(w) and all(i.row.band == target.band for i in w.items() if i.row)
+    w._set_query("no matching achievement")
+    assert not row_names(w)
+    w._set_query(target.band.label)
+    assert target.api_name in row_names(w)
+
+
 def test_flags_take_focus_and_stay_on_top(qtbot):
     w = PanelWindow(FakeIcons())
     qtbot.addWidget(w)

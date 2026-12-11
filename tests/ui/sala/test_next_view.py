@@ -33,6 +33,19 @@ def test_next_view_hide_game_emits_and_removes(qtbot):
     v.grab()
 
 
+def test_next_view_filters_rarity_in_both_modes(qtbot):
+    from guide2achieve.core.tiers import RarityBand
+    from tests.ui.sala.helpers import ach, game
+
+    v = NextView(FakeIcons(), FakeCovers())
+    qtbot.addWidget(v)
+    v.set_data([game(1, 2, 1, "G")], [ach(1, "a", 0.5), ach(1, "b", 60)], hidden=set())
+    v._rarity.setCurrentIndex(v._rarity.findData(RarityBand.LEGENDARY.value))
+    assert len(v.items_text()) == 1 and "Nome a" in v.items_text()[0]
+    v.set_mode("overall")
+    assert len(v.items_text()) == 1 and "Nome a" in v.items_text()[0]
+
+
 
 def test_rows_show_the_game_cover_and_overall_rows_fit_without_side_scroll(qtbot, tmp_path):
     from PySide6.QtCore import Qt
@@ -74,6 +87,7 @@ def test_overall_hidden_achievement_reveals_on_click(qtbot):
     v.set_mode("overall")
     v.set_started_only(False)
     assert v.description_for(a) == strings.SALA_SECRET
+    assert strings.SECRET_NAME in v.items_text()[0]
     v._on_item_clicked(v._list.item(0))
     assert v.description_for(a) == "spoiler"
     v.set_reveal_all(False)
@@ -81,6 +95,21 @@ def test_overall_hidden_achievement_reveals_on_click(qtbot):
     with qtbot.waitSignal(v.reveal_all_changed) as sig:
         v._on_secrets_link("secrets")
     assert sig.args == [True]
+
+
+def test_next_by_game_conceals_name_and_reveal_all_updates_it(qtbot):
+    from dataclasses import replace
+    from guide2achieve import strings
+    from tests.ui.sala.helpers import ach, game
+
+    a = replace(ach(1, "s", 50.0), hidden=True, name="A spoiler")
+    v = NextView(FakeIcons(), FakeCovers())
+    qtbot.addWidget(v)
+    v.set_data([game(1, 2, 1, "G")], [a], hidden=set())
+    assert strings.SECRET_NAME in v.items_text()[0]
+    assert "A spoiler" not in v._row_widgets[0][1].findChild(type(v._row_widgets[0][1].cover), "subtitle").text()
+    v.set_reveal_all(True)
+    assert "A spoiler" in v.items_text()[0]
 
 
 def test_next_view_shows_progress(qtbot):

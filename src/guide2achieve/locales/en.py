@@ -1,7 +1,12 @@
 """User-facing text in English (default language)."""
 
 TIER_LABELS = {"BRONZE": "Bronze", "SILVER": "Silver", "GOLD": "Gold", "PLATINUM": "Platinum"}
-BAND_LABELS = {"ULTRA_RARE": "Ultra rare", "VERY_RARE": "Very rare", "RARE": "Rare", "COMMON": "Common"}
+BAND_LABELS = {"LEGENDARY": "Legendary", "ULTRA_RARE": "Ultra rare", "VERY_RARE": "Very rare",
+               "RARE": "Rare", "UNCOMMON": "Uncommon", "COMMON": "Common", "VERY_COMMON": "Very common",
+               "NEAR_UNIVERSAL": "Almost universal"}
+RARITY_ALL = "All rarities"
+RARITY_UNKNOWN = "Unknown rarity"
+RARITY_EXPLANATION = "Rarity is based on Steam's global percentage of players who unlocked the achievement."
 
 TROPHY_HEADLINE = "You earned a trophy"
 PLATINUM_TITLE = "PLATINUM"
@@ -51,7 +56,8 @@ PANEL_LAST_GAME = "Last game: {game}"
 PANEL_PROGRESS = "{unlocked}/{total} · {pct}%"
 PANEL_SORT = "Sort: {label}"
 PANEL_SEARCH = "Search achievements…"
-PANEL_SECRET = "Hidden achievement — confirm to reveal"
+PANEL_SECRET = "Confirm to reveal for 5 seconds"
+SECRET_NAME = "Secret achievement"
 PANEL_FOOTER = "▼ Confirm   ▶ Back   ◀ Sort   ▲ Reveal hidden   LB/RB Filters"
 PANEL_NO_GAME = "No game with achievements found yet."
 
@@ -111,7 +117,7 @@ PROGRESS_UNKNOWN_HELP = (
 )
 NEXT_BY_GAME = "By game"
 NEXT_OVERALL = "Easiest overall"
-SALA_SECRET = "Hidden achievement — click to reveal"
+SALA_SECRET = "Click to reveal until the app closes"
 SALA_SECRET_UNKNOWN = "Steam doesn't publish this hidden achievement's description."
 SALA_REVEAL_SECRETS = "Reveal hidden"
 SALA_HIDE_SECRETS = "Hide hidden"

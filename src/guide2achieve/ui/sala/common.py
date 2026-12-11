@@ -8,16 +8,18 @@ from guide2achieve.core.tiers import Tier
 from guide2achieve.services.library_db import AchRow, GameRow
 
 BG = "#0a1228"
+from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
+
 STYLE = (
     "QWidget { color: #eef0f6; } QLabel { background: transparent; }"
     "QListView, QListWidget { background: transparent; border: none; }"
     "QCheckBox { color: #eef0f6; }"
     "QListWidget::item { border-radius: 8px; }"
     "QListWidget::item:selected { background: rgba(159,180,255,0.16); border: 2px solid #9fb4ff; color: #eef0f6; }"
-    "QScrollBar:vertical, QScrollBar:horizontal { background: transparent; width: 8px; height: 8px; }"
-    "QScrollBar::handle { background: rgba(255,255,255,0.25); border-radius: 4px; min-height: 24px; min-width: 24px; }"
-    "QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }"
-)
+    "QScrollBar:horizontal { background: transparent; height: 8px; }"
+    "QScrollBar::handle:horizontal { background: rgba(255,255,255,0.25); border-radius: 4px; min-width: 24px; }"
+    "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }"
+) + SCROLLBAR_STYLE
 LINK = "color:#eef0f6; text-decoration:none;"
 
 
@@ -60,6 +62,10 @@ def shown_description(a: AchRow, revealed: set[tuple[int, str]], reveal_all: boo
     if not desc_visible(a, revealed, reveal_all):
         return strings.SALA_SECRET
     return a.description or (strings.SALA_SECRET_UNKNOWN if a.hidden else "")
+
+
+def shown_name(a: AchRow, revealed: set[tuple[int, str]], reveal_all: bool) -> str:
+    return a.name if desc_visible(a, revealed, reveal_all) else strings.SECRET_NAME
 
 
 def secrets_link(reveal_all: bool) -> str:

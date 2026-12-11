@@ -40,7 +40,10 @@ def test_rarity_color_goes_from_red_to_green(qtbot):
     hues = [rarity_color(p).hslHue() for p in (0.0, 1.0, 10.0, 50.0, 100.0)]
     assert hues[0] == 0 and hues[-1] == 120
     assert hues == sorted(hues) and len(set(hues)) == 5          # every step is a different color
-    assert 40 <= rarity_color(10.0).hslHue() <= 70                 # 10%: around yellow
+    assert rarity_color(10.0).hslHue() == 12
+    assert rarity_color(25.0).hslHue() == 30
+    assert rarity_color(50.0).hslHue() == 60
+    assert rarity_color(75.0).hslHue() == 90
     assert rarity_color(150.0).hslHue() == 120 and rarity_color(-1).hslHue() == 0
 
 

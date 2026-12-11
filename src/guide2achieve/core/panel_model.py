@@ -107,6 +107,7 @@ def _matches(row: AchievementRow, q: str, revealed: set[str], reveal_all: bool) 
     if not q:
         return True
     hay = _fold(row.name)
+    hay += " " + _fold(row.band.label if row.band else strings.RARITY_UNKNOWN)
     if is_desc_visible(row, revealed, reveal_all):
         hay += " " + _fold(row.desc)
     return q in hay
@@ -141,9 +142,10 @@ def is_descending(sort: Sort, reverse: bool) -> bool:
 
 def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
                collapsed: set[Tier], revealed: set[str], reveal_all: bool,
-               reverse: bool = False) -> list[ViewItem]:
+               reverse: bool = False, rarity: str = "") -> list[ViewItem]:
     q = _fold(query)
-    kept = [r for r in rows if _passes(r, filt) and _matches(r, q, revealed, reveal_all)]
+    kept = [r for r in rows if _passes(r, filt) and _matches(r, q, revealed, reveal_all)
+            and (not rarity or (r.band.value if r.band else "unknown") == rarity)]
     items: list[ViewItem] = []
     for tier in SECTION_ORDER:
         group = sorted((r for r in kept if r.tier is tier), key=_sort_key(sort))

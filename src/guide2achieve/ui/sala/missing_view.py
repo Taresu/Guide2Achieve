@@ -7,22 +7,23 @@ from typing import Literal
 from PySide6.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
-    QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
+    QComboBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
 
 from guide2achieve import strings
 from guide2achieve.core.collection import BANDS, in_bands
 from guide2achieve.core.panel_model import fold
-from guide2achieve.core.tiers import format_percent
+from guide2achieve.core.tiers import RarityBand, format_percent
 from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
+from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
 from guide2achieve.core.progress import highlight_parts, progress_tip
 from guide2achieve.ui.text_paint import (
     SECRET_INK, draw_secret_frame, draw_secret_mark, secret_font,
 )
 from guide2achieve.ui.text_paint import MarkClicks, rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
-from guide2achieve.ui.sala.common import desc_visible, progress_text, secrets_link, shown_description
+from guide2achieve.ui.sala.common import desc_visible, progress_text, secrets_link, shown_description, shown_name
 from guide2achieve.ui.tier_bar import TIER_COLORS
 
 Filt = Literal["pending", "all", "unlocked"]
@@ -55,9 +56,10 @@ class MissingModel(QAbstractListModel):
     def set_rows(self, rows: list[AchRow]) -> None:
         self._all = list(rows)
         self._folded = [fold(a.name) + " " + (fold(a.description) if _desc_visible(a) else "") + " " + fold(a.game)
+                        + " " + fold(a.band.label if a.band else strings.RARITY_UNKNOWN)
                         for a in self._all]
 
-    def apply(self, filt: Filt, bands: set[str], query: str, sort: SortKey, descending: bool) -> None:
+    def apply(self, filt: Filt, bands: set[str], query: str, sort: SortKey, descending: bool, rarity: str = "") -> None:
         q = fold(query)
         out = []
         for a, hay in zip(self._all, self._folded):
@@ -65,6 +67,8 @@ class MissingModel(QAbstractListModel):
             if (filt == "pending" and done) or (filt == "unlocked" and not done):
                 continue
             if bands and not in_bands(a, bands):
+                continue
+            if rarity and (a.band.value if a.band else "unknown") != rarity:
                 continue
             if q and q not in hay:
                 continue
@@ -132,11 +136,12 @@ class _Delegate(QStyledItemDelegate):
             draw_secret_mark(p, icon)
             draw_secret_frame(p, r.adjusted(3, 2, -3, -2))
         x = icon.right() + 10
-        right_w = 220
+        right_w = 290
         desc = self._v.description_for(a)
+        name = shown_name(a, self._v.revealed, self._v.reveal_all)
         pct = format_percent(a.percent) if a.percent is not None else "—"
         if compact:
-            cols = [(x, 0.32, a.name, TEXT, 13, QFont.DemiBold), (None, 0.40, desc, MUTED, 12, QFont.Normal)]
+            cols = [(x, 0.32, name, TEXT, 13, QFont.DemiBold), (None, 0.40, desc, MUTED, 12, QFont.Normal)]
             width = r.right() - right_w - x
             cx = x
             for _x, frac, text, color, px, w in cols:
@@ -155,7 +160,7 @@ class _Delegate(QStyledItemDelegate):
             counter = self._v.progress_text_for(a)
             cw = parts_width(counter_parts(counter), *counter_fonts()) + 12 if counter else 0
             p.drawText(QRect(x, r.top() + 8, w - cw, 20), Qt.AlignLeft | Qt.AlignVCenter,
-                       QFontMetrics(f).elidedText(a.name, Qt.ElideRight, w - cw))
+                       QFontMetrics(f).elidedText(name, Qt.ElideRight, w - cw))
             drawn = []
             if counter:
                 drawn = draw_parts(p, QRect(x, r.top() + 8, w, 20), counter_parts(counter), *counter_fonts(),
@@ -169,8 +174,11 @@ class _Delegate(QStyledItemDelegate):
         f = _font(12)
         p.setFont(f)
         p.setPen(MUTED)
-        game_rect = QRect(r.right() - right_w, r.top(), right_w - 70, r.height())
-        p.drawText(game_rect, Qt.AlignVCenter | Qt.AlignLeft, QFontMetrics(f).elidedText(a.game, Qt.ElideRight, right_w - 76))
+        game_rect = QRect(r.right() - right_w, r.top(), 125, r.height())
+        p.drawText(game_rect, Qt.AlignVCenter | Qt.AlignLeft, QFontMetrics(f).elidedText(a.game, Qt.ElideRight, 120))
+        tag = a.band.label if a.band else strings.RARITY_UNKNOWN
+        p.drawText(QRect(r.right() - 162, r.top(), 94, r.height()), Qt.AlignVCenter | Qt.AlignRight,
+                   QFontMetrics(f).elidedText(tag, Qt.ElideRight, 92))
         p.setPen(rarity_color(a.percent) if a.percent is not None else TEXT)
         p.drawText(QRect(r.right() - 66, r.top(), 56, r.height()), Qt.AlignVCenter | Qt.AlignRight, pct)
         p.restore()
@@ -206,6 +214,12 @@ class MissingView(MarkClicks, QWidget):
             lbl.linkActivated.connect(self._on_link)
         self._count = QLabel()
         self._search = QLineEdit()
+        self._rarity = QComboBox()
+        self._rarity.addItem(strings.RARITY_ALL, "")
+        for band in RarityBand:
+            self._rarity.addItem(band.filter_label, band.value)
+        self._rarity.addItem(strings.RARITY_UNKNOWN, "unknown")
+        self._rarity.currentIndexChanged.connect(self._refresh)
         self._search.setPlaceholderText(strings.PANEL_SEARCH)
         self._search.textChanged.connect(self._on_search)
         bar.addWidget(self._tabs)
@@ -227,9 +241,14 @@ class MissingView(MarkClicks, QWidget):
             self._chips[label] = b
         lay.addLayout(chips)
         top2 = QHBoxLayout()
+        top2.addWidget(self._rarity)
         top2.addWidget(self._search, 1)
         top2.addWidget(self._count)
         lay.addLayout(top2)
+        rarity_help = QLabel(strings.RARITY_EXPLANATION)
+        rarity_help.setWordWrap(True)
+        rarity_help.setStyleSheet("color: #9aa4b8; font-size: 11px;")
+        lay.addWidget(rarity_help)
         self._list = QListView()
         self._list.setDragEnabled(False)
         self._list.setAcceptDrops(False)
@@ -248,7 +267,7 @@ class MissingView(MarkClicks, QWidget):
             " border-radius: 6px; padding: 6px 8px; }"
             "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);"
             " border-radius: 12px; padding: 3px 8px; font-size: 12px; }"
-            "QPushButton:checked { background: rgba(159,180,255,0.35); border-color: #9fb4ff; }")
+            "QPushButton:checked { background: rgba(159,180,255,0.35); border-color: #9fb4ff; }" + SCROLLBAR_STYLE)
         self._refresh()
 
     # ---------- dados / estado ----------
@@ -282,7 +301,7 @@ class MissingView(MarkClicks, QWidget):
         return self._index
 
     def _refresh(self) -> None:
-        self._model.apply(self.filt, self.bands, self.query, self.sort, self.descending)
+        self._model.apply(self.filt, self.bands, self.query, self.sort, self.descending, self._rarity.currentData())
         n = len(self._model.rows())
         self._index = max(0, min(self._index, n - 1))
         self._tabs.setText("&nbsp;&nbsp;&nbsp;".join(

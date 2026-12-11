@@ -12,9 +12,9 @@ def test_trophy_silver_very_rare(defA):
     assert n.icon_path == Path("/i.jpg")
 
 
-def test_trophy_gold_ultra_rare(defA):
+def test_trophy_gold_legendary(defA):
     n = build_trophy(UnlockEvent(10, defA, "A", 1), {"A": 0.8}, "english", None)
-    assert n.tier is Tier.GOLD and n.detail == "Gold · Ultra rare · 0.8%"
+    assert n.tier is Tier.GOLD and n.detail == "Gold · Legendary · 0.8%"
 
 
 def test_no_rarity_is_bronze_without_band(defA):

@@ -7,18 +7,18 @@ from typing import Literal
 from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QStyle, QStyledItemDelegate,
+    QCheckBox, QComboBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QStyle, QStyledItemDelegate,
     QVBoxLayout, QWidget,
 )
 
 from guide2achieve import strings
 from guide2achieve.core.collection import easiest_overall, next_by_game
-from guide2achieve.core.tiers import format_percent
+from guide2achieve.core.tiers import RarityBand, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.core.progress import highlight_parts, progress_tip
 from guide2achieve.ui.text_paint import rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
-from guide2achieve.ui.sala.common import CoverIcons, LINK, STYLE, desc_visible, progress_text, secrets_link, shown_description, stats_from_game
+from guide2achieve.ui.sala.common import CoverIcons, LINK, STYLE, desc_visible, progress_text, secrets_link, shown_description, shown_name, stats_from_game
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 
 Mode = Literal["game", "overall"]
@@ -114,7 +114,7 @@ class _OverallDelegate(QStyledItemDelegate):
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(TIER_COLORS[a.tier][2]))
             p.drawRoundedRect(icon, 4, 4)
-        pct_w, game_w = 70, 300
+        pct_w, game_w = 145, 300
         right = r.right() - 12
         pct_rect = QRect(right - pct_w, r.top(), pct_w, r.height())
         game_rect = QRect(pct_rect.left() - game_w - 16, r.top(), game_w, r.height())
@@ -126,7 +126,7 @@ class _OverallDelegate(QStyledItemDelegate):
         counter = self._v.progress_text_for(a)
         cw = parts_width(counter_parts(counter), *counter_fonts()) + 12 if counter else 0
         p.drawText(QRect(x, r.top() + 10, tw - cw, 20), Qt.AlignLeft | Qt.AlignVCenter,
-                   QFontMetrics(f).elidedText(a.name, Qt.ElideRight, tw - cw))
+                   QFontMetrics(f).elidedText(shown_name(a, self._v.revealed, self._v.reveal_all), Qt.ElideRight, tw - cw))
         if counter:
             draw_parts(p, QRect(x, r.top() + 10, tw, 20), counter_parts(counter), *counter_fonts(), align_right=True)
         desc = self._v.description_for(a)
@@ -154,7 +154,11 @@ class _OverallDelegate(QStyledItemDelegate):
         p.setFont(f)
         p.setPen(rarity_color(a.percent) if a.percent is not None else QColor(TIER_COLORS[a.tier][0]))
         pct = format_percent(a.percent) if a.percent is not None else "—"
-        p.drawText(pct_rect, Qt.AlignRight | Qt.AlignVCenter, pct)
+        p.drawText(pct_rect.adjusted(0, -9, 0, -9), Qt.AlignRight | Qt.AlignVCenter, pct)
+        p.setFont(_font(11))
+        p.setPen(MUTED)
+        tag = a.band.label if a.band else strings.RARITY_UNKNOWN
+        p.drawText(pct_rect.adjusted(0, 10, 0, 10), Qt.AlignRight | Qt.AlignVCenter, tag)
         p.restore()
 
 
@@ -186,6 +190,13 @@ class NextView(QWidget):
         self._started.setChecked(True)
         self._started.toggled.connect(self.set_started_only)
         bar.addWidget(self._modes)
+        self._rarity = QComboBox()
+        self._rarity.addItem(strings.RARITY_ALL, "")
+        for band in RarityBand:
+            self._rarity.addItem(band.filter_label, band.value)
+        self._rarity.addItem(strings.RARITY_UNKNOWN, "unknown")
+        self._rarity.currentIndexChanged.connect(self._rebuild)
+        bar.addWidget(self._rarity)
         self._secrets = QLabel()
         self._secrets.setTextFormat(Qt.RichText)
         self._secrets.linkActivated.connect(self._on_secrets_link)
@@ -194,6 +205,10 @@ class NextView(QWidget):
         bar.addSpacing(16)
         bar.addWidget(self._started)
         lay.addLayout(bar)
+        rarity_help = QLabel(strings.RARITY_EXPLANATION)
+        rarity_help.setWordWrap(True)
+        rarity_help.setStyleSheet("color: #9aa4b8; font-size: 11px;")
+        lay.addWidget(rarity_help)
         self._list = QListWidget()
         self._list.setIconSize(QSize(40, 40))
         self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)  # texto longo vira "…", sem rolar de lado
@@ -224,7 +239,7 @@ class NextView(QWidget):
         if notify:
             self.reveal_all_changed.emit(self.reveal_all)
         self._secrets.setText(secrets_link(self.reveal_all))
-        self._list.viewport().update()
+        self._rebuild()
 
     def _on_secrets_link(self, _href: str) -> None:
         self.set_reveal_all(not self.reveal_all, notify=True)
@@ -233,7 +248,7 @@ class NextView(QWidget):
         a = item.data(ACH_ROLE)
         if a is not None and not desc_visible(a, self.revealed, self.reveal_all):  # a click reveals this one only
             self.revealed.add((a.appid, a.api_name))
-            self._list.viewport().update()
+            self._rebuild()
 
     def set_mode(self, mode: Mode) -> None:
         self.mode = mode
@@ -262,19 +277,23 @@ class NextView(QWidget):
             f'<a href="{k}" style="{LINK}">{"<b style='color:#9fb4ff'>" + v + "</b>" if k == self.mode else v}</a>'
             for k, v in (("game", strings.NEXT_BY_GAME), ("overall", strings.NEXT_OVERALL))))
         self._started.setVisible(self.mode == "overall")
-        self._secrets.setVisible(self.mode == "overall")  # "by game" rows show no descriptions
+        self._secrets.setVisible(True)
         self._secrets.setText(secrets_link(self.reveal_all))
         self._list.clear()
         self._entries = []
         self._row_widgets = []
+        rarity = self._rarity.currentData()
+        achs = [a for a in self._achs if not rarity or (a.band.value if a.band else "unknown") == rarity]
         if self.mode == "game":
-            for g, a in next_by_game(self._games, self._achs, self._hidden):
-                label = f"{g.name} · {a.name}"
+            for g, a in next_by_game(self._games, achs, self._hidden):
+                name = shown_name(a, self.revealed, self.reveal_all)
+                label = f"{g.name} · {name}"
                 self._entries.append((g.appid, label))
                 item = QListWidgetItem()
                 item.setData(Qt.UserRole, (g.appid, ""))
                 item.setToolTip(progress_tip(a.progress))
-                sub = strings.NEXT_GAME_LINE.format(pct=int(g.percent), left=g.total - g.unlocked, name=a.name)
+                sub = strings.NEXT_GAME_LINE.format(pct=int(g.percent), left=g.total - g.unlocked, name=name)
+                sub += f" · {a.band.label if a.band else strings.RARITY_UNKNOWN}"
                 sub += f" ({format_percent(a.percent)})" if a.percent is not None else ""
                 counter = progress_text(a)
                 sub += f" · {counter}" if counter else ""
@@ -286,8 +305,8 @@ class NextView(QWidget):
                 self._row_widgets.append((g.appid, w))
         else:
             started = {g.appid for g in self._games if g.unlocked > 0}
-            for a in easiest_overall(self._games, self._achs, self.started_only, self._hidden):
-                label = f"{a.game} · {a.name}"
+            for a in easiest_overall(self._games, achs, self.started_only, self._hidden):
+                label = f"{a.game} · {shown_name(a, self.revealed, self.reveal_all)}"
                 self._entries.append((a.appid, label))
                 item = QListWidgetItem()
                 item.setData(Qt.UserRole, (a.appid, a.icon_gray))

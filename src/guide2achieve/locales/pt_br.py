@@ -1,7 +1,12 @@
 """User-facing text in Brazilian Portuguese (pt-BR)."""
 
 TIER_LABELS = {"BRONZE": "Bronze", "SILVER": "Prata", "GOLD": "Ouro", "PLATINUM": "Platina"}
-BAND_LABELS = {"ULTRA_RARE": "Ultra raro", "VERY_RARE": "Muito raro", "RARE": "Raro", "COMMON": "Comum"}
+BAND_LABELS = {"LEGENDARY": "Lendária", "ULTRA_RARE": "Ultra rara", "VERY_RARE": "Muito rara",
+               "RARE": "Rara", "UNCOMMON": "Incomum", "COMMON": "Comum", "VERY_COMMON": "Muito comum",
+               "NEAR_UNIVERSAL": "Quase universal"}
+RARITY_ALL = "Todas as raridades"
+RARITY_UNKNOWN = "Raridade desconhecida"
+RARITY_EXPLANATION = "Raridade baseada no percentual global de jogadores que desbloquearam a conquista na Steam."
 
 TROPHY_HEADLINE = "Você ganhou um troféu"
 PLATINUM_TITLE = "PLATINA"
@@ -51,7 +56,8 @@ PANEL_LAST_GAME = "Último jogo: {game}"
 PANEL_PROGRESS = "{unlocked}/{total} · {pct}%"
 PANEL_SORT = "Ordenar: {label}"
 PANEL_SEARCH = "Buscar conquista…"
-PANEL_SECRET = "Conquista secreta — confirme para revelar"
+PANEL_SECRET = "Confirme para revelar por 5 segundos"
+SECRET_NAME = "Conquista secreta"
 PANEL_FOOTER = "▼ Confirmar   ▶ Voltar   ◀ Ordenar   ▲ Revelar secretas   LB/RB Filtros"
 PANEL_NO_GAME = "Nenhum jogo com conquistas encontrado ainda."
 
@@ -111,7 +117,7 @@ PROGRESS_UNKNOWN_HELP = (
 )
 NEXT_BY_GAME = "Por jogo"
 NEXT_OVERALL = "Mais fáceis no geral"
-SALA_SECRET = "Conquista secreta — clique para revelar"
+SALA_SECRET = "Clique para revelar até fechar o aplicativo"
 SALA_SECRET_UNKNOWN = "A Steam não divulga a descrição desta conquista secreta."
 SALA_REVEAL_SECRETS = "Revelar secretas"
 SALA_HIDE_SECRETS = "Esconder secretas"
