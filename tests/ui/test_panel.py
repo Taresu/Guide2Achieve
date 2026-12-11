@@ -46,6 +46,7 @@ def test_rarity_filter_only_offers_categories_in_current_game(qtbot):
     w = make(qtbot)
     assert w._rarity.findData(RarityBand.LEGENDARY.value) == -1
     assert w._rarity.findData(RarityBand.ULTRA_RARE.value) >= 0
+    assert w._rarity.findData(RarityBand.COMMON.value) < w._rarity.findData(RarityBand.ULTRA_RARE.value)
     single = replace(data(), rows=[next(row for row in data().rows if row.band is RarityBand.COMMON)])
     w.show_data(single)
     assert w._rarity.count() == 2

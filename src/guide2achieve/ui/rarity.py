@@ -13,7 +13,7 @@ def populate_rarity_filter(combo, rows=None) -> None:
     blocked = combo.blockSignals(True)
     combo.clear()
     combo.addItem(strings.RARITY_ALL, "")
-    for band in RarityBand:
+    for band in reversed(list(RarityBand)):
         if available is not None and band.value not in available:
             continue
         swatch = QPixmap(14, 14)
