@@ -700,3 +700,35 @@ def test_help_button_is_narrow_with_a_large_mark(qtbot, tmp_path):
     w, _ = _manual_panel(qtbot, tmp_path, _unknown_rows())
     _open_card_on(w, "S")
     assert w._card.help_btn.width() == 40
+
+
+def test_card_description_bolds_the_amount(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve.app.panel_data import PanelData
+    from tests.helpers import rows3
+
+    rows = [replace(r, desc="Have 1,000 coins") if r.api_name == "S" else r for r in rows3()]
+    w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", rows, True))
+    w.open_card(_row(w, "S"))
+    assert w._card.desc.text() == "Have <b>1,000</b> coins"
+
+
+def test_panel_has_an_x_to_close_with_the_mouse(qtbot):
+    w = make(qtbot)
+    w.show()
+    assert w._close_button.text() == "✕" and not w._close_button.isHidden()
+    with qtbot.waitSignal(w.closed):
+        w._close_button.click()
+
+
+def test_embedded_panel_has_no_x(qtbot):
+    from guide2achieve.app.panel_data import PanelData
+    from tests.helpers import rows3
+
+    w = PanelWindow(FakeIcons(), embedded=True)
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", rows3(), False))
+    assert w._close_button.isHidden()
