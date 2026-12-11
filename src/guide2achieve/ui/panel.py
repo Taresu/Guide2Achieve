@@ -214,8 +214,14 @@ class _DetailCard(QFrame):
         self.title = QLabel()
         self.title.setFont(_font(16, QFont.Bold))
         self.title.setWordWrap(True)
+        self.close_btn = QPushButton("✕")
+        self.close_btn.setFocusPolicy(Qt.NoFocus)
+        self.close_btn.setFixedSize(36, 36)
+        self.close_btn.setToolTip(strings.CARD_CLOSE)
+        self.close_btn.setStyleSheet("padding: 0; font-size: 18px;")
         top.addWidget(self.icon)
         top.addWidget(self.title, 1)
+        top.addWidget(self.close_btn, 0, Qt.AlignTop)
         top.setSpacing(12)
         lay.addLayout(top)
         lay.addSpacing(2)
@@ -255,11 +261,12 @@ class _DetailCard(QFrame):
         lay.addSpacing(4)
         lay.addWidget(how)
         self.buttons: list[QPushButton] = []
-        for _ in range(4):
+        for _ in range(3):
             b = QPushButton()
             b.setFocusPolicy(Qt.NoFocus)
             self.buttons.append(b)
             lay.addWidget(b)
+        self.buttons.append(self.close_btn)  # last in the card's navigation, drawn as ✕ in the top-right corner
         hint = QLabel(strings.CARD_HINT)
         hint.setFont(_font(11))
         lay.addWidget(hint)
@@ -278,7 +285,8 @@ class _DetailCard(QFrame):
         active = self.buttons if active is None else active
         for b in [self.minus, self.plus, *self.buttons]:
             border = color.name() if active and b is active[index] else "transparent"
-            b.setStyleSheet(f"border: 2px solid {border};")
+            extra = " padding: 0; font-size: 18px;" if b is self.close_btn else ""
+            b.setStyleSheet(f"border: 2px solid {border};{extra}")
 
 
 class PanelWindow(QWidget):
@@ -649,7 +657,7 @@ class PanelWindow(QWidget):
         c.desc.setText(row.desc if visible else strings.PANEL_SECRET)
         for b, link in zip(c.buttons, self._card_links):
             b.setText(link.label)
-        c.buttons[-1].setText(strings.CARD_CLOSE)
+        c.buttons[-1].setText("✕")
         self._card_counter = self._can_count(row)
         if self._card_counter:
             self.card_index = 2  # first guide, as before the counter existed: ▼▼ never changes a count by surprise

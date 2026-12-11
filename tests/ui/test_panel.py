@@ -593,3 +593,19 @@ def test_list_tooltip_explains_unknown(qtbot):
     i = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "S")
     model = w._model
     assert model.data(model.index(i), Qt.ToolTipRole) == strings.PROGRESS_UNKNOWN_HELP
+
+
+def test_card_close_is_an_x_in_the_top_right(qtbot):
+    from guide2achieve import strings
+
+    w = make(qtbot)
+    w.resize(560, 800)
+    w.show()
+    _open_card_on(w, "S")
+    c = w._card
+    close = c.buttons[-1]
+    assert close.text() == "✕" and close.toolTip() == strings.CARD_CLOSE
+    assert close.geometry().top() < c.title.geometry().bottom()           # on the title's line
+    assert close.geometry().left() > c.title.geometry().left()            # to its right
+    close.click()
+    assert w.card_row is None
