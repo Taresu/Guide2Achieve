@@ -146,7 +146,7 @@ PRIVACY_FIRST_RUN = ("O Guide2Achieve lê dados da Steam neste computador e arma
                      "Ele acessa a Steam para dados públicos e o GitHub para atualizações quando disponíveis. "
                      "A chave da Steam Web API é opcional. Consulte Aviso de privacidade no menu para detalhes e exclusão.")
 PRIVACY_CLEAR_TITLE = "Remover dados locais"
-PRIVACY_CLEAR_CONFIRM = ("Fechar agora e remover a chave da Steam salva e todo o cache do Guide2Achieve "
+PRIVACY_CLEAR_CONFIRM = ("Fechar agora e remover a chave da Steam salva, suas contagens manuais de conquistas e todo o cache do Guide2Achieve "
                          "de todas as contas na próxima abertura? As configurações serão mantidas. "
                          "Isso não revoga a chave na Steam nem apaga arquivos da Steam ou dados de terceiros.")
 PRIVACY_CLEAR_FAILED = "Não foi possível remover ou agendar a remoção dos dados locais. Verifique as permissões e tente novamente."

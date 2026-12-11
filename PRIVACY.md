@@ -14,11 +14,11 @@ The application code has no analytics or reporting endpoint that sends your libr
 
 ## Local storage and deletion
 
-Settings and the API key are stored in the application's configuration directory. Cached images, percentages and a per-account SQLite library database may contain your Steam ID, profile and achievement history. Data remains until replaced or manually removed; there is no automatic deletion schedule for the library cache. The rarity cache's freshness interval is not a deletion schedule.
+Settings, the API key and the achievement counts you keep by hand (`manual_progress.json`, game and achievement IDs with a number) are stored in the application's configuration directory. Cached images, percentages and a per-account SQLite library database may contain your Steam ID, profile and achievement history. Data remains until replaced or manually removed; there is no automatic deletion schedule for the library cache. The rarity cache's freshness interval is not a deletion schedule.
 
 To remove the stored key, use **Steam key… → Remove key**. This does not revoke the key at Steam and does not delete cached library data. To revoke it, use Steam's API key page.
 
-To remove the saved key and cache for all accounts, choose **Remove local data…** in the tray and confirm. The app quits; the deletion happens before the app opens its cache on its next start. Settings remain, the Steam key is not revoked at Steam, and local Steam files and third-party data are not deleted. The app reports a deletion error and retries on the next start if removal fails. Starting the app again can recreate local data.
+To remove the saved key, your manual achievement counts and the cache for all accounts, choose **Remove local data…** in the tray and confirm. The app quits; the deletion happens before the app opens its cache on its next start. Settings remain, the Steam key is not revoked at Steam, and local Steam files and third-party data are not deleted. The app reports a deletion error and retries on the next start if removal fails. Starting the app again can recreate local data.
 
 Alternatively, first quit Guide2Achieve. In your file manager, remove only its `Guide2Achieve` configuration and cache folders, **not** the Steam folder. Default locations are shown below; Qt standard paths may differ if your system or environment is configured differently:
 

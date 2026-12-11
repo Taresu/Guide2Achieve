@@ -18,6 +18,7 @@ def clear_pending_data(config: Path, cache: Path) -> bool:
     if not marker.is_file():
         return False
     (config / "steam_api_key").unlink(missing_ok=True)
+    (config / "manual_progress.json").unlink(missing_ok=True)
     if cache.exists() or cache.is_symlink():
         shutil.rmtree(cache)
     marker.unlink()

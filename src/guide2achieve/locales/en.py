@@ -146,7 +146,7 @@ PRIVACY_FIRST_RUN = ("Guide2Achieve reads Steam data on this computer and stores
                      "It contacts Steam for public data and GitHub for updates when enabled. "
                      "A Steam Web API key is optional. See Privacy notice in the tray menu for details and deletion.")
 PRIVACY_CLEAR_TITLE = "Remove local data"
-PRIVACY_CLEAR_CONFIRM = ("Quit now and remove the saved Steam API key and all Guide2Achieve cached data "
+PRIVACY_CLEAR_CONFIRM = ("Quit now and remove the saved Steam API key, your manual achievement counts and all Guide2Achieve cached data "
                          "for all accounts the next time the app starts? Settings remain. "
                          "This does not revoke the Steam key or delete Steam files or third-party data.")
 PRIVACY_CLEAR_FAILED = "Could not remove or schedule removal of local data. Check file permissions and try again."

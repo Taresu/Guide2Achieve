@@ -177,6 +177,7 @@ Open your current game's achievements on top of it:
 - Hidden achievements stay hidden until you reveal them
 - Opening the panel pauses the game, and closing it resumes play
 - Each achievement links to Steam guides, YouTube and a web search
+- Countable achievements show how far you are (`37/100`), updated while you play
 
 ---
 
@@ -194,6 +195,11 @@ Controller buttons go by position, so the same button works on Xbox, PlayStation
 | 🔃 | **Reverse order** | <kbd>F2</kbd> | <kbd>Start</kbd> |
 | 👁️ | **Reveal all hidden** | <kbd>F4</kbd> | <kbd>▲</kbd> top · Y / △ |
 | 🔎 | **Search** | just type | — |
+| 🔢 | **Count by hand** (achievement details) | **−1** / **+1** in the details card, or <kbd>←</kbd> <kbd>→</kbd> on the list | **−1** / **+1** in the details card |
+
+**Progress counters:** when a game publishes the count to Steam, the panel shows it (`37/100`) and updates it as soon as Steam saves it. Some games keep the count only inside their own save file (The Witcher 3, for example); for those, keep your own count with **−1** / **+1** in the achievement's details card. A count you keep is marked ✎, is saved only on your computer and is cleared when the achievement unlocks. A few games come with known targets in [`progress_map.json`](src/guide2achieve/assets/progress_map.json); add more through a pull request.
+
+**Windows and controllers:** Windows can't capture the controller exclusively, so the game also receives the buttons you press in the panel (for example, ▼ can select an option in the game's pause menu). To count by hand on Windows, the keyboard or mouse is safer.
 
 **Your own combo:** record a controller shortcut (2 to 4 buttons) with **Record controller shortcut…** in the tray. The keyboard shortcut isn't blocked, so the game also receives it; change it with `panel_hotkey` in the [settings file](#-how-it-works-on-each-system).
 
@@ -219,6 +225,8 @@ Your whole library, outside the game, to decide what to hunt next. Open it from 
 | **What to unlock next** | The next easy achievement in each game, or the easiest ones across your library |
 | **All missing achievements** | Every locked achievement, filtered by global % range |
 | **Games** | Cover grid; open a game to see all its trophies |
+
+Countable achievements show their progress (`37/100`) for games whose Steam files are on this computer.
 
 Hidden achievements keep their description concealed: click one to reveal it, or use **Reveal hidden** to show them all. That choice is remembered.
 
