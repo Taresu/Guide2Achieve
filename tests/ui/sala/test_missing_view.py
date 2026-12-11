@@ -157,3 +157,22 @@ def test_missing_view_question_mark_shows_the_balloon(qtbot):
     assert rect is not None and v.click_at(0, rect.center()) is True
     assert v.last_tip == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT
     assert v.mark_rect(1) is None
+
+
+def test_concealed_secret_row_is_drawn_differently(qtbot):
+    def shot(reveal):
+        v = MissingView(FakeIcons())
+        qtbot.addWidget(v)
+        v.set_rows([r(1, 50.0, hidden=True, desc="spoiler")])
+        v.reveal_all = reveal
+        v._refresh()
+        v.resize(1000, 300)
+        v.show()
+        return v.grab().toImage(), v
+
+    concealed, v = shot(False)
+    revealed, _ = shot(True)
+    rect = v._list.visualRect(v._model.index(0)).translated(v._list.viewport().mapTo(v, v._list.viewport().rect().topLeft()))
+    diff = sum(concealed.pixelColor(x, y) != revealed.pixelColor(x, y)
+               for x in range(rect.left(), rect.left() + 70) for y in range(rect.top(), rect.bottom()))
+    assert diff > 150

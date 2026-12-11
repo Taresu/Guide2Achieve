@@ -24,6 +24,9 @@ from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_p
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
+from guide2achieve.ui.text_paint import (
+    SECRET_INK, draw_secret_frame, draw_secret_mark, secret_font,
+)
 from guide2achieve.ui.text_paint import MarkClicks, bold_of, counter_fonts, rarity_color, counter_parts, desc_html, draw_parts, parts_width
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 from guide2achieve.ui.trophies import trophy_pixmap
@@ -152,6 +155,10 @@ class _Delegate(QStyledItemDelegate):
             if not done:
                 p.setBrush(QColor(0, 0, 0, 120))
                 p.drawRoundedRect(icon, 6, 6)
+        visible = is_desc_visible(row, self._panel.revealed, self._panel.reveal_all)
+        if not visible:  # concealed secret: dashed outline and a ? over the icon
+            draw_secret_mark(p, icon)
+            draw_secret_frame(p, r.adjusted(4, 2, -4, -2))
 
         meta_font = _font(11)
         parts = [row.band.label if row.band else "", format_percent(row.percent) if row.percent is not None else ""]
@@ -168,12 +175,12 @@ class _Delegate(QStyledItemDelegate):
         p.setPen(TEXT if done else QColor(238, 240, 246, 210))
         p.drawText(QRect(x, r.top() + 10, text_w, 20), Qt.AlignLeft | Qt.AlignVCenter,
                    QFontMetrics(name_font).elidedText(row.name, Qt.ElideRight, text_w))
-        desc_font = _font(12)
+        desc_font = _font(12) if visible else secret_font(_font(12))
         p.setFont(desc_font)
-        p.setPen(MUTED)
-        visible = is_desc_visible(row, self._panel.revealed, self._panel.reveal_all)
+        p.setPen(MUTED if visible else SECRET_INK)
         parts = highlight_parts(row.desc) if visible else [(strings.PANEL_SECRET, False)]
         draw_parts(p, QRect(x, r.top() + 32, text_w, 18), parts, desc_font, bold_of(desc_font))
+        p.setPen(MUTED)
 
         rx = r.right() - right_w
         p.setFont(meta_font)

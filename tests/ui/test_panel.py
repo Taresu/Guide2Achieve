@@ -748,3 +748,27 @@ def test_clicking_the_question_mark_shows_the_balloon(qtbot, tmp_path):
     assert w.last_tip == strings.PROGRESS_UNKNOWN_HELP_NOCOUNT and w.card_row is None
     other = next(j for j, it in enumerate(w.items()) if it.row and it.row.api_name != "S")
     assert w.mark_rect(other) is None
+
+
+def test_concealed_secret_row_is_drawn_differently(qtbot):
+    from guide2achieve.app.panel_data import PanelData
+    from tests.helpers import rows3
+
+    def shot(reveal):
+        w = PanelWindow(FakeIcons(), open_url=lambda u: None)
+        qtbot.addWidget(w)
+        w.show_data(PanelData(10, "Test Game", rows3(), True))
+        if reveal:
+            w.reveal_all = True
+            w._rebuild()
+        w.resize(560, 700)
+        w.show()
+        return w.grab().toImage(), w
+
+    concealed, w = shot(False)
+    revealed, _ = shot(True)
+    i = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "H")
+    rect = w._list.visualRect(w._model.index(i)).translated(w._list.viewport().mapTo(w, w._list.viewport().rect().topLeft()))
+    diff = sum(concealed.pixelColor(x, y) != revealed.pixelColor(x, y)
+               for x in range(rect.left(), rect.left() + 80) for y in range(rect.top(), rect.bottom()))
+    assert diff > 200                                     # frame and ? over the icon

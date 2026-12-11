@@ -57,3 +57,44 @@ def test_card_meta_colors_the_percentage(qtbot):
     row = next(r for r in rows if r.percent is not None)
     w.open_card(row)
     assert rarity_color(row.percent).name() in w._card.meta.text()
+
+
+def _canvas():
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    img = QImage(200, 100, QImage.Format_ARGB32)
+    img.fill(QColor(0, 0, 0))
+    return img, QPainter(img)
+
+
+def test_secret_frame_is_dashed_around_the_row(qtbot):
+    from PySide6.QtCore import QRect
+
+    from guide2achieve.ui.text_paint import draw_secret_frame
+
+    img, p = _canvas()
+    draw_secret_frame(p, QRect(10, 10, 180, 80))
+    p.end()
+    top = [img.pixelColor(x, 10).lightness() > 40 for x in range(30, 170)]
+    assert any(top) and not all(top)                      # dashes: lit and dark segments along the edge
+    assert img.pixelColor(100, 50).lightness() < 10       # the inside stays untouched
+
+
+def test_secret_mark_draws_a_question_mark_over_the_icon(qtbot):
+    from PySide6.QtCore import QRect
+
+    from guide2achieve.ui.text_paint import draw_secret_mark
+
+    img, p = _canvas()
+    draw_secret_mark(p, QRect(20, 20, 48, 48))
+    p.end()
+    lit = sum(img.pixelColor(x, y).lightness() > 150 for x in range(20, 68) for y in range(20, 68))
+    assert lit > 30                                       # the glyph's strokes
+
+
+def test_secret_font_is_italic(qtbot):
+    from PySide6.QtGui import QFont
+
+    from guide2achieve.ui.text_paint import secret_font
+
+    assert secret_font(QFont()).italic()

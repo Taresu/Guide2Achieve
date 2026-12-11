@@ -3,8 +3,8 @@
 import math
 from html import escape
 
-from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
+from PySide6.QtCore import QRect, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 
 from guide2achieve.core.progress import highlight_parts
 
@@ -127,3 +127,41 @@ def rarity_color(percent: float) -> QColor:
     pct = min(100.0, max(0.0, percent))
     t = math.log10(1 + pct) / math.log10(101)
     return QColor.fromHsl(round(120 * t), 170, 150)
+
+
+SECRET_INK = QColor(170, 180, 205)
+
+
+def draw_secret_frame(p: QPainter, rect: QRect) -> None:
+    """Dashed outline around a concealed secret achievement."""
+    p.save()
+    pen = QPen(SECRET_INK, 1.4, Qt.CustomDashLine)
+    pen.setDashPattern([5, 4])
+    p.setPen(pen)
+    p.setBrush(Qt.NoBrush)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.drawRoundedRect(QRectF(rect).adjusted(0.7, 0.7, -0.7, -0.7), 10, 10)
+    p.restore()
+
+
+def draw_secret_mark(p: QPainter, icon: QRect) -> None:
+    """A large `?` over the icon of a concealed secret achievement."""
+    p.save()
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(8, 12, 28, 150))
+    p.drawRoundedRect(icon, 6, 6)
+    f = QFont()
+    f.setPixelSize(max(12, int(icon.height() * 0.62)))
+    f.setBold(True)
+    p.setFont(f)
+    p.setPen(QColor(235, 238, 248))
+    p.drawText(icon, Qt.AlignCenter, "?")
+    p.restore()
+
+
+def secret_font(font: QFont) -> QFont:
+    """The concealed description: italic, so it never reads like a real one."""
+    f = QFont(font)
+    f.setItalic(True)
+    return f

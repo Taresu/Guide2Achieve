@@ -18,6 +18,9 @@ from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.core.progress import highlight_parts, progress_tip
+from guide2achieve.ui.text_paint import (
+    SECRET_INK, draw_secret_frame, draw_secret_mark, secret_font,
+)
 from guide2achieve.ui.text_paint import MarkClicks, rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
 from guide2achieve.ui.sala.common import desc_visible, progress_text, secrets_link, shown_description
 from guide2achieve.ui.tier_bar import TIER_COLORS
@@ -124,6 +127,10 @@ class _Delegate(QStyledItemDelegate):
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(dark))
             p.drawRoundedRect(icon, 4, 4)
+        concealed = not desc_visible(a, self._v.revealed, self._v.reveal_all)
+        if concealed:  # secret still hidden: dashed outline and a ? over the icon
+            draw_secret_mark(p, icon)
+            draw_secret_frame(p, r.adjusted(3, 2, -3, -2))
         x = icon.right() + 10
         right_w = 220
         desc = self._v.description_for(a)
@@ -154,9 +161,9 @@ class _Delegate(QStyledItemDelegate):
                 drawn = draw_parts(p, QRect(x, r.top() + 8, w, 20), counter_parts(counter), *counter_fonts(),
                                    align_right=True)
             self._v.record_mark(index.row(), counter, drawn)
-            f = _font(12)
+            f = secret_font(_font(12)) if concealed else _font(12)
             p.setFont(f)
-            p.setPen(MUTED)
+            p.setPen(SECRET_INK if concealed else MUTED)
             parts = highlight_parts(desc) if desc == a.description else [(desc, False)]
             draw_parts(p, QRect(x, r.top() + 32, w, 18), parts, f, bold_of(f))
         f = _font(12)
