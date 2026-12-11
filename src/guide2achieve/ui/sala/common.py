@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from guide2achieve import strings
 from guide2achieve.core.panel_model import AchievementRow, PanelStats
 from guide2achieve.core.tiers import Tier
 from guide2achieve.services.library_db import AchRow, GameRow
@@ -40,3 +41,13 @@ class CoverIcons:
 
     def path_for(self, appid: int, _icon: str):
         return self._covers.path_for(appid)
+
+
+def desc_visible(a: AchRow, revealed: set[tuple[int, str]], reveal_all: bool) -> bool:
+    """A hidden achievement still locked keeps its description until the player reveals it."""
+    return reveal_all or not a.hidden or a.unlocked_at is not None or (a.appid, a.api_name) in revealed
+
+
+def secrets_link(reveal_all: bool) -> str:
+    text = strings.SALA_HIDE_SECRETS if reveal_all else strings.SALA_REVEAL_SECRETS
+    return f'<a href="secrets" style="{LINK}">{text}</a>'

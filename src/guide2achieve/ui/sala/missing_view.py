@@ -17,6 +17,7 @@ from guide2achieve.core.tiers import format_percent
 from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
+from guide2achieve.ui.sala.common import desc_visible, secrets_link
 from guide2achieve.ui.tier_bar import TIER_COLORS
 
 Filt = Literal["pending", "all", "unlocked"]
@@ -121,7 +122,7 @@ class _Delegate(QStyledItemDelegate):
             p.drawRoundedRect(icon, 4, 4)
         x = icon.right() + 10
         right_w = 220
-        desc = a.description if _desc_visible(a) else strings.PANEL_SECRET
+        desc = self._v.description_for(a)
         pct = format_percent(a.percent) if a.percent is not None else "—"
         if compact:
             cols = [(x, 0.32, a.name, TEXT, 13, QFont.DemiBold), (None, 0.40, desc, MUTED, 12, QFont.Normal)]
@@ -159,6 +160,7 @@ class _Delegate(QStyledItemDelegate):
 
 class MissingView(QWidget):
     open_game = Signal(int)
+    reveal_all_changed = Signal(bool)
 
     def __init__(self, icons) -> None:
         super().__init__()
@@ -170,6 +172,8 @@ class MissingView(QWidget):
         self.mode: Literal["list", "compact"] = "list"
         self.query = ""
         self._index = 0
+        self.revealed: set[tuple[int, str]] = set()
+        self.reveal_all = False
         self._model = MissingModel()
         lay = QVBoxLayout(self)
         lay.setContentsMargins(16, 12, 16, 12)
@@ -177,7 +181,8 @@ class MissingView(QWidget):
         self._tabs = QLabel()
         self._sortl = QLabel()
         self._modes = QLabel()
-        for lbl in (self._tabs, self._sortl, self._modes):
+        self._secrets = QLabel()
+        for lbl in (self._tabs, self._sortl, self._modes, self._secrets):
             lbl.setTextFormat(Qt.RichText)
             lbl.setTextInteractionFlags(Qt.LinksAccessibleByMouse)
             lbl.linkActivated.connect(self._on_link)
@@ -190,6 +195,8 @@ class MissingView(QWidget):
         bar.addWidget(self._sortl)
         bar.addSpacing(16)
         bar.addWidget(self._modes)
+        bar.addSpacing(16)
+        bar.addWidget(self._secrets)
         lay.addLayout(bar)
         chips = QGridLayout()
         self._chips: dict[str, QPushButton] = {}
@@ -237,6 +244,15 @@ class MissingView(QWidget):
         self._list.reset()
         self._refresh()
 
+    def description_for(self, a: AchRow) -> str:
+        return a.description if desc_visible(a, self.revealed, self.reveal_all) else strings.SALA_SECRET
+
+    def set_reveal_all(self, on: bool, notify: bool = False) -> None:
+        self.reveal_all = bool(on)
+        if notify:
+            self.reveal_all_changed.emit(self.reveal_all)
+        self._refresh()
+
     def row_height(self) -> int:
         return 32 if self.mode == "compact" else 64
 
@@ -256,6 +272,7 @@ class MissingView(QWidget):
         self._modes.setText("&nbsp;|&nbsp;".join(
             f'<a href="mode:{k}" style="{_LINK}">{"<b>" + v + "</b>" if k == self.mode else v}</a>'
             for k, v in strings.MISSING_MODES.items()))
+        self._secrets.setText(secrets_link(self.reveal_all))
         self._count.setText(strings.MISSING_COUNT.format(n=n))
         if n:
             self._list.scrollTo(self._model.index(self._index))
@@ -270,6 +287,9 @@ class MissingView(QWidget):
             self.sort = _SORTS[(_SORTS.index(self.sort) + 1) % len(_SORTS)]
         elif href == "dir":
             self.descending = not self.descending
+        elif href == "secrets":
+            self.set_reveal_all(not self.reveal_all, notify=True)
+            return
         elif href.startswith("mode:"):
             self.set_mode(href.split(":", 1)[1])
             return
@@ -287,6 +307,9 @@ class MissingView(QWidget):
 
     def _on_click(self, idx) -> None:
         self._index = idx.row()
+        a = self._model.rows()[self._index]
+        if not desc_visible(a, self.revealed, self.reveal_all):  # a click reveals this one only
+            self.revealed.add((a.appid, a.api_name))
         self._list.viewport().update()
 
     def _confirm(self) -> None:

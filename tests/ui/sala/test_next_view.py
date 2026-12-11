@@ -59,3 +59,25 @@ def test_rows_show_the_game_cover_and_overall_rows_fit_without_side_scroll(qtbot
     assert v._list.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
     rows = [v._list.item(i).data(ACH_ROLE) for i in range(v._list.count())]
     assert rows and all(r is not None for r in rows)
+
+
+def test_overall_hidden_achievement_reveals_on_click(qtbot):
+    from guide2achieve import strings
+    from tests.ui.sala.helpers import ach, game
+
+    v = NextView(FakeIcons(), FakeCovers())
+    qtbot.addWidget(v)
+    from dataclasses import replace
+
+    a = replace(ach(1, "s", 50.0), hidden=True, description="spoiler")
+    v.set_data([game(1, 2, 1, "G")], [a, ach(1, "t", 60.0, 1)], hidden=set())
+    v.set_mode("overall")
+    v.set_started_only(False)
+    assert v.description_for(a) == strings.SALA_SECRET
+    v._on_item_clicked(v._list.item(0))
+    assert v.description_for(a) == "spoiler"
+    v.set_reveal_all(False)
+    assert v.description_for(a) == "spoiler"              # stays revealed: it was clicked
+    with qtbot.waitSignal(v.reveal_all_changed) as sig:
+        v._on_secrets_link("secrets")
+    assert sig.args == [True]

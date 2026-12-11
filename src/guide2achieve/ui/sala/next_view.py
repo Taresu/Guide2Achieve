@@ -16,7 +16,7 @@ from guide2achieve.core.collection import easiest_overall, next_by_game
 from guide2achieve.core.tiers import format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
-from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons, stats_from_game
+from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons, desc_visible, secrets_link, stats_from_game
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 
 Mode = Literal["game", "overall"]
@@ -122,7 +122,7 @@ class _OverallDelegate(QStyledItemDelegate):
         p.setPen(TEXT)
         p.drawText(QRect(x, r.top() + 10, tw, 20), Qt.AlignLeft | Qt.AlignVCenter,
                    QFontMetrics(f).elidedText(a.name, Qt.ElideRight, tw))
-        desc = a.description if (not a.hidden or a.unlocked_at is not None) else strings.NEXT_SECRET
+        desc = self._v.description_for(a)
         f = _font(12)
         p.setFont(f)
         p.setPen(MUTED)
@@ -154,6 +154,7 @@ class _OverallDelegate(QStyledItemDelegate):
 class NextView(QWidget):
     open_game = Signal(int)
     hide_game = Signal(int)
+    reveal_all_changed = Signal(bool)
 
     def __init__(self, icons, covers) -> None:
         super().__init__()
@@ -166,6 +167,8 @@ class NextView(QWidget):
         self._games, self._achs, self._hidden = [], [], set()
         self._entries: list[tuple[int, str]] = []
         self._index = 0
+        self.revealed: set[tuple[int, str]] = set()
+        self.reveal_all = False
         lay = QVBoxLayout(self)
         lay.setContentsMargins(24, 16, 24, 16)
         bar = QHBoxLayout()
@@ -176,7 +179,12 @@ class NextView(QWidget):
         self._started.setChecked(True)
         self._started.toggled.connect(self.set_started_only)
         bar.addWidget(self._modes)
+        self._secrets = QLabel()
+        self._secrets.setTextFormat(Qt.RichText)
+        self._secrets.linkActivated.connect(self._on_secrets_link)
         bar.addStretch(1)
+        bar.addWidget(self._secrets)
+        bar.addSpacing(16)
         bar.addWidget(self._started)
         lay.addLayout(bar)
         self._list = QListWidget()
@@ -186,6 +194,7 @@ class NextView(QWidget):
         self._list.setMouseTracking(True)
         self._list.setItemDelegate(_OverallDelegate(self))
         self._list.itemActivated.connect(lambda _i: self._confirm())
+        self._list.itemClicked.connect(self._on_item_clicked)
         self._list.currentRowChanged.connect(lambda r: setattr(self, "_index", max(0, r)))
         lay.addWidget(self._list, 1)
         self.icons.ready.connect(self._refresh_icons)
@@ -195,6 +204,25 @@ class NextView(QWidget):
         self._games, self._achs, self._hidden = games, achs, set(hidden)
         self._index = 0
         self._rebuild()
+
+    def description_for(self, a) -> str:
+        return a.description if desc_visible(a, self.revealed, self.reveal_all) else strings.SALA_SECRET
+
+    def set_reveal_all(self, on: bool, notify: bool = False) -> None:
+        self.reveal_all = bool(on)
+        if notify:
+            self.reveal_all_changed.emit(self.reveal_all)
+        self._secrets.setText(secrets_link(self.reveal_all))
+        self._list.viewport().update()
+
+    def _on_secrets_link(self, _href: str) -> None:
+        self.set_reveal_all(not self.reveal_all, notify=True)
+
+    def _on_item_clicked(self, item) -> None:
+        a = item.data(ACH_ROLE)
+        if a is not None and not desc_visible(a, self.revealed, self.reveal_all):  # a click reveals this one only
+            self.revealed.add((a.appid, a.api_name))
+            self._list.viewport().update()
 
     def set_mode(self, mode: Mode) -> None:
         self.mode = mode
@@ -223,6 +251,8 @@ class NextView(QWidget):
             f'<a href="{k}" style="{LINK}">{"<b style='color:#9fb4ff'>" + v + "</b>" if k == self.mode else v}</a>'
             for k, v in (("game", strings.NEXT_BY_GAME), ("overall", strings.NEXT_OVERALL))))
         self._started.setVisible(self.mode == "overall")
+        self._secrets.setVisible(self.mode == "overall")  # "by game" rows show no descriptions
+        self._secrets.setText(secrets_link(self.reveal_all))
         self._list.clear()
         self._entries = []
         self._row_widgets = []

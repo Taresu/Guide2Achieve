@@ -182,6 +182,8 @@ Your whole library, outside the game, to decide what to hunt next. Open it from 
 | **All missing achievements** | Every locked achievement, filtered by global % range |
 | **Games** | Cover grid; open a game to see all its trophies |
 
+Hidden achievements keep their description concealed: click one to reveal it, or use **Reveal hidden** to show them all. That choice is remembered.
+
 Without a key, the Trophy Room uses the Steam data available on this computer. To retrieve your library, profile and achievement progress through the **Steam Web API**, including games not present locally, add a free key and make your Steam game details public:
 
 1. Open [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey). Steam requires the account to have spent at least US$5.

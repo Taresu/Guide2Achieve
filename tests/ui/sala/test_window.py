@@ -213,3 +213,13 @@ def test_failed_saved_key_test_opens_replacement_form(qtbot, tmp_path):
         assert w._key.field.isVisible() and c.key_path.read_text() == "SAVED"
     finally:
         FakeApi.fail = None
+
+
+def test_reveal_secrets_choice_is_saved_and_shared(qtbot, tmp_path):
+    c, saved = ctx(tmp_path)
+    c.settings.reveal_hidden = True
+    w = SalaWindow(c)
+    qtbot.addWidget(w)
+    assert w.missing.reveal_all and w.next.reveal_all
+    w.missing.set_reveal_all(False, notify=True)
+    assert c.settings.reveal_hidden is False and saved and not w.next.reveal_all
