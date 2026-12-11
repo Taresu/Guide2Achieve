@@ -16,7 +16,8 @@ from guide2achieve.core.collection import easiest_overall, next_by_game
 from guide2achieve.core.tiers import format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
-from guide2achieve.core.progress import progress_tip
+from guide2achieve.core.progress import highlight_parts, progress_tip
+from guide2achieve.ui.text_paint import bold_of, counter_parts, draw_parts
 from guide2achieve.ui.sala.common import CoverIcons, LINK, STYLE, desc_visible, progress_text, secrets_link, shown_description, stats_from_game
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 
@@ -123,17 +124,17 @@ class _OverallDelegate(QStyledItemDelegate):
         p.setFont(f)
         p.setPen(TEXT)
         counter = self._v.progress_text_for(a)
-        cw = QFontMetrics(f).horizontalAdvance(counter) + 12 if counter else 0
+        cw = QFontMetrics(f).horizontalAdvance(counter) + 18 if counter else 0
         p.drawText(QRect(x, r.top() + 10, tw - cw, 20), Qt.AlignLeft | Qt.AlignVCenter,
                    QFontMetrics(f).elidedText(a.name, Qt.ElideRight, tw - cw))
         if counter:
-            p.drawText(QRect(x, r.top() + 10, tw, 20), Qt.AlignRight | Qt.AlignVCenter, counter)
+            draw_parts(p, QRect(x, r.top() + 10, tw, 20), counter_parts(counter), f, bold_of(f, 3), align_right=True)
         desc = self._v.description_for(a)
         f = _font(12)
         p.setFont(f)
         p.setPen(MUTED)
-        p.drawText(QRect(x, r.top() + 32, tw, 18), Qt.AlignLeft | Qt.AlignVCenter,
-                   QFontMetrics(f).elidedText(desc, Qt.ElideRight, tw))
+        parts = highlight_parts(desc) if desc == a.description else [(desc, False)]
+        draw_parts(p, QRect(x, r.top() + 32, tw, 18), parts, f, bold_of(f))
         cover = QRect(game_rect.left(), r.top() + (r.height() - MINI_COVER.height()) // 2,
                       MINI_COVER.width(), MINI_COVER.height())
         cpm = self._v.covers.get(a.appid, "cover")

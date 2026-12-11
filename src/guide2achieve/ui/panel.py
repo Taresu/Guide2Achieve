@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from html import escape
 
 from PySide6.QtCore import (
     QAbstractListModel, QModelIndex, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal,
@@ -19,10 +20,11 @@ from guide2achieve.core.panel_model import (
     Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, is_descending, panel_stats, view_items,
 )
 from guide2achieve.core.guides import guide_links
-from guide2achieve.core.progress import Progress, can_count_by_hand, progress_tip
+from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_parts, progress_tip
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
+from guide2achieve.ui.text_paint import bold_of, counter_parts, desc_html, draw_parts
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 from guide2achieve.ui.trophies import trophy_pixmap
 
@@ -73,6 +75,7 @@ class _Model(QAbstractListModel):
     def __init__(self) -> None:
         super().__init__()
         self.items: list[ViewItem] = []
+        self.counting = False  # the panel offers −1/+1 (main panel with a manual store)
 
     def set_items(self, items: list[ViewItem]) -> None:
         self.beginResetModel()
@@ -87,7 +90,7 @@ class _Model(QAbstractListModel):
             return self.items[index.row()]
         if role == Qt.ToolTipRole and index.isValid():
             row = self.items[index.row()].row
-            return (progress_tip(row.progress) or None) if row is not None else None
+            return (progress_tip(row.progress, self.counting) or None) if row is not None else None
         return None
 
     def refresh_api(self, api_name: str) -> None:
@@ -154,7 +157,7 @@ class _Delegate(QStyledItemDelegate):
         rarity = " · ".join(x for x in parts if x)
         date = format_unlock_date(row.unlocked_at or 0) if done else ""
         counter = "" if done else self._panel.progress_label(row)
-        right_w = meta_column_width(QFontMetrics(meta_font), [rarity, date, counter])
+        right_w = meta_column_width(QFontMetrics(meta_font), [rarity, date, counter + "  "])  # bold, larger ?
         x = icon.right() + 12
         text_w = r.right() - right_w - x
         name_font = _font(14, QFont.DemiBold)
@@ -166,9 +169,8 @@ class _Delegate(QStyledItemDelegate):
         p.setFont(desc_font)
         p.setPen(MUTED)
         visible = is_desc_visible(row, self._panel.revealed, self._panel.reveal_all)
-        desc = row.desc if visible else strings.PANEL_SECRET
-        p.drawText(QRect(x, r.top() + 32, text_w, 18), Qt.AlignLeft | Qt.AlignVCenter,
-                   QFontMetrics(desc_font).elidedText(desc, Qt.ElideRight, text_w))
+        parts = highlight_parts(row.desc) if visible else [(strings.PANEL_SECRET, False)]
+        draw_parts(p, QRect(x, r.top() + 32, text_w, 18), parts, desc_font, bold_of(desc_font))
 
         rx = r.right() - right_w
         p.setFont(meta_font)
@@ -177,7 +179,8 @@ class _Delegate(QStyledItemDelegate):
             p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, date)
         elif counter:
             p.setPen(TEXT)
-            p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, counter)
+            draw_parts(p, QRect(rx, r.top() + 32, right_w - 14, 18), counter_parts(counter), meta_font,
+                       bold_of(meta_font, 3), align_right=True)
             frac = row.progress.fraction()
             if frac is not None:  # thin bar along the bottom of the row, in the tier's color
                 track = QRect(x, r.bottom() - 5, r.right() - 14 - x, 3)
@@ -228,6 +231,7 @@ class _DetailCard(QFrame):
         self.meta = QLabel()
         self.meta.setFont(_font(12))
         self.desc = QLabel()
+        self.desc.setTextFormat(Qt.RichText)  # the amount in bold
         self.desc.setWordWrap(True)
         self.desc.setFont(_font(13))
         how = QLabel(strings.CARD_HOW)
@@ -252,7 +256,8 @@ class _DetailCard(QFrame):
         crow.addWidget(self.count_label, 1)
         for b in (self.minus, self.plus, self.help_btn):
             b.setFocusPolicy(Qt.NoFocus)
-            b.setMinimumWidth(56)
+            if b is not self.help_btn:
+                b.setMinimumWidth(56)
             crow.addWidget(b)
         self.counter.hide()
         lay.addWidget(self.counter)
@@ -289,7 +294,8 @@ class _DetailCard(QFrame):
         active = self.buttons if active is None else active
         for b in [self.minus, self.plus, self.help_btn, *self.buttons]:
             border = color.name() if active and b is active[index] else "transparent"
-            extra = " padding: 0; font-size: 18px;" if b is self.close_btn else ""
+            extra = " padding: 0; font-size: 18px;" if b is self.close_btn else (
+                " padding: 4px 0; font-size: 18px; font-weight: bold;" if b is self.help_btn else "")
             b.setStyleSheet(f"border: 2px solid {border};{extra}")
 
 
@@ -361,6 +367,7 @@ class PanelWindow(QWidget):
         self._list.setVerticalScrollMode(QListView.ScrollPerPixel)
         self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self._model = _Model()
+        self._model.counting = self._manual is not None
         self._list.setModel(self._model)
         self._list.setItemDelegate(_Delegate(self))
         self._list.clicked.connect(self._on_click)
@@ -378,7 +385,22 @@ class PanelWindow(QWidget):
             " border-radius: 8px; padding: 6px 10px; font-size: 13px; }")
         self._sala_button.clicked.connect(self.open_sala_requested.emit)
         self._sala_button.setVisible(False)
-        for wdg in (self._title, self._progress_text, self._tier_bar, self._tabs,
+        head = QHBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        head.addWidget(self._title, 1)
+        self._close_button = QPushButton("✕")  # closing with the mouse, as Esc / the controller already do
+        self._close_button.setFocusPolicy(Qt.NoFocus)
+        self._close_button.setFixedSize(32, 32)
+        self._close_button.setToolTip(strings.CARD_CLOSE)
+        self._close_button.setStyleSheet(
+            "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.08); border: none;"
+            " border-radius: 8px; font-size: 16px; padding: 0; }"
+            "QPushButton:hover { background: rgba(255,255,255,0.18); }")
+        self._close_button.clicked.connect(self.close_panel)
+        self._close_button.setVisible(not self.embedded)  # the Trophy Room has its own way back
+        head.addWidget(self._close_button, 0, Qt.AlignTop)
+        lay.addLayout(head)
+        for wdg in (self._progress_text, self._tier_bar, self._tabs,
                     self._sort, self._search, self._list, self._sala_button, self._footer):
             lay.addWidget(wdg)
         if self.embedded:
@@ -407,6 +429,7 @@ class PanelWindow(QWidget):
 
     # ---------- dados ----------
     def show_data(self, data) -> None:
+        self._help_api = ""
         self._data = data
         self.filter, self.sort, self.query, self.reverse = Filter.ALL, Sort.DEFAULT, "", False
         self.collapsed, self.revealed = set(), set()
@@ -441,9 +464,12 @@ class PanelWindow(QWidget):
             if new is None:
                 self.close_card()
                 return
-            index = self.card_index
+            buttons = self._card_buttons()
+            focused = buttons[self.card_index] if self.card_index < len(buttons) else None
             self.open_card(new)
-            self.card_index = min(index, len(self._card_buttons()) - 1)
+            now = self._card_buttons()
+            if focused in now:  # same button keeps the focus; a vanished one falls back to the first guide
+                self.card_index = now.index(focused)
             self._card.highlight(self.card_index, focus_outline(ViewItem("row", new.tier, row=new)),
                                  self._card_buttons())
 
@@ -661,7 +687,7 @@ class PanelWindow(QWidget):
                  format_unlock_date(row.unlocked_at or 0) if done else ""]
         c.meta.setText(" · ".join(x for x in parts if x))
         visible = is_desc_visible(row, self.revealed, self.reveal_all)
-        c.desc.setText(row.desc if visible else strings.PANEL_SECRET)
+        c.desc.setText(desc_html(row.desc) if visible else escape(strings.PANEL_SECRET, quote=False))
         for b, link in zip(c.buttons, self._card_links):
             b.setText(link.label)
         c.buttons[-1].setText("✕")
@@ -696,6 +722,7 @@ class PanelWindow(QWidget):
 
     def close_card(self) -> None:
         self.card_row = None
+        self._help_api = ""  # reopening starts with the explanation closed
         self._card.hide()
         self.setFocus()
 

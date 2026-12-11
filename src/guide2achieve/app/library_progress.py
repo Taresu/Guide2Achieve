@@ -20,6 +20,9 @@ def attach_progress(achs: list[AchRow], sdir: Path, account_id: int,
     pending = {a.appid for a in achs if a.unlocked_at is None}
     found: dict[tuple[int, str], object] = {}
     read: set[int] = set()
+    descs_by_app: dict[int, dict[str, str]] = {}
+    for a in achs:
+        descs_by_app.setdefault(a.appid, {})[a.api_name] = a.description or ""
     for appid in pending:
         stats_file = userstats_path(sdir, account_id, appid)
         schema = schema_path(sdir, appid)
@@ -32,7 +35,7 @@ def attach_progress(achs: list[AchRow], sdir: Path, account_id: int,
             values = load_stat_values(stats_file)
         except Exception:  # one unreadable game must not hide the rest of the library
             continue
-        descs = {a.api_name: a.description for a in achs if a.appid == appid}   # in the library's language
+        descs = descs_by_app.get(appid, {})   # in the library's language
         prog = resolve_progress(defs, stat_defs, values, unlocks, progress_map.get(appid, {}),
                                 manual.for_app(appid) if manual else {}, descs=descs)
         for api, p in prog.items():

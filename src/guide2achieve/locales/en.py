@@ -172,6 +172,7 @@ MENU_LANGUAGE = "Language / Idioma"
 
 DECIMAL_SEP = "."
 THOUSANDS_SEP = ","
+SCALES = (("million", "million"), ("billion", "billion"), ("trillion", "trillion"))
 LARGE_SCALES = tuple((w, w) for w in (
     'quadrillion',
     'quintillion',
