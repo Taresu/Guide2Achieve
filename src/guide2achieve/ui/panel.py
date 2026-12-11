@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from guide2achieve import strings
 from guide2achieve.core.panel_model import (
-    Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, is_descending, panel_stats, view_items,
+    Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, is_descending, matches_rarity, panel_stats, view_items,
 )
 from guide2achieve.core.guides import guide_links
 from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_parts, progress_tip
@@ -513,9 +513,12 @@ class PanelWindow(MarkClicks, QWidget):
                                  self._card_buttons())
 
     def _set_header(self, data) -> None:
-        stats = panel_stats(data.rows)
+        rarity = self._rarity.currentData()
+        stats = panel_stats([row for row in data.rows if matches_rarity(row, rarity)])
         title = data.game if (data.is_running or self.embedded) else strings.PANEL_LAST_GAME.format(game=data.game)
         progress = strings.PANEL_PROGRESS.format(unlocked=stats.unlocked, total=stats.total, pct=stats.percent)
+        if rarity:
+            progress = f"{self._rarity.currentText()} · {progress}"
         self._header = f"{title}\n{progress}"
         self._title.setText(title)
         self._progress_text.setText(progress)
@@ -569,6 +572,8 @@ class PanelWindow(MarkClicks, QWidget):
 
     def _rarity_changed(self) -> None:
         self._index = 0
+        if self._data is not None:
+            self._set_header(self._data)
         self._rebuild()
 
     def _direction_word(self) -> str:

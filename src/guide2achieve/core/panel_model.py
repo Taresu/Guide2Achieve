@@ -119,6 +119,10 @@ def _passes(row: AchievementRow, filt: Filter) -> bool:
             Filter.UNLOCKED: done, Filter.HIDDEN: row.hidden}[filt]
 
 
+def matches_rarity(row: AchievementRow, rarity: str) -> bool:
+    return not rarity or (row.band.value if row.band else "unknown") == rarity
+
+
 def _sort_key(sort: Sort):
     def pct_desc(r):  # locked: easiest (highest %) first; no % at the end
         return -(r.percent if r.percent is not None else -1.0)
@@ -145,7 +149,7 @@ def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
                reverse: bool = False, rarity: str = "") -> list[ViewItem]:
     q = _fold(query)
     kept = [r for r in rows if _passes(r, filt) and _matches(r, q, revealed, reveal_all)
-            and (not rarity or (r.band.value if r.band else "unknown") == rarity)]
+            and matches_rarity(r, rarity)]
     items: list[ViewItem] = []
     for tier in SECTION_ORDER:
         group = sorted((r for r in kept if r.tier is tier), key=_sort_key(sort))
@@ -153,13 +157,13 @@ def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
             continue
         if reverse:
             group.reverse()
-        tier_rows = [r for r in rows if r.tier is tier]  # contagem sempre sobre o total do tipo
+        tier_rows = [r for r in rows if r.tier is tier and matches_rarity(r, rarity)]
         count = (sum(r.unlocked_at is not None for r in tier_rows), len(tier_rows))
         is_collapsed = tier in collapsed
         items.append(ViewItem("section", tier, count=count, collapsed=is_collapsed))
         if not is_collapsed:
             items.extend(ViewItem("row", tier, row=r) for r in group)
-    if rows and all(r.unlocked_at is not None for r in rows):
+    if not rarity and rows and all(r.unlocked_at is not None for r in rows):
         items.append(ViewItem("section", Tier.PLATINUM, count=(1, 1)))
     return items
 

@@ -52,6 +52,18 @@ def test_rarity_filter_only_offers_categories_in_current_game(qtbot):
     assert w._rarity.findData(RarityBand.ULTRA_RARE.value) == -1
 
 
+def test_rarity_filter_counts_obtained_over_available(qtbot):
+    from guide2achieve.core.tiers import RarityBand
+
+    w = make(qtbot)
+    w._rarity.setCurrentIndex(w._rarity.findData(RarityBand.COMMON.value))
+    assert "1/2 · 50%" in w.header_text()
+    section = next(i for i in w.items() if i.kind == "section")
+    assert section.count == (1, 2)
+    w._rarity.setCurrentIndex(0)
+    assert "2/4 · 50%" in w.header_text()
+
+
 def test_flags_take_focus_and_stay_on_top(qtbot):
     w = PanelWindow(FakeIcons())
     qtbot.addWidget(w)
