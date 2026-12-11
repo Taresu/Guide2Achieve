@@ -42,6 +42,18 @@ class Progress:
 
 
 def format_count(n: int) -> str:
+    """`1,500`; from a quadrillion on, the scale's name (`10 octillion`): the digits wouldn't fit a row."""
+    if n >= 10**15:
+        names = strings.LARGE_SCALES  # (singular, plural) from 10^15, every 10^3
+        i = min((len(str(n)) - 16) // 3, len(names) - 1)
+        unit = 10 ** (15 + 3 * i)
+        whole, rest = divmod(n, unit)
+        cents = rest * 100 // unit
+        num = f"{whole:,}".replace(",", strings.THOUSANDS_SEP)
+        if cents:
+            num += strings.DECIMAL_SEP + f"{cents:02d}".rstrip("0")
+        singular, plural = names[i]
+        return f"{num} {singular if whole == 1 and not cents else plural}"
     return f"{n:,}".replace(",", strings.THOUSANDS_SEP)
 
 
@@ -66,6 +78,18 @@ _SCALES = {
     "bilhões": 1_000_000_000, "bilhoes": 1_000_000_000, "trilhão": 1_000_000_000_000,
     "trilhao": 1_000_000_000_000, "trilhões": 1_000_000_000_000, "trilhoes": 1_000_000_000_000,
 }
+_LARGE_EN = ("quadrillion quintillion sextillion septillion octillion nonillion decillion undecillion "
+             "duodecillion tredecillion quattuordecillion quindecillion sexdecillion septendecillion "
+             "octodecillion novemdecillion vigintillion").split()
+_LARGE_PT = ("quatril quintil sextil septil octil nonil decil undecil duodecil tredecil quatuordecil "
+             "quindecil sexdecil septendecil octodecil novendecil vigintil").split()
+for _i, (_en, _pt) in enumerate(zip(_LARGE_EN, _LARGE_PT)):
+    _v = 10 ** (15 + 3 * _i)
+    _SCALES[_en] = _v
+    for _w in (_pt + "hão", _pt + "hões", _pt + "hao", _pt + "hoes"):
+        _SCALES[_w] = _v
+_SCALES.update({"setilhão": 10**24, "setilhões": 10**24})
+_SCALE_AFTER = re.compile(r"(?:[.,](\d{1,2}))?((?:\s+[^\W\d_]+)+)")
 _ONE = {"one", "um", "uma"}  # only as a multiplier ("one million"): alone it is rarely a target
 
 
@@ -89,12 +113,28 @@ def _first_word_number(text: str) -> tuple[int, int] | None:
     return None
 
 
+def _with_scale(value: int, after: str) -> int:
+    """`10 octillion`, `1.5 million`: digits followed by scale words."""
+    m = _SCALE_AFTER.match(after)
+    if not m:
+        return value
+    scale = 1
+    for w in m.group(2).split():
+        if w.lower() not in _SCALES:
+            break
+        scale *= _SCALES[w.lower()]
+    if scale == 1:
+        return value
+    frac = m.group(1) or ""
+    return (value * 10 ** len(frac) + int(frac or 0)) * scale // 10 ** len(frac)
+
+
 def target_from_text(text: str) -> int | None:
     """The first number in an achievement's description (digits or spelled out, English or Portuguese)."""
     found: list[tuple[int, int]] = []
     m = _DIGITS.search(text or "")
     if m:
-        found.append((m.start(), int(re.sub(r"\D", "", m.group()))))
+        found.append((m.start(), _with_scale(int(re.sub(r"\D", "", m.group())), text[m.end():])))
     word = _first_word_number(text or "")
     if word:
         found.append(word)

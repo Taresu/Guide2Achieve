@@ -201,3 +201,21 @@ def test_progress_tip_only_for_unknown():
     assert progress_tip(Progress(0, 5, "unknown")) == strings.PROGRESS_UNKNOWN_HELP
     assert progress_tip(Progress(1, 5, "manual")) == ""
     assert progress_tip(None) == ""
+
+
+def test_target_digits_with_large_scale_words():
+    from guide2achieve.core.progress import target_from_text
+
+    assert target_from_text("Make 10 octillion cookies just from alchemy labs.") == 10 * 10**27
+    assert target_from_text("Bake 1 undecillion cookies in one ascension.") == 10**36
+    assert target_from_text("Have 1.5 million coins") == 1_500_000
+    assert target_from_text("Asse 2 quatrilhões de cookies") == 2 * 10**15
+    assert target_from_text("Have 150 idleverses.") == 150
+    assert target_from_text("Bake one quintillion cookies") == 10**18
+
+
+def test_huge_targets_keep_the_scale_name():
+    assert Progress(0, 10 * 10**27, "unknown").text() == "?/10 octillion"
+    assert Progress(0, 10**36, "unknown").text() == "?/1 undecillion"
+    assert Progress(3, 15 * 10**17, "manual").text() == "3/1.5 quintillion"
+    assert Progress(0, 999_000_000_000_000, "unknown").text() == "?/999,000,000,000,000"

@@ -169,6 +169,7 @@ MENU_LANGUAGE = "Idioma / Language"
 
 DECIMAL_SEP = ","
 THOUSANDS_SEP = "."
+LARGE_SCALES = (('quatrilhão', 'quatrilhões'), ('quintilhão', 'quintilhões'), ('sextilhão', 'sextilhões'), ('septilhão', 'septilhões'), ('octilhão', 'octilhões'), ('nonilhão', 'nonilhões'), ('decilhão', 'decilhões'), ('undecilhão', 'undecilhões'), ('duodecilhão', 'duodecilhões'), ('tredecilhão', 'tredecilhões'), ('quatuordecilhão', 'quatuordecilhões'), ('quindecilhão', 'quindecilhões'), ('sexdecilhão', 'sexdecilhões'), ('septendecilhão', 'septendecilhões'), ('octodecilhão', 'octodecilhões'), ('novendecilhão', 'novendecilhões'), ('vigintilhão', 'vigintilhões'))
 DATE_FORMAT = "%d/%m/%Y"
 
 MENU_UPDATES = "Atualizações"
