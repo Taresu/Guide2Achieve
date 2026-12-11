@@ -50,3 +50,36 @@ def test_pick_prefers_newest_running_game_with_schema(tmp_path, make_schema, mak
     # 431960 (Wallpaper Engine restarted, no schema) is the newest; game 10 is running
     assert pick_appid(tmp_path, 5, [431960, 10]) == (10, True)
     assert pick_appid(tmp_path, 5, []) == (20, False)
+
+
+def test_rows_carry_steam_progress(tmp_path, make_schema, make_userstats):
+    from guide2achieve.core.progress import Progress
+
+    make_schema(10, [{"stat": 1, "bit": 0, "name": "KILL_100", "progress": {"stat": "kills", "max": 100}}],
+                [{"id": 5, "name": "kills"}])
+    make_userstats(5, 10, {1: {"data": 0}, 5: {"data": 37}})
+    data = load_panel_data(tmp_path, tmp_path, 5, 10, True, Rarity(), "english")
+    assert data.rows[0].progress == Progress(37, 100, "steam")
+
+
+def test_rows_carry_curated_manual_target(tmp_path, make_schema):
+    from guide2achieve.core.progress import ManualProgress, MapEntry, Progress
+
+    make_schema(10, [{"stat": 1, "bit": 0, "name": "BOOKWORM"}])
+    manual = ManualProgress(tmp_path / "manual_progress.json")
+    manual.step(10, "BOOKWORM", 4)
+    data = load_panel_data(tmp_path, tmp_path, 5, 10, True, Rarity(), "english",
+                           progress_map={10: {"BOOKWORM": MapEntry(None, 30)}}, manual=manual)
+    assert data.rows[0].progress == Progress(4, 30, "manual")
+
+
+def test_unlock_clears_manual_count(tmp_path, make_schema, make_userstats):
+    from guide2achieve.core.progress import ManualProgress
+
+    make_schema(10, [{"stat": 1, "bit": 0, "name": "A"}])
+    make_userstats(5, 10, {1: {"data": 1, "times": {0: 7}}})
+    manual = ManualProgress(tmp_path / "manual_progress.json")
+    manual.step(10, "A", 5)
+    data = load_panel_data(tmp_path, tmp_path, 5, 10, True, Rarity(), "english", manual=manual)
+    assert data.rows[0].progress is None
+    assert manual.get(10, "A") == 0

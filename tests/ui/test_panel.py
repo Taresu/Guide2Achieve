@@ -347,3 +347,31 @@ def test_meta_column_fits_the_longest_text(qtbot):
     long = "Unlocked on 2026-11-11"
     assert meta_column_width(fm, ["", ""]) == 130
     assert meta_column_width(fm, ["Common · 90.7%", long]) >= fm.horizontalAdvance(long) + 14
+
+
+def test_row_progress_label(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve import strings
+    from guide2achieve.core.progress import Progress
+
+    w = make(qtbot)
+    row = w.items()[1].row
+    assert w.progress_label(row) == ""
+    assert w.progress_label(replace(row, progress=Progress(37, 100, "steam"))) == "37/100"
+    assert w.progress_label(replace(row, progress=Progress(7, 50, "manual"))) == f"7/50 {strings.PROGRESS_MANUAL_MARK}"
+
+
+def test_rows_with_progress_paint(qtbot):
+    from dataclasses import replace
+
+    from guide2achieve.app.panel_data import PanelData
+    from guide2achieve.core.progress import Progress
+    from tests.helpers import rows3
+
+    rows = [replace(r, progress=Progress(3, 10, "manual")) if r.unlocked_at is None else r for r in rows3()]
+    w = PanelWindow(FakeIcons())
+    qtbot.addWidget(w)
+    w.show_data(PanelData(10, "Test Game", rows, True))
+    w.show()
+    assert not w.grab().isNull()

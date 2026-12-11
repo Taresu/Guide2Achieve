@@ -13,6 +13,7 @@ from guide2achieve.app.api_key import key_path
 from guide2achieve.app.instance import acquire_single_instance
 from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
+from guide2achieve.core.progress import ManualProgress, default_map_path, load_progress_map
 from guide2achieve.app.privacy import clear_pending_data, schedule_data_removal
 from guide2achieve.app.autostart import autostart_command, is_autostart, set_autostart
 from guide2achieve.app.restart import is_restart, restart_app
@@ -128,13 +129,16 @@ def main() -> int:
     # ---- current game panel ----
     rarity = RarityCache(cdir)
     lang = steam_language()
+    progress_map = load_progress_map(default_map_path())
+    manual = ManualProgress(config_dir() / "manual_progress.json")
 
     def load_current():
         newest_first = [appid for appid, _start in reversed(running_games())]
         picked = pick_appid(sdir, user.account_id, newest_first)
         if picked is None:
             return None
-        return load_panel_data(root, sdir, user.account_id, picked[0], picked[1], rarity, lang)
+        return load_panel_data(root, sdir, user.account_id, picked[0], picked[1], rarity, lang,
+                               progress_map=progress_map, manual=manual)
 
     gamepad = GamepadWatcher(settings.pad_combo)
     panel = PanelWindow(IconCache(cdir))

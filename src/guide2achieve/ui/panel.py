@@ -148,7 +148,8 @@ class _Delegate(QStyledItemDelegate):
         parts = [row.band.label if row.band else "", format_percent(row.percent) if row.percent is not None else ""]
         rarity = " · ".join(x for x in parts if x)
         date = format_unlock_date(row.unlocked_at or 0) if done else ""
-        right_w = meta_column_width(QFontMetrics(meta_font), [rarity, date])
+        counter = "" if done else self._panel.progress_label(row)
+        right_w = meta_column_width(QFontMetrics(meta_font), [rarity, date, counter])
         x = icon.right() + 12
         text_w = r.right() - right_w - x
         name_font = _font(14, QFont.DemiBold)
@@ -169,6 +170,17 @@ class _Delegate(QStyledItemDelegate):
         p.drawText(QRect(rx, r.top() + 10, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, rarity)
         if done:
             p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, date)
+        elif counter:
+            p.setPen(TEXT)
+            p.drawText(QRect(rx, r.top() + 32, right_w - 14, 18), Qt.AlignRight | Qt.AlignVCenter, counter)
+            frac = row.progress.fraction()
+            if frac is not None:  # thin bar along the bottom of the row, in the tier's color
+                track = QRect(x, r.bottom() - 5, r.right() - 14 - x, 3)
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(255, 255, 255, 28))
+                p.drawRoundedRect(track, 1.5, 1.5)
+                p.setBrush(QColor(TIER_COLORS[it.tier][0]))
+                p.drawRoundedRect(QRect(track.left(), track.top(), int(track.width() * frac), 3), 1.5, 1.5)
 
 
 def meta_column_width(metrics: QFontMetrics, texts: list[str], minimum: int = 130) -> int:
@@ -376,6 +388,14 @@ class PanelWindow(QWidget):
 
     def header_text(self) -> str:
         return self._header
+
+    @staticmethod
+    def progress_label(row) -> str:
+        """`37/100`; a count the player keeps by hand carries a mark so it isn't mistaken for Steam's."""
+        prog = row.progress
+        if prog is None:
+            return ""
+        return f"{prog.text()} {strings.PROGRESS_MANUAL_MARK}" if prog.source == "manual" else prog.text()
 
     def items(self) -> list[ViewItem]:
         return self._model.items

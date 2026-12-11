@@ -6,10 +6,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from guide2achieve.core.panel_model import AchievementRow, build_rows
+from guide2achieve.core.progress import ManualProgress, MapEntry, resolve_progress
 from guide2achieve.steam.paths import game_name
-from guide2achieve.steam.schema import load_schema, schema_path
+from guide2achieve.steam.schema import load_schema, load_stat_defs, schema_path
 from guide2achieve.steam.userstats import (
-    UserStatsError, load_unlocks, parse_userstats_name, userstats_path,
+    UserStatsError, load_stat_values, load_unlocks, parse_userstats_name, userstats_path,
 )
 
 
@@ -45,14 +46,23 @@ def pick_appid(sdir: Path, account_id: int, running) -> tuple[int, bool] | None:
 
 
 def load_panel_data(root: Path, sdir: Path, account_id: int, appid: int, is_running: bool,
-                    rarity, lang: str) -> PanelData:
+                    rarity, lang: str, progress_map: dict[int, dict[str, MapEntry]] | None = None,
+                    manual: ManualProgress | None = None) -> PanelData:
     defs = load_schema(schema_path(sdir, appid), appid)
+    stats_file = userstats_path(sdir, account_id, appid)
     try:
-        unlocks = load_unlocks(userstats_path(sdir, account_id, appid))
+        unlocks = load_unlocks(stats_file)
+        values = load_stat_values(stats_file)
     except UserStatsError:
-        unlocks = {}
+        unlocks, values = {}, {}
+    if manual is not None:  # an unlocked achievement no longer needs the player's own count
+        for d in defs:
+            if (d.stat_id, d.bit) in unlocks:
+                manual.clear(appid, d.api_name)
+    progress = resolve_progress(defs, load_stat_defs(schema_path(sdir, appid), appid), values, unlocks,
+                                (progress_map or {}).get(appid, {}), manual.for_app(appid) if manual else {})
     try:
         percentages = rarity.percentages(appid)
     except Exception:
         percentages = {}
-    return PanelData(appid, game_name(root, appid), build_rows(defs, unlocks, percentages, lang), is_running)
+    return PanelData(appid, game_name(root, appid), build_rows(defs, unlocks, percentages, lang, progress), is_running)

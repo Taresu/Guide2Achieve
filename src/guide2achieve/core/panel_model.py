@@ -9,6 +9,7 @@ from enum import Enum
 from typing import Literal
 
 from guide2achieve import strings
+from guide2achieve.core.progress import Progress
 from guide2achieve.core.tiers import RarityBand, Tier, band_for, tier_for
 from guide2achieve.steam.schema import AchievementDef
 from guide2achieve.steam.userstats import Unlocks
@@ -28,6 +29,7 @@ class AchievementRow:
     band: RarityBand | None
     icon: str
     icon_gray: str
+    progress: Progress | None = None
 
 
 @dataclass(frozen=True)
@@ -69,8 +71,9 @@ class ViewItem:
     collapsed: bool = False
 
 
-def build_rows(defs: list[AchievementDef], unlocks: Unlocks,
-               percentages: dict[str, float], lang: str) -> list[AchievementRow]:
+def build_rows(defs: list[AchievementDef], unlocks: Unlocks, percentages: dict[str, float], lang: str,
+               progress: dict[str, Progress] | None = None) -> list[AchievementRow]:
+    progress = progress or {}
     rows = []
     for d in defs:
         pct = percentages.get(d.api_name)
@@ -78,6 +81,7 @@ def build_rows(defs: list[AchievementDef], unlocks: Unlocks,
             api_name=d.api_name, name=d.name(lang), desc=d.desc(lang), hidden=d.hidden,
             unlocked_at=unlocks.get((d.stat_id, d.bit)), percent=pct,
             tier=tier_for(pct), band=band_for(pct), icon=d.icon, icon_gray=d.icon_gray,
+            progress=progress.get(d.api_name),
         ))
     return rows
 
