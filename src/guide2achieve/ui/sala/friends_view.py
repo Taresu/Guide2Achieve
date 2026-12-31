@@ -18,7 +18,7 @@ from guide2achieve.services.library_db import GameRow
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.ui.sala.cards import ACCENT, COVER_RATIO, MUTED, TEXT, Card, CardPage, Section, font
 from guide2achieve.ui.sala.hints import UP_DOWN, Hint, confirm
-from guide2achieve.ui.sala.spacewar import SPACEWAR, outside_action, outside_url
+from guide2achieve.ui.sala.spacewar import SPACEWAR, draw_spacewar_icon, outside_action, outside_url
 from guide2achieve.ui.trophies import trophy_pixmap
 
 POPULAR = 6
@@ -79,6 +79,9 @@ class _FriendCard(Card):
     def _game_icon(self, p: QPainter, r: QRect, g: FriendGame) -> None:
         clip = QPainterPath()
         clip.addRoundedRect(QRectF(r), 4, 4)
+        if g.appid == SPACEWAR:
+            draw_spacewar_icon(p, r, clip)
+            return
         pm = self._v.icons.get(g.appid, g.icon)
         if pm is None or pm.isNull():
             p.fillPath(clip, QColor(255, 255, 255, 26))

@@ -65,3 +65,19 @@ def draw_spacewar(p: QPainter, r: QRect, clip: QPainterPath) -> None:
         x, y = w * (0.22 + t * 0.56), h * (0.68 - t * 0.38)
         p.drawEllipse(QPointF(x, y), unit * 0.13, unit * 0.13)
     p.restore()
+
+
+def draw_spacewar_icon(p: QPainter, r: QRect, clip: QPainterPath) -> None:
+    """The small square version: one ship and its torpedo."""
+    size = r.width()
+    p.save()
+    p.fillPath(clip, QColor("#050b14"))
+    p.setPen(QPen(QColor(141, 255, 176, 90), 1))
+    p.setBrush(Qt.NoBrush)
+    p.drawPath(clip)  # keeps the dark square visible on the dark card
+    p.translate(r.topLeft())
+    p.setPen(Qt.NoPen)
+    p.setBrush(_GREEN)
+    _ship(p, size * 0.42, size * 0.58, -45, size * 0.25, wedge=True)
+    p.drawEllipse(QPointF(size * 0.80, size * 0.20), size * 0.07, size * 0.07)
+    p.restore()

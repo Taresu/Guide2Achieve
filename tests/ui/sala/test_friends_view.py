@@ -116,3 +116,12 @@ def test_spacewar_gets_its_own_cover_and_explanation(qtbot, view):
     assert card.action() == strings.NAV_SPACEWAR
     qtbot.mouseClick(card, Qt.LeftButton)
     assert view.opened == ["https://partner.steamgames.com/doc/sdk/api/example"]
+
+
+def test_spacewar_has_a_small_icon_in_the_friend_row(view):
+    war = FriendGame(480, "Spacewar", 90, 0, 5)
+    view.set_data(FriendsData((Friend("1", "Ana", "", True, 0, None, games=(FriendGame(1, "Other", 95, 1, 2), war), loaded=True),), False))
+    img = view.section("online").cards()[0].grab().toImage()
+    pixels = [img.pixelColor(x, y) for x in range(12, 32) for y in range(85, 105)]
+    assert any(c.green() > 200 and c.red() < 180 for c in pixels)       # the green ship
+    assert sum(c.lightness() < 40 for c in pixels) > len(pixels) / 2     # on a dark sky, whatever was drawn before
