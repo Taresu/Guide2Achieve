@@ -96,7 +96,7 @@ def test_friends_read_only_what_the_app_uses():
                     b'"gameextrainfo":"Emulator"}]}}')
         if "steamid=8" in url:
             return b'{"response":{}}'
-        return b'{"response":{"total_count":1,"games":[{"appid":10,"name":"Hades","playtime_2weeks":90}]}}'
+        return b'{"response":{"total_count":1,"games":[{"appid":10,"name":"Hades","playtime_2weeks":90,"img_icon_url":"abc"}]}}'
 
     api = SteamApi("SECRETKEY", 1, get=get)
     assert api.friend_ids() == ["7"]
@@ -104,7 +104,7 @@ def test_friends_read_only_what_the_app_uses():
     assert (ana.name, ana.online, ana.appid, ana.game) == ("Ana", True, 10, "Hades")
     assert (bia.online, bia.appid, bia.game) == (False, 0, "Emulator")          # not a Steam app
     assert "Private" not in repr(ana) and "BR" not in repr(ana)
-    assert [(g.name, g.minutes) for g in api.recently_played("7")] == [("Hades", 90)]
+    assert [(g.name, g.minutes, g.icon) for g in api.recently_played("7")] == [("Hades", 90, "abc.jpg")]
     assert api.recently_played("8") is None                                      # details not visible
 
 

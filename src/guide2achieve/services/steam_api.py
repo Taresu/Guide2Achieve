@@ -47,6 +47,7 @@ class RecentGame:
     appid: int
     name: str
     minutes: int  # in the last 2 weeks
+    icon: str = ""  # file name of the small square game icon
 
 
 @dataclass(frozen=True)
@@ -151,7 +152,8 @@ class SteamApi:
         resp = self._call("IPlayerService/GetRecentlyPlayedGames/v1/", steamid=steamid, count=0).get("response", {})
         if "total_count" not in resp:
             return None
-        return [RecentGame(int(g["appid"]), str(g.get("name", "")), int(g.get("playtime_2weeks", 0)))
+        return [RecentGame(int(g["appid"]), str(g.get("name", "")), int(g.get("playtime_2weeks", 0)),
+                           f"{g['img_icon_url']}.jpg" if g.get("img_icon_url") else "")
                 for g in resp.get("games", [])]
 
     def schema(self, appid: int) -> list[SchemaAchievement]:

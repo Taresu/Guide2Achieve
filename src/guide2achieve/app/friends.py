@@ -27,6 +27,7 @@ class FriendGame:
     minutes: int = 0  # in the last 2 weeks
     unlocked: int | None = None  # None = not known (still loading, private or no achievements)
     total: int = 0
+    icon: str = ""
 
     @property
     def complete(self) -> bool:
@@ -177,9 +178,9 @@ class FriendsFeed:
                     self._load_progress(p, appid)
                     yield
 
-    def _game(self, p: Player, appid: int, name: str, minutes: int) -> FriendGame:
+    def _game(self, p: Player, appid: int, name: str, minutes: int, icon: str = "") -> FriendGame:
         value = self._progress.get((p.steamid, appid), (0, None))[1]
-        return FriendGame(appid, name, minutes, *(value or (None, 0)))
+        return FriendGame(appid, name, minutes, *(value or (None, 0)), icon)
 
     def snapshot(self, loading: bool = False) -> FriendsData:
         out = []
@@ -188,11 +189,11 @@ class FriendsFeed:
             games = recent[1] if recent and recent[1] else []
             playing = None
             if p.game:
-                minutes = next((g.minutes for g in games if g.appid == p.appid), 0)
-                playing = self._game(p, p.appid, p.game, minutes)
+                minutes, icon = next(((g.minutes, g.icon) for g in games if g.appid == p.appid), (0, ""))
+                playing = self._game(p, p.appid, p.game, minutes, icon)
             _g, since, exact = self._sessions.get(p.steamid, (0, 0.0, False))
             out.append(Friend(p.steamid, p.name, p.avatar_url, p.online, p.last_seen, playing, since, exact,
-                              tuple(self._game(p, g.appid, g.name, g.minutes) for g in games),
+                              tuple(self._game(p, g.appid, g.name, g.minutes, g.icon) for g in games),
                               recent is not None, recent is not None and recent[1] is None))
         return FriendsData(tuple(out), loading)
 

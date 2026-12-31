@@ -76,6 +76,18 @@ class _FriendCard(Card):
             p.setBrush(GREEN if f.playing is not None else ACCENT)
             p.drawEllipse(QRect(r.right() - 10, r.bottom() - 10, 11, 11))
 
+    def _game_icon(self, p: QPainter, r: QRect, g: FriendGame) -> None:
+        clip = QPainterPath()
+        clip.addRoundedRect(QRectF(r), 4, 4)
+        pm = self._v.icons.get(g.appid, g.icon)
+        if pm is None or pm.isNull():
+            p.fillPath(clip, QColor(255, 255, 255, 26))
+            return
+        p.save()
+        p.setClipPath(clip)
+        p.drawPixmap(r, pm)
+        p.restore()
+
 
 class _PlayingCard(_FriendCard):
     """A friend with a game open, next to the player's own progress in it."""
@@ -103,6 +115,8 @@ class _PlayingCard(_FriendCard):
         self._text(p, QRect(w - sw - 12, 10, sw, 36), session, small, GREEN, Qt.AlignRight)
         cover = QRect(12, 56, int(74 / COVER_RATIO), 74)
         self._cover(p, cover, g.appid)
+        if self._v.covers.get(g.appid, "cover") is None:  # some games have no cover
+            self._game_icon(p, QRect(cover.center().x() - 16, cover.center().y() - 16, 32, 32), g)
         x = cover.right() + 14
         cw = w - x - 14
         self._text(p, QRect(x, 54, cw, 20), game, font(13, QFont.DemiBold), TEXT)
@@ -173,7 +187,8 @@ class _FriendGamesCard(_FriendCard):
                 self._bar(p, QRect(right - 40, y + 8, 40, 5), g.unlocked / g.total)
             self._text(p, QRect(right - 112, y, 64, 20), count, small, TEXT, Qt.AlignRight)
             self._text(p, QRect(right - 182, y, 66, 20), hours, small, MUTED, Qt.AlignRight)
-            self._text(p, QRect(12, y, right - 182 - 16, 20), name, small, TEXT)
+            self._game_icon(p, QRect(12, y, 20, 20), g)
+            self._text(p, QRect(40, y, right - 182 - 44, 20), name, small, TEXT)
 
 
 class _PopularCard(Card):
