@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from PySide6.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt
+from PySide6.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QListView, QStackedWidget, QStyledItemDelegate, QVBoxLayout, QWidget,
@@ -17,6 +17,7 @@ from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.ui.panel import PanelWindow
 from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons, rows_from_achs, stats_from_game
+from guide2achieve.ui.sala.hints import LEFT_RIGHT, UP_DOWN, Hint, confirm
 from guide2achieve.ui.tier_bar import TIER_COLORS, remaining_color
 from guide2achieve.core.panel_model import tier_segments
 
@@ -59,7 +60,7 @@ class _Delegate(QStyledItemDelegate):
         r = option.rect.adjusted(4, 4, -4, -4)
         p.save()
         p.setRenderHint(QPainter.Antialiasing)
-        selected = index.row() == self._v.current_index()
+        selected = index.row() == self._v.current_index() and self._v.nav_focus
         p.setPen(QColor("#9fb4ff") if selected else Qt.NoPen)
         p.setBrush(QColor(255, 255, 255, 18))
         p.drawRoundedRect(r, 8, 8)
@@ -99,6 +100,8 @@ class _Delegate(QStyledItemDelegate):
 
 
 class GamesView(QWidget):
+    view_changed = Signal()  # a game was opened or closed
+
     def __init__(self, icons, covers, seen=None) -> None:
         super().__init__()
         self.setStyleSheet(STYLE)
@@ -109,6 +112,7 @@ class GamesView(QWidget):
         self._all: list[GameRow] = []
         self._achs = []
         self._index = 0
+        self.nav_focus = True  # False while the arrows move in the menu
         self._stack = QStackedWidget()
         grid_page = QWidget()
         gl = QVBoxLayout(grid_page)
@@ -135,13 +139,15 @@ class GamesView(QWidget):
         self._grid.setGridSize(CELL)
         self._grid.setModel(self._model)
         self._grid.setItemDelegate(_Delegate(self))
-        self._grid.clicked.connect(lambda idx: self._select(idx.row()))
-        self._grid.doubleClicked.connect(lambda idx: self.open_game(self._model.games[idx.row()].appid))
+        self._grid.setFocusPolicy(Qt.NoFocus)  # the window handles the keys
+        self._grid.viewport().setCursor(Qt.PointingHandCursor)
+        self._grid.clicked.connect(self._on_click)
         gl.addWidget(self._grid, 1)
         self.panel = PanelWindow(icons, embedded=True, seen=seen)
         self.panel.back_requested.connect(self.show_grid)
         self._stack.addWidget(grid_page)
         self._stack.addWidget(self.panel)
+        self._stack.currentChanged.connect(lambda _i: self.view_changed.emit())
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(self._stack)
@@ -222,6 +228,10 @@ class GamesView(QWidget):
     def _cols(self) -> int:
         return max(1, self._grid.viewport().width() // CELL.width())
 
+    def _on_click(self, idx) -> None:
+        self._select(idx.row())
+        self.open_game(self._model.games[idx.row()].appid)
+
     def _select(self, i: int) -> None:
         n = len(self._model.games)
         if n:
@@ -229,11 +239,29 @@ class GamesView(QWidget):
             self._grid.scrollTo(self._model.index(self._index))
             self._grid.viewport().update()
 
-    def handle_nav(self, action: NavAction) -> None:
+    def nav_enter(self) -> None:
+        self.nav_focus = True
+        self._grid.viewport().update()
+
+    def nav_leave(self) -> None:
+        self.nav_focus = False
+        self._grid.viewport().update()
+
+    def nav_hints(self) -> list[Hint]:
+        if self.showing_game():
+            return [(UP_DOWN, strings.NAV_MOVE), confirm(strings.NAV_DETAILS), (LEFT_RIGHT, strings.NAV_FILTER),
+                    ((NavAction.SORT,), strings.NAV_SORT), ((NavAction.REVERSE,), strings.NAV_REVERSE),
+                    ((NavAction.REVEAL_ALL,), strings.NAV_REVEAL)]
+        return [(UP_DOWN, strings.NAV_MOVE), confirm(), ((NavAction.REVEAL_ALL,), strings.NAV_FILTER),
+                ((NavAction.SORT,), strings.NAV_SORT), ((NavAction.REVERSE,), strings.NAV_REVERSE)]
+
+    def handle_nav(self, action: NavAction) -> bool:
         if self.showing_game():
             self.panel.handle_nav(action)
-            return
+            return True
         cols = self._cols()
+        if action is NavAction.BACK or (action is NavAction.LEFT and self._index % cols == 0):
+            return False
         moves = {NavAction.LEFT: -1, NavAction.RIGHT: 1, NavAction.UP: -cols, NavAction.DOWN: cols}
         if action in moves:
             self._select(self._index + moves[action])
@@ -246,3 +274,4 @@ class GamesView(QWidget):
         elif action is NavAction.REVEAL_ALL:
             keys = list(strings.GAMES_FILTERS)
             self.set_filter(keys[(keys.index(self.filt) + 1) % len(keys)])
+        return True

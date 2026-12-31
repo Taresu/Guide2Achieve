@@ -69,11 +69,14 @@ class _Delegate(QStyledItemDelegate):
         p.save()
         p.setRenderHint(QPainter.Antialiasing)
         p.setPen(Qt.NoPen)
+        if selected and self.parent().nav_focus:  # the arrows are moving here
+            p.setPen(QPen(color, 2))
         if selected or hover:
             tint = QColor(color) if selected else QColor(255, 255, 255)
             tint.setAlpha(38 if selected else 14)
             p.setBrush(tint)
             p.drawRoundedRect(box, 8, 8)
+        p.setPen(Qt.NoPen)
         if selected:
             p.setBrush(color)
             p.drawRoundedRect(QRect(box.left(), box.top() + 9, 3, box.height() - 18), 1.5, 1.5)
@@ -96,6 +99,7 @@ class _Delegate(QStyledItemDelegate):
 class Sidebar(QListWidget):
     def __init__(self, titles: list[str]) -> None:
         super().__init__()
+        self.nav_focus = False
         for title in titles:
             item = QListWidgetItem(title)
             item.setToolTip(title)  # a large system font may cut the longest one
@@ -108,3 +112,7 @@ class Sidebar(QListWidget):
         self.setItemDelegate(_Delegate(self))
         self.setStyleSheet("QListWidget { background: rgba(255,255,255,0.04); padding-top: 12px; border: none;"
                            " outline: none; }")
+
+    def set_nav_focus(self, on: bool) -> None:
+        self.nav_focus = on
+        self.viewport().update()

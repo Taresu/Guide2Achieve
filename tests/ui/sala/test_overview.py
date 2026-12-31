@@ -102,9 +102,9 @@ def test_click_arrows_and_controller_open_games(qtbot):
     v.open_game.connect(opened.append)
     qtbot.mouseClick(v.section("reach").cards()[0], Qt.LeftButton)
     assert opened == [1]
-    qtbot.keyClick(v, Qt.Key_Down)
+    v.handle_nav(NavAction.DOWN)
     assert v.selected_card() is v.section("continue").cards()[0]
-    qtbot.keyClick(v, Qt.Key_Down)
+    v.handle_nav(NavAction.DOWN)
     v.handle_nav(NavAction.RIGHT)
     assert v.selected_card() is v.section("reach").cards()[1]
     v.set_data(("Fire", None), *library())                    # a refresh keeps the selection

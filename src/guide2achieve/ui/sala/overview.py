@@ -20,6 +20,7 @@ from guide2achieve.services.library_db import AchRow, GameRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons, shown_description, shown_name
+from guide2achieve.ui.sala.hints import UP_DOWN, Hint, confirm
 from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
 from guide2achieve.ui.text_paint import rarity_color
 from guide2achieve.ui.tier_bar import TIER_COLORS
@@ -32,8 +33,6 @@ COVER_RATIO = 215 / 460
 TEXT = QColor(238, 240, 246)
 MUTED = QColor(255, 255, 255, 160)
 ACCENT = QColor("#9fb4ff")
-_ARROWS = {Qt.Key_Left: NavAction.LEFT, Qt.Key_Right: NavAction.RIGHT, Qt.Key_Up: NavAction.UP,
-           Qt.Key_Down: NavAction.DOWN, Qt.Key_Return: NavAction.CONFIRM, Qt.Key_Enter: NavAction.CONFIRM}
 
 
 def _font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
@@ -418,7 +417,6 @@ class OverviewView(QWidget):
         super().__init__()
         self.setObjectName("overview")
         self.setStyleSheet(STYLE + "QScrollArea, #ovbody { background: transparent; border: none; }" + SCROLLBAR_STYLE)
-        self.setFocusPolicy(Qt.StrongFocus)
         self.icons = IconLoader(icons, 48)
         self.covers = IconLoader(CoverIcons(covers), 460)
         self.reveal_all = False
@@ -524,35 +522,43 @@ class OverviewView(QWidget):
         if card in self._rows()[0]:
             self._scroll.verticalScrollBar().setValue(0)  # the profile has no card: show it with the first row
 
-    def handle_nav(self, action: NavAction) -> None:
+    def nav_enter(self) -> None:
         rows = self._rows()
-        if not rows:
-            return
+        if rows and self._selected is None:
+            self._select(rows[0][0])
+
+    def nav_leave(self) -> None:
+        if self._selected is not None:
+            self._selected.selected = False
+            self._selected.update()
+            self._selected = None
+
+    def nav_hints(self) -> list[Hint]:
+        return [(UP_DOWN, strings.NAV_MOVE), confirm()]
+
+    def handle_nav(self, action: NavAction) -> bool:
+        """False: nothing to do here (the window then goes to the menu on ← or Back)."""
+        rows = self._rows()
+        if not rows or action is NavAction.BACK:
+            return False
         if action is NavAction.CONFIRM:
             if self._selected is not None:
                 self.open_game.emit(self._selected.appid())
-            return
+            return True
         if action not in (NavAction.LEFT, NavAction.RIGHT, NavAction.UP, NavAction.DOWN):
-            return
+            return True
         if self._selected is None:
             self._select(rows[0][0])
-            return
+            return True
         y = next(i for i, row in enumerate(rows) if self._selected in row)
         x = rows[y].index(self._selected)
         if action in (NavAction.LEFT, NavAction.RIGHT):
+            if x == 0 and action is NavAction.LEFT:
+                return False
             x += -1 if action is NavAction.LEFT else 1
             self._select(rows[y][max(0, min(x, len(rows[y]) - 1))])
-            return
+            return True
         target = rows[max(0, min(y + (-1 if action is NavAction.UP else 1), len(rows) - 1))]
         center = self._selected.geometry().center().x()
         self._select(min(target, key=lambda c: abs(c.geometry().center().x() - center)))
-
-    def keyPressEvent(self, e) -> None:  # noqa: N802
-        if e.key() in _ARROWS and not e.modifiers() & Qt.ControlModifier:
-            self.handle_nav(_ARROWS[e.key()])
-        else:
-            super().keyPressEvent(e)
-
-    def showEvent(self, e) -> None:  # noqa: N802
-        super().showEvent(e)
-        self.setFocus()
+        return True

@@ -20,6 +20,7 @@ from guide2achieve.ui.rarity import RarityCombo, populate_rarity_filter
 from guide2achieve.core.progress import highlight_parts, progress_tip
 from guide2achieve.ui.text_paint import rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
 from guide2achieve.ui.sala.common import CoverIcons, LINK, STYLE, desc_visible, progress_text, secrets_link, shown_description, shown_name, stats_from_game
+from guide2achieve.ui.sala.hints import LEFT_RIGHT, UP_DOWN, Hint, confirm
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
 
 Mode = Literal["game", "overall"]
@@ -213,7 +214,8 @@ class NextView(QWidget):
         self._list.setVerticalScrollMode(QListWidget.ScrollPerPixel)
         self._list.setMouseTracking(True)
         self._list.setItemDelegate(_OverallDelegate(self))
-        self._list.itemActivated.connect(lambda _i: self._confirm())
+        self._list.setFocusPolicy(Qt.NoFocus)  # the window handles the keys
+        self._list.viewport().setCursor(Qt.PointingHandCursor)
         self._list.itemClicked.connect(self._on_item_clicked)
         self._list.currentRowChanged.connect(lambda r: setattr(self, "_index", max(0, r)))
         lay.addWidget(self._list, 1)
@@ -248,6 +250,8 @@ class NextView(QWidget):
         if a is not None and not desc_visible(a, self.revealed, self.reveal_all):  # a click reveals this one only
             self.revealed.add((a.appid, a.api_name))
             self._rebuild()
+        else:
+            self._confirm()
 
     def set_mode(self, mode: Mode) -> None:
         self.mode = mode
@@ -331,7 +335,22 @@ class NextView(QWidget):
         if self._entries:
             self.open_game.emit(self._entries[self._index][0])
 
-    def handle_nav(self, action: NavAction) -> None:
+    def nav_enter(self) -> None:
+        if self._entries:
+            self._list.setCurrentRow(self._index)
+            self._list.currentItem().setSelected(True)
+
+    def nav_leave(self) -> None:
+        self._list.clearSelection()
+
+    def nav_hints(self) -> list[Hint]:
+        extra = (((NavAction.REVEAL_ALL,), strings.NAV_HIDE) if self.mode == "game"
+                 else ((NavAction.SORT,), strings.NAV_STARTED))
+        return [(UP_DOWN, strings.NAV_MOVE), confirm(), (LEFT_RIGHT, strings.NAV_MODE), extra]
+
+    def handle_nav(self, action: NavAction) -> bool:
+        if action is NavAction.BACK:
+            return False
         n = len(self._entries)
         if action is NavAction.UP and n:
             self._index = max(0, self._index - 1)
@@ -347,3 +366,4 @@ class NextView(QWidget):
             self.hide_game_at(self._index)
         elif action is NavAction.CONFIRM:
             self._confirm()
+        return True

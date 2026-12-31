@@ -6,9 +6,11 @@ import time
 
 from PySide6.QtCore import QTimer
 
+from guide2achieve import strings
 from guide2achieve.core.panel_model import format_ago
 from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
+from guide2achieve.ui.sala.hints import UP_DOWN, Hint, confirm
 from guide2achieve.ui.sala.missing_view import MissingView
 
 _NAV = (NavAction.UP, NavAction.DOWN, NavAction.CONFIRM, NavAction.REVERSE)
@@ -32,6 +34,8 @@ class RecentView(MissingView):
     def progress_text_for(a: AchRow) -> str:
         return format_ago(a.unlocked_at or 0, time.time())
 
-    def handle_nav(self, action: NavAction) -> None:
-        if action in _NAV:
-            super().handle_nav(action)
+    def nav_hints(self) -> list[Hint]:
+        return [(UP_DOWN, strings.NAV_MOVE), confirm(), ((NavAction.REVERSE,), strings.NAV_REVERSE)]
+
+    def handle_nav(self, action: NavAction) -> bool:
+        return action in _NAV and super().handle_nav(action)

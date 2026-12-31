@@ -24,6 +24,7 @@ from guide2achieve.steam.account import SteamUser
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.sala.common import BG, STYLE
 from guide2achieve.ui.sala.games_view import GamesView
+from guide2achieve.ui.sala.hints import PAGES, UP_DOWN, HintBar
 from guide2achieve.ui.sala.missing_view import MissingView
 from guide2achieve.ui.sala.next_view import NextView
 from guide2achieve.ui.sala.overview import OverviewView
@@ -31,6 +32,11 @@ from guide2achieve.ui.sala.recent_view import RecentView
 from guide2achieve.ui.sala.sidebar import Sidebar
 
 SYNC_EVERY_S = 6 * 3600
+PAGE_STEP = 8
+_KEYS = {Qt.Key_Left: NavAction.LEFT, Qt.Key_Right: NavAction.RIGHT, Qt.Key_Up: NavAction.UP,
+         Qt.Key_Down: NavAction.DOWN, Qt.Key_Return: NavAction.CONFIRM, Qt.Key_Enter: NavAction.CONFIRM,
+         Qt.Key_Escape: NavAction.BACK, Qt.Key_F2: NavAction.REVERSE, Qt.Key_F3: NavAction.SORT,
+         Qt.Key_F4: NavAction.REVEAL_ALL}
 CARD_W = 620
 
 
@@ -119,6 +125,9 @@ class SalaWindow(QMainWindow):
         self._worker: SyncWorker | None = None
         self._key_skipped = False
         self._active = False
+        self._in_menu = False  # the arrows move in the menu (True) or in the page (False)
+        self._pad = False      # last input came from the controller: the command bar shows its buttons
+        self.setFocusPolicy(Qt.StrongFocus)
         root = QWidget()
         root.setObjectName("root")
         outer = QHBoxLayout(root)
@@ -164,9 +173,15 @@ class SalaWindow(QMainWindow):
         self._outer_stack.addWidget(self._key_page)
         self._outer_stack.addWidget(self._pages)
         right.addWidget(self._outer_stack, 1)
+        self._hints = HintBar()
+        self._hints.triggered.connect(self._on_hint)
+        right.addWidget(self._hints)
         outer.addLayout(right, 1)
         self.setCentralWidget(root)
-        self._sidebar.currentRowChanged.connect(self._pages.setCurrentIndex)
+        self._sidebar.currentRowChanged.connect(self._on_section)
+        self._sidebar.itemClicked.connect(lambda _i: self._set_in_menu(False))
+        self.games.view_changed.connect(self._focus_page)
+        self._outer_stack.currentChanged.connect(lambda _i: self._focus_page())
         self._sidebar.setCurrentRow(0)
         self.overview.see_all.connect(self._see_all)
         for v in (self.overview, self.recent, self.next, self.missing):
@@ -359,6 +374,7 @@ class SalaWindow(QMainWindow):
         return self._sidebar.currentRow()
 
     def _show_page(self, page: QWidget) -> None:
+        self._set_in_menu(False)
         self._sidebar.setCurrentRow(self._pages.indexOf(page))
 
     def open_game(self, appid: int) -> None:
@@ -366,6 +382,7 @@ class SalaWindow(QMainWindow):
             self.refresh_from_db()  # sync just finished: the grid doesn't have the game yet
         self._show_page(self.games)
         self.games.open_game(appid)
+        self._focus_page()
 
     def _set_reveal_secrets(self, on: bool) -> None:
         """The choice to show hidden achievements is shared by both lists and kept between sessions."""
@@ -392,13 +409,66 @@ class SalaWindow(QMainWindow):
             step = -1 if action is NavAction.PREV_TAB else 1
             self._sidebar.setCurrentRow((self.section() + step) % self._sidebar.count())
             return
+        if self._in_menu:
+            if action in (NavAction.UP, NavAction.DOWN):
+                row = self.section() + (-1 if action is NavAction.UP else 1)
+                self._sidebar.setCurrentRow(max(0, min(row, self._sidebar.count() - 1)))
+            elif action in (NavAction.RIGHT, NavAction.CONFIRM):
+                self._set_in_menu(False)
+                self._pages.currentWidget().nav_enter()
+            return
+        if not self._pages.currentWidget().handle_nav(action) and action in (NavAction.LEFT, NavAction.BACK):
+            self._set_in_menu(True)
+        self._update_hints()
+
+    def in_menu(self) -> bool:
+        return self._in_menu
+
+    def _set_in_menu(self, on: bool) -> None:
+        self._in_menu = on
+        self._sidebar.set_nav_focus(on)
         page = self._pages.currentWidget()
-        if hasattr(page, "handle_nav"):
-            page.handle_nav(action)
+        if on:
+            page.nav_leave()
+        elif page is not self.overview:  # its first card is highlighted only once the arrows are used
+            page.nav_enter()
+        self._focus_page()
+
+    def _on_section(self, row: int) -> None:
+        self._pages.setCurrentIndex(row)
+        page = self._pages.currentWidget()
+        if self._in_menu:
+            page.nav_leave()
+        elif page is not self.overview:
+            page.nav_enter()
+        self._focus_page()
+
+    def _focus_page(self) -> None:
+        """Keys go to this window, or to the game page while one is open."""
+        self._hints.setVisible(not self.key_card_visible())
+        if not self.key_card_visible():
+            game = self._pages.currentWidget() is self.games and self.games.showing_game() and not self._in_menu
+            (self.games.panel if game else self).setFocus()
+        self._update_hints()
+
+    def _update_hints(self) -> None:
+        if self._in_menu:
+            hints = [(UP_DOWN, strings.NAV_CHOOSE_PAGE), ((NavAction.CONFIRM,), strings.NAV_ENTER)]
+        else:
+            game = self._pages.currentWidget() is self.games and self.games.showing_game()
+            hints = [*self._pages.currentWidget().nav_hints(),
+                     ((NavAction.BACK,), strings.NAV_BACK if game else strings.NAV_MENU), (PAGES, strings.NAV_PAGES)]
+        self._hints.set_hints(hints, self._pad)
+
+    def _on_hint(self, action: NavAction) -> None:
+        self.handle_nav(action)
+        self._focus_page()
 
     def _on_pad_nav(self, action) -> None:
         if self._active and self.isVisible():
+            self._pad = True
             self.handle_nav(action)
+            self._update_hints()
 
     def set_active(self, active: bool) -> None:
         self._active = active
@@ -414,7 +484,22 @@ class SalaWindow(QMainWindow):
             self.handle_nav(NavAction.PREV_TAB if e.key() == Qt.Key_Backtab or e.modifiers() & Qt.ShiftModifier
                             else NavAction.NEXT_TAB)
             return
-        super().keyPressEvent(e)
+        page = self._pages.currentWidget()
+        if self.key_card_visible():
+            super().keyPressEvent(e)
+        elif e.key() == Qt.Key_F and e.modifiers() & Qt.ControlModifier and hasattr(page, "focus_search"):
+            page.focus_search()
+        elif e.key() == Qt.Key_Escape and self.focusWidget() is not self:
+            self._focus_page()  # leaves the search field or a filter first
+        elif e.key() in _KEYS:
+            self._pad = False
+            self.handle_nav(_KEYS[e.key()])
+            self._update_hints()
+        elif e.key() in (Qt.Key_PageUp, Qt.Key_PageDown) and not self._in_menu:
+            for _ in range(PAGE_STEP):
+                self.handle_nav(NavAction.UP if e.key() == Qt.Key_PageUp else NavAction.DOWN)
+        else:
+            super().keyPressEvent(e)
 
     def closeEvent(self, e) -> None:  # noqa: N802
         if self._worker is not None:

@@ -25,6 +25,7 @@ from guide2achieve.ui.text_paint import (
 )
 from guide2achieve.ui.text_paint import MarkClicks, rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
 from guide2achieve.ui.sala.common import desc_visible, progress_text, secrets_link, shown_description, shown_name
+from guide2achieve.ui.sala.hints import LEFT_RIGHT, UP_DOWN, Hint, confirm
 from guide2achieve.ui.tier_bar import TIER_COLORS
 
 Filt = Literal["pending", "all", "unlocked"]
@@ -115,7 +116,7 @@ class _Delegate(QStyledItemDelegate):
         p.save()
         p.setRenderHint(QPainter.Antialiasing)
         light, _b, dark = TIER_COLORS[a.tier]
-        if index.row() == self._v.current_index():
+        if index.row() == self._v.current_index() and self._v.nav_focus:
             c = QColor(dark)
             c.setAlpha(220)
             p.setPen(QColor(light))
@@ -199,6 +200,7 @@ class MissingView(MarkClicks, QWidget):
         self.mode: Literal["list", "compact"] = "list"
         self.query = ""
         self._index = 0
+        self.nav_focus = True  # False while the arrows move in the menu
         self.revealed: set[tuple[int, str]] = set()
         self.reveal_all = False
         self._model = MissingModel()
@@ -255,8 +257,9 @@ class MissingView(MarkClicks, QWidget):
         self._list.setItemDelegate(_Delegate(self))
         self._list.setUniformItemSizes(True)
         self._list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self._list.setFocusPolicy(Qt.NoFocus)  # the window handles the keys
+        self._list.viewport().setCursor(Qt.PointingHandCursor)
         self._list.clicked.connect(self._on_click)
-        self._list.doubleClicked.connect(lambda idx: self._confirm())
         lay.addWidget(self._list, 1)
         self.icons.ready.connect(self._list.viewport().update)
         self.setStyleSheet(
@@ -357,6 +360,8 @@ class MissingView(MarkClicks, QWidget):
         a = self._model.rows()[self._index]
         if not desc_visible(a, self.revealed, self.reveal_all):  # a click reveals this one only
             self.revealed.add((a.appid, a.api_name))
+        else:
+            self._confirm()
         self._list.viewport().update()
         return False
 
@@ -365,7 +370,25 @@ class MissingView(MarkClicks, QWidget):
         if rows:
             self.open_game.emit(rows[self._index].appid)
 
-    def handle_nav(self, action: NavAction) -> None:
+    def nav_enter(self) -> None:
+        self.nav_focus = True
+        self._list.viewport().update()
+
+    def nav_leave(self) -> None:
+        self.nav_focus = False
+        self._list.viewport().update()
+
+    def nav_hints(self) -> list[Hint]:
+        return [(UP_DOWN, strings.NAV_MOVE), confirm(), (LEFT_RIGHT, strings.NAV_FILTER),
+                ((NavAction.SORT,), strings.NAV_SORT), ((NavAction.REVERSE,), strings.NAV_REVERSE),
+                ((NavAction.REVEAL_ALL,), strings.NAV_COMPACT)]
+
+    def focus_search(self) -> None:
+        self._search.setFocus()
+
+    def handle_nav(self, action: NavAction) -> bool:
+        if action is NavAction.BACK:
+            return False
         n = len(self._model.rows())
         if action is NavAction.UP and n:
             self._index = max(0, self._index - 1)
@@ -381,8 +404,9 @@ class MissingView(MarkClicks, QWidget):
             self.descending = not self.descending
         elif action is NavAction.CONFIRM:
             self._confirm()
-            return
+            return True
         elif action is NavAction.REVEAL_ALL:
             self.set_mode("compact" if self.mode == "list" else "list")
-            return
+            return True
         self._refresh()
+        return True

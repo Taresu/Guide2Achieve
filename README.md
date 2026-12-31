@@ -245,7 +245,7 @@ The key is stored locally and only sent to the Steam Web API. Test, change or re
 
 Syncing runs in the background at no more than 4 requests per second. The Trophy Room opens instantly with saved data, refreshes on its own when the last sync is older than 6 hours, and has a **Refresh** button. Achievements earned on other devices, like a Steam Deck, show up too. If your profile's game details are private, the Trophy Room tells you how to make them public.
 
-Controller: <kbd>LB</kbd> / <kbd>RB</kbd> switch section, D-pad moves, <kbd>▼</kbd> confirms, <kbd>▶</kbd> goes back. Keyboard: <kbd>Ctrl</kbd> + <kbd>Tab</kbd> switches section.
+The bar at the bottom shows the commands of each page, for keyboard or controller, and can also be clicked (handy on a remote screen). Arrows or D-pad move, <kbd>Enter</kbd> or <kbd>▼</kbd> opens, <kbd>Esc</kbd> or <kbd>▶</kbd> goes back to the menu, and <kbd>Ctrl</kbd> + <kbd>Tab</kbd> or <kbd>LB</kbd> / <kbd>RB</kbd> switch page. One click opens an item.
 
 </details>
 

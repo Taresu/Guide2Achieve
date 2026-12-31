@@ -979,7 +979,12 @@ class PanelWindow(MarkClicks, QWidget):
             Qt.Key_Tab: NavAction.NEXT_TAB, Qt.Key_Backtab: NavAction.PREV_TAB,
             Qt.Key_F2: NavAction.REVERSE, Qt.Key_F3: NavAction.SORT, Qt.Key_F4: NavAction.REVEAL_ALL,
         }
-        if key in (Qt.Key_Left, Qt.Key_Right) and not self.query:
+        if self.embedded and e.modifiers() & Qt.ControlModifier:
+            super().keyPressEvent(e)  # the Trophy Room's own shortcuts (switch page)
+            return
+        if self.embedded and key in (Qt.Key_Left, Qt.Key_Right):  # nothing to count here: same as the D-pad
+            self.handle_nav(NavAction.LEFT if key == Qt.Key_Left else NavAction.RIGHT)
+        elif key in (Qt.Key_Left, Qt.Key_Right) and not self.query:
             self.step_manual(1 if key == Qt.Key_Right else -1)  # keyboard-only shortcut; the D-pad keeps the filter
         elif key in keymap:
             self.handle_nav(keymap[key])
