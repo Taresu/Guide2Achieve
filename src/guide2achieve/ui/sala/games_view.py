@@ -152,6 +152,8 @@ class GamesView(QWidget):
         self._all = games
         self._achs = achs
         self._apply()
+        if self.showing_game():  # the open page has its own copy of the rows
+            self.panel.update_data(self._panel_data(self.panel.data_appid()))
 
     def names(self) -> list[str]:
         return [g.name for g in self._model.games]
@@ -196,12 +198,17 @@ class GamesView(QWidget):
         self._apply()
 
     # ---------- game ----------
-    def open_game(self, appid: int) -> None:
+    def _panel_data(self, appid: int | None) -> PanelData | None:
         game = next((g for g in self._all if g.appid == appid), None)
         if game is None:
+            return None
+        return PanelData(game.appid, game.name, rows_from_achs([a for a in self._achs if a.appid == appid]), False)
+
+    def open_game(self, appid: int) -> None:
+        data = self._panel_data(appid)
+        if data is None:
             return
-        rows = rows_from_achs([a for a in self._achs if a.appid == appid])
-        self.panel.show_data(PanelData(appid, game.name, rows, False))
+        self.panel.show_data(data)
         self._stack.setCurrentWidget(self.panel)
         self.panel.setFocus()
 

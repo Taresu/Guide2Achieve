@@ -223,3 +223,22 @@ def test_reveal_secrets_choice_is_saved_and_shared(qtbot, tmp_path):
     assert w.missing.reveal_all and w.next.reveal_all
     w.missing.set_reveal_all(False, notify=True)
     assert c.settings.reveal_hidden is False and saved and not w.next.reveal_all
+
+
+def test_unlock_refreshes_the_open_game_page(qtbot, tmp_path, make_schema, make_userstats):
+    make_schema(10, [{"stat": 1, "bit": b, "name": f"A{b}"} for b in range(3)])
+    make_userstats(5, 10, {1: {"data": 1, "times": {0: 7}}})
+    c, _ = ctx(tmp_path)
+    w = SalaWindow(c)
+    qtbot.addWidget(w)
+    w.open()
+    w.skip_key()
+    qtbot.waitUntil(lambda: w.game_count() == 1 and bool(w.games._all), timeout=3000)
+    w.open_game(10)
+    panel = w.games.panel
+    panel.query = "a"                                 # the view state must survive the refresh
+    assert "1/3" in panel.header_text()
+    make_userstats(5, 10, {1: {"data": 3, "times": {0: 7, 1: 8}}})
+    w.refresh_local()
+    qtbot.waitUntil(lambda: "2/3" in panel.header_text(), timeout=3000)
+    assert w.games.showing_game() and panel.query == "a"

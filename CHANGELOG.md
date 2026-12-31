@@ -5,6 +5,7 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 ## Unreleased
 
 - Local log (`guide2achieve.log` in the cache folder) that follows each achievement from detection to display and records errors.
+- Fixed: a game page open in the Trophy Room now refreshes when an achievement is unlocked.
 
 ## 0.3.0rc1 — pre-release
 
