@@ -1,0 +1,2 @@
+# pynput only needs evdev for its uinput backend, which this app doesn't use; building evdev needs a C compiler.
+evdev ; sys_platform == 'never'

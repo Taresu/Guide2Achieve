@@ -31,6 +31,7 @@ API = f"https://api.github.com/repos/{REPO}"
 ARCHIVE = f"https://github.com/{REPO}/archive"
 PACKAGE = "guide2achieve"
 STABLE, TESTING = "stable", "testing"
+OVERRIDES = Path(__file__).parents[1] / "assets" / "uv-overrides.txt"  # no C compiler needed
 
 _SHA = re.compile(r"/archive/([0-9a-f]{40})\.zip$")
 _TAG = re.compile(r"/archive/refs/tags/([^/]+)\.zip$")
@@ -142,7 +143,7 @@ def find_uv(env: dict | None = None) -> str | None:
 
 
 def install_args(uv: str, update: Update) -> list[str]:
-    return [uv, "tool", "install", "--reinstall", f"{PACKAGE} @ {update.url}"]
+    return [uv, "tool", "install", "--reinstall", "--overrides", str(OVERRIDES), f"{PACKAGE} @ {update.url}"]
 
 
 # Runs with the base interpreter, outside the app's environment: on Windows the files of a running

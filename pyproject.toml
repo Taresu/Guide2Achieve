@@ -24,6 +24,10 @@ dev = [
 requires = ["uv_build>=0.8.22,<0.9.0"]
 build-backend = "uv_build"
 
+[tool.uv]
+# pynput only needs evdev for its uinput backend, unused here; building it needs a C compiler
+override-dependencies = ["evdev ; sys_platform == 'never'"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 qt_api = "pyside6"

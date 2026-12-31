@@ -8,7 +8,7 @@ import pytest
 
 from guide2achieve.app import updater
 from guide2achieve.app.updater import (
-    STABLE, TESTING, Installed, Update, check_stable, check_testing, install_args, parse_direct_url, version_key,
+    OVERRIDES, STABLE, TESTING, Installed, Update, check_stable, check_testing, install_args, parse_direct_url, version_key,
 )
 
 SHA_A, SHA_B = "a" * 40, "b" * 40
@@ -74,7 +74,9 @@ def test_testing_compares_branch_head_with_running_commit():
 
 def test_install_pins_the_zip():
     upd = Update(TESTING, "bbbbbbb", SHA_B, f"https://github.com/Taresu/Guide2Achieve/archive/{SHA_B}.zip")
-    assert install_args("uv", upd) == ["uv", "tool", "install", "--reinstall", f"guide2achieve @ {upd.url}"]
+    assert install_args("uv", upd) == ["uv", "tool", "install", "--reinstall", "--overrides", str(OVERRIDES),
+                                       f"guide2achieve @ {upd.url}"]
+    assert "evdev ; sys_platform == 'never'" in OVERRIDES.read_text(encoding="utf-8")
 
 
 def test_start_update_without_uv_reports_it(monkeypatch, tmp_path):
@@ -112,7 +114,7 @@ def test_helper_waits_reinstalls_and_starts_the_app(tmp_path, monkeypatch, insta
     while not started.exists() and time.time() < deadline:
         time.sleep(0.1)
     calls = log.read_text().splitlines()
-    assert calls[0] == f"tool install --reinstall guide2achieve @ https://example/archive/{SHA_B}.zip"
+    assert calls[0] == f"tool install --reinstall --overrides {OVERRIDES} guide2achieve @ https://example/archive/{SHA_B}.zip"
     if install_ok:
         assert started.read_text().strip() == "tool -m guide2achieve 1" and not err_file.exists()
     else:
