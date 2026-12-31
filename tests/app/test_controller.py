@@ -1,3 +1,5 @@
+import logging
+
 from guide2achieve.app.controller import Controller
 from guide2achieve.core.detector import PlatinumEvent, UnlockEvent
 from guide2achieve.core.tiers import Tier
@@ -54,3 +56,30 @@ def test_controller_survives_rarity_failure(qtbot, defA):
     c.handle([UnlockEvent(10, defA, "A", 1)])
     qtbot.waitUntil(lambda: len(q.items) == 1, timeout=2000)
     assert q.items[0].tier is Tier.BRONZE
+
+
+def test_controller_logs_detected_and_built(qtbot, caplog, defA):
+    caplog.set_level(logging.INFO, logger="guide2achieve")
+    q = FakeQueue()
+    c = Controller(q, FakeRarity({}), FakeIcons(), "english")
+    c.handle([UnlockEvent(10, defA, "A", 1)])
+    qtbot.waitUntil(lambda: len(q.items) == 1, timeout=2000)
+    assert "detected: app=10 A" in caplog.text and "built: app=10 A" in caplog.text
+
+
+def test_controller_logs_drop_when_disabled(caplog, defA):
+    caplog.set_level(logging.INFO, logger="guide2achieve")
+    Controller(FakeQueue(), FakeRarity({}), FakeIcons(), "english", enabled=False).handle(
+        [UnlockEvent(10, defA, "A", 1)])
+    assert "notifications are off" in caplog.text
+
+
+def test_controller_logs_build_failure(qtbot, caplog):
+    def boom(appid):
+        raise RuntimeError("no name")
+
+    q = FakeQueue()
+    c = Controller(q, FakeRarity({}), FakeIcons(), "english", name_for=boom)
+    c.handle([PlatinumEvent(10, 1)])
+    qtbot.waitUntil(lambda: "no name" in caplog.text, timeout=2000)
+    assert q.items == []

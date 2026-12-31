@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import sys
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from guide2achieve import strings
 from guide2achieve.app.controller import Controller
 from guide2achieve.app.api_key import key_path
 from guide2achieve.app.instance import acquire_single_instance
+from guide2achieve.app.log import LOG_NAME, setup_logging
 from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
 from guide2achieve.core.progress import ManualProgress, default_map_path, load_progress_map
@@ -38,6 +40,8 @@ from guide2achieve.steam.schema import AchievementDef, load_schema, schema_path
 from guide2achieve.ui.overlay import NotificationQueue
 from guide2achieve.ui.sound import SoundPlayer, assets_dir
 from guide2achieve.ui.watcher import StatsWatcher
+
+log = logging.getLogger(__name__)
 
 
 def make_schema_loader(sdir: Path):
@@ -85,6 +89,7 @@ def main() -> int:
     except OSError:
         show_notice(strings.APP_NAME, strings.PRIVACY_CLEAR_FAILED, warning=True)
         return 1
+    setup_logging(cache_dir() / LOG_NAME)  # after the lock (one writer) and the data removal (it deletes the log)
     if cleared:
         show_notice(strings.APP_NAME, strings.PRIVACY_CLEAR_DONE)
 
@@ -125,6 +130,7 @@ def main() -> int:
     watcher = StatsWatcher(differ, sdir)
     watcher.events.connect(controller.handle)
     watcher.start()
+    log.info("app started: notifications=%s, sound=%s", settings.notifications_enabled, settings.sound_enabled)
 
     # ---- current game panel ----
     rarity = RarityCache(cdir)

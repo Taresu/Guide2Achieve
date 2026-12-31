@@ -1,3 +1,5 @@
+import logging
+
 from PySide6.QtCore import Qt
 
 from guide2achieve.core.presenter import TrophyNotification
@@ -60,3 +62,12 @@ def test_toast_grows_for_description(qtbot):
     qtbot.addWidget(with_desc); qtbot.addWidget(without)
     assert with_desc.height() > without.height()
     with_desc.grab()  # paints without error
+
+
+def test_queue_logs_shown_and_painted(qtbot, caplog):
+    caplog.set_level(logging.INFO, logger="guide2achieve")
+    q = NotificationQueue(None, toast_ms=200)
+    q.enqueue(n())
+    qtbot.waitUntil(lambda: q.current is None, timeout=3000)
+    assert "shown: trophy" in caplog.text
+    assert "closed: trophy" in caplog.text and "painted=True" in caplog.text

@@ -4,6 +4,8 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 
 ## Unreleased
 
+- Local log (`guide2achieve.log` in the cache folder) that follows each achievement from detection to display and records errors.
+
 ## 0.3.0rc1 — pre-release
 
 - Rarity labels and filters with representative colors, searchable achievement categories, and clearer global percentage ranges.

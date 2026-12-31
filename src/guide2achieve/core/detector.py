@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -11,6 +12,8 @@ from guide2achieve.steam.schema import AchievementDef
 from guide2achieve.steam.userstats import (
     Unlocks, UserStatsError, load_unlocks, parse_userstats_name,
 )
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -46,6 +49,13 @@ class StatsDiffer:
         self._max_age = max_age
         self._snapshot: dict[int, Unlocks] = {}
         self._mtimes: dict[Path, int] = {}
+        self._warned: dict[Path, str] = {}
+
+    def _warn_once(self, path: Path, message: str) -> None:
+        # the scan retries every 2 s: only record it when the reason changes
+        if self._warned.get(path) != message:
+            self._warned[path] = message
+            log.warning("%s: %s", path.name, message)
 
     def _files(self) -> list[Path]:
         return sorted(self._dir.glob(f"UserGameStats_{self._account}_*.bin"))
@@ -81,13 +91,16 @@ class StatsDiffer:
         try:
             mtime = path.stat().st_mtime_ns
             current = load_unlocks(path)
-        except (OSError, UserStatsError):
+        except (OSError, UserStatsError) as exc:
+            self._warn_once(path, f"read failed, will retry ({exc})")
             return []  # keep the snapshot; retry on the next change/scan
         try:
             schema = self._schema_for(appid)
-        except Exception:
+        except Exception as exc:
+            self._warn_once(path, f"schema unavailable, achievements postponed ({exc})")
             return []  # no schema: don't advance the snapshot, so it is emitted once the schema exists
         self._mtimes[path] = mtime
+        self._warned.pop(path, None)
         known = appid in self._snapshot
         previous = self._snapshot.get(appid, {})
         self._snapshot[appid] = current

@@ -1,3 +1,5 @@
+import logging
+
 from guide2achieve.core.detector import PlatinumEvent, StatsDiffer, UnlockEvent
 
 NOW = 10_000
@@ -111,3 +113,15 @@ def test_stray_file_name_does_not_break_prime_or_scan(tmp_path, make_userstats, 
     d.prime()
     make_userstats(5, 10, {1: {"data": 1, "times": {0: 9_999}}})
     assert names(d.scan()) == ["A0"]
+
+
+def test_missing_schema_is_logged_once(tmp_path, caplog, make_userstats):
+    def no_schema(appid):
+        raise FileNotFoundError("schema")
+
+    make_userstats(5, 10, {1: {"data": 1, "times": {0: 9_999}}})
+    d = StatsDiffer(tmp_path, 5, no_schema, now=lambda: 10_000)
+    with caplog.at_level(logging.WARNING, logger="guide2achieve"):
+        d.scan()
+        d.scan()  # the scan repeats every 2 s: it must not flood the log
+    assert len(caplog.records) == 1 and "10" in caplog.text

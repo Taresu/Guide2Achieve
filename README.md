@@ -253,6 +253,7 @@ Controller: <kbd>LB</kbd> / <kbd>RB</kbd> switch section, D-pad moves, <kbd>▼<
 
 **Both systems**
 
+- **Missing a notification?** Check `guide2achieve.log` in the app's cache folder (`~/.cache/Guide2Achieve` on Linux, `%LOCALAPPDATA%\cache\Guide2Achieve` on Windows): it records each achievement detected, built and shown, plus any errors. It stays on your computer.
 - **Double notifications?** Turn off Steam's own achievement notification in its notification settings.
 
 **Linux**

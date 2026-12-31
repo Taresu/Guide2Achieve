@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 import sys
 from collections import deque
 
 from PySide6.QtCore import (
-    QEasingCurve, QObject, QPoint, QPropertyAnimation, QRectF, Qt, QTimer, Signal,
+    QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRectF, Qt, QTimer, Signal,
 )
 from PySide6.QtGui import (
     QBrush, QColor, QFont, QFontMetrics, QGuiApplication, QLinearGradient, QPainter,
@@ -18,6 +19,8 @@ from guide2achieve import strings
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.trophies import trophy_pixmap
+
+log = logging.getLogger(__name__)
 
 MARGIN = 24
 TIER_GRADIENT = {
@@ -61,6 +64,12 @@ class _Overlay(QWidget):
         self.duration_ms = duration_ms
         self.setFixedSize(w, h)
         self._anim: QPropertyAnimation | None = None
+        self._painted = False
+
+    def event(self, e: QEvent) -> bool:
+        if e.type() == QEvent.Type.Paint:
+            self._painted = True
+        return super().event(e)
 
     def _geo(self):
         screen = QGuiApplication.primaryScreen()
@@ -75,6 +84,9 @@ class _Overlay(QWidget):
     def start(self) -> None:
         self._enter()
         self.show()
+        pos, screen = self.target_pos(), QGuiApplication.primaryScreen()
+        log.info("shown: %s %r at %d,%d (%dx%d), screen %s", self.n.kind, self.n.title, pos.x(), pos.y(),
+                 self.width(), self.height(), screen.name())
         QTimer.singleShot(max(0, self.duration_ms - self._anim_ms()), self._leave)
 
     def _enter(self) -> None:
@@ -84,6 +96,7 @@ class _Overlay(QWidget):
         self._done()
 
     def _done(self) -> None:
+        log.info("closed: %s %r, painted=%s", self.n.kind, self.n.title, self._painted)
         self.hide()
         self.finished.emit()
         self.close()
