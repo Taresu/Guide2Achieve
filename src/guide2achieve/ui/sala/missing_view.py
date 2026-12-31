@@ -7,7 +7,7 @@ from typing import Literal
 from PySide6.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
-    QComboBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
+    QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
 
 from guide2achieve import strings
@@ -17,7 +17,7 @@ from guide2achieve.core.tiers import format_percent
 from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
-from guide2achieve.ui.rarity import populate_rarity_filter
+from guide2achieve.ui.rarity import RarityCombo, populate_rarity_filter
 from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
 from guide2achieve.core.progress import highlight_parts, progress_tip
 from guide2achieve.ui.text_paint import (
@@ -215,7 +215,7 @@ class MissingView(MarkClicks, QWidget):
             lbl.linkActivated.connect(self._on_link)
         self._count = QLabel()
         self._search = QLineEdit()
-        self._rarity = QComboBox()
+        self._rarity = RarityCombo()
         populate_rarity_filter(self._rarity)
         self._rarity.currentIndexChanged.connect(self._refresh)
         self._search.setPlaceholderText(strings.PANEL_SEARCH)
@@ -263,9 +263,6 @@ class MissingView(MarkClicks, QWidget):
             "QLabel { color: #eef0f6; } QListView { background: transparent; border: none; }"
             "QLineEdit { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);"
             " border-radius: 6px; padding: 6px 8px; }"
-            "QComboBox { color: #eef0f6; background: #1a2340; border: 1px solid rgba(255,255,255,0.15);"
-            " border-radius: 6px; padding: 6px 8px; }"
-            "QComboBox QAbstractItemView { color: #eef0f6; background: #1a2340; selection-background-color: #34457a; }"
             "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);"
             " border-radius: 12px; padding: 3px 8px; font-size: 12px; }"
             "QPushButton:checked { background: rgba(159,180,255,0.35); border-color: #9fb4ff; }" + SCROLLBAR_STYLE)

@@ -13,7 +13,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor, QCursor, QDesktopServices, QFont, QFontMetrics, QGuiApplication, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
 
 from guide2achieve import strings
@@ -27,7 +27,7 @@ from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_p
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.overlay import _gradient
-from guide2achieve.ui.rarity import populate_rarity_filter
+from guide2achieve.ui.rarity import RarityCombo, populate_rarity_filter
 from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
 from guide2achieve.ui.text_paint import (
     SECRET_INK, draw_secret_frame, draw_secret_mark, secret_font,
@@ -421,7 +421,7 @@ class PanelWindow(MarkClicks, QWidget):
         self._tabs = QLabel()
         self._sort = QLabel()
         self._search = QLineEdit()
-        self._rarity = QComboBox()
+        self._rarity = RarityCombo()
         populate_rarity_filter(self._rarity)
         self._rarity.setFocusPolicy(Qt.NoFocus)
         self._rarity.currentIndexChanged.connect(self._rarity_changed)

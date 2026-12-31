@@ -7,7 +7,7 @@ from typing import Literal
 from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QStyle, QStyledItemDelegate,
+    QCheckBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QStyle, QStyledItemDelegate,
     QVBoxLayout, QWidget,
 )
 
@@ -16,7 +16,7 @@ from guide2achieve.core.collection import easiest_overall, next_by_game
 from guide2achieve.core.tiers import format_percent
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
-from guide2achieve.ui.rarity import populate_rarity_filter
+from guide2achieve.ui.rarity import RarityCombo, populate_rarity_filter
 from guide2achieve.core.progress import highlight_parts, progress_tip
 from guide2achieve.ui.text_paint import rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
 from guide2achieve.ui.sala.common import CoverIcons, LINK, STYLE, desc_visible, progress_text, secrets_link, shown_description, shown_name, stats_from_game
@@ -191,7 +191,7 @@ class NextView(QWidget):
         self._started.setChecked(True)
         self._started.toggled.connect(self.set_started_only)
         bar.addWidget(self._modes)
-        self._rarity = QComboBox()
+        self._rarity = RarityCombo()
         populate_rarity_filter(self._rarity)
         self._rarity.currentIndexChanged.connect(self._rebuild)
         bar.addWidget(self._rarity)
