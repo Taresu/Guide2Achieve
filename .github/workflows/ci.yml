@@ -106,3 +106,49 @@ jobs:
         with:
           subject-name: Guide2Achieve-Windows-portable.zip
           subject-digest: sha256:${{ steps.upload-portable.outputs.artifact-digest }}
+
+  install-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GUIDE2ACHIEVE_SOURCE: ${{ github.workspace }}
+      GUIDE2ACHIEVE_NO_START: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install, then install again over it
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+          sh < install.sh
+          sh < install.sh
+      - name: Check the menu entry and the installed app
+        run: |
+          grep -q '^Exec=' ~/.local/share/applications/guide2achieve.desktop
+          test -s ~/.local/share/icons/hicolor/256x256/apps/guide2achieve.png
+          ~/.local/share/uv/tools/guide2achieve/bin/python -c "import guide2achieve.app.tray"
+
+  install-windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      QT_QPA_PLATFORM: offscreen
+    defaults:
+      run:
+        shell: powershell   # Windows PowerShell 5.1, the one that comes with Windows
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install, then install again over the running app
+        run: |
+          $env:GUIDE2ACHIEVE_SOURCE = ([Uri]$env:GITHUB_WORKSPACE).AbsoluteUri
+          $script = Get-Content install.ps1 -Raw -Encoding UTF8
+          $script | Invoke-Expression
+          Start-Sleep 8
+          $script | Invoke-Expression
+      - name: Check the Start menu shortcut and the installed app
+        run: |
+          $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'Guide2Achieve.lnk'
+          $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+          if (-not (Test-Path $shortcut.TargetPath)) { throw "Shortcut target missing: $($shortcut.TargetPath)" }
+          if (-not (Test-Path ($shortcut.IconLocation -replace ',\d+$', ''))) { throw "Icon missing: $($shortcut.IconLocation)" }
+          & ($shortcut.TargetPath -replace 'pythonw.exe$', 'python.exe') -c "import guide2achieve.app.tray"
+          if ($LASTEXITCODE -ne 0) { throw 'The installed app does not import' }

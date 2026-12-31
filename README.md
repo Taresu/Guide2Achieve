@@ -44,12 +44,51 @@ Your first run, as a list of achievements. Rarity is made up; the steps are real
 | <img src="src/guide2achieve/assets/trophies/source_gold.png" width="36" alt="Gold"> | **Librarian** | Add your Steam Web API key and open the Trophy Room | 12.3% |
 | <img src="src/guide2achieve/assets/trophies/platinum.png" width="36" alt="Platinum"> | **Platinum** | [Open an issue](https://github.com/Taresu/Guide2Achieve/issues), send a [pull request linked to it](CONTRIBUTING.md#commits-and-pull-requests) and get your contribution merged | 0.8% |
 
-**First Steps** works on Linux and, experimentally, on Windows. Both need Steam open with a logged-in account. Pick your system:
+**First Steps** is one command. It works on Windows (experimental) and Linux, with Steam open and signed in.
+
+#### 🪟 Windows
+
+Open the Start menu, type `PowerShell`, open it, paste this line and press Enter:
+
+```powershell
+irm https://raw.githubusercontent.com/Taresu/Guide2Achieve/main/install.ps1 | iex
+```
+
+The trophy appears next to the clock, behind the **^** arrow. Drag it onto the taskbar to keep it visible.
+
+#### 🐧 Linux
+
+Needs an X11 session (Wayland isn't supported yet). Paste this in a terminal:
+
+```bash
+curl -LsSf https://raw.githubusercontent.com/Taresu/Guide2Achieve/main/install.sh | sh
+```
+
+**What the command does:** installs [uv](https://docs.astral.sh/uv/) (which brings Python) if missing, installs the latest release for your user only, adds Guide2Achieve to the Start or applications menu, and opens it. Read it first if you like: [install.ps1](install.ps1), [install.sh](install.sh). Run it again to update or repair; the tray menu also offers updates.
 
 <details>
-<summary><strong>🐧 Linux</strong></summary>
+<summary>Uninstall</summary>
 
-Needs an X11 session (Wayland isn't supported yet), Python 3.13+ and [uv](https://docs.astral.sh/uv/).
+Turn off **Start with the system** in the tray menu and quit the app. Then:
+
+```powershell
+# Windows
+uv tool uninstall guide2achieve
+del "$([Environment]::GetFolderPath('Programs'))\Guide2Achieve.lnk"
+```
+
+```bash
+# Linux
+uv tool uninstall guide2achieve
+rm ~/.local/share/applications/guide2achieve.desktop
+```
+
+</details>
+
+<details>
+<summary>Run from the source code (development)</summary>
+
+Needs Git and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/Taresu/Guide2Achieve.git
@@ -58,70 +97,18 @@ uv sync
 uv run guide2achieve
 ```
 
-A source checkout never updates itself: run `git pull`, then use **Restart** in the tray menu.
-
-<details>
-<summary>Install it as a command (run from any folder)</summary>
-
-```bash
-uv tool install --editable .
-guide2achieve
-```
-
-It always runs the latest code in the folder. After updating, use **Restart** in the tray menu.
+A source checkout never updates itself: run `git pull`, then use **Restart** in the tray menu. `uv tool install --editable .` makes `guide2achieve` run from any folder.
 
 </details>
 
 <details>
-<summary>Without Git, with updates from the tray</summary>
-
-```bash
-uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/main.zip guide2achieve
-```
-
-</details>
-
-</details>
-
-<details>
-<summary><strong>🪟 Windows (experimental)</strong></summary>
-
-Tested on Windows 11 with The Witcher 3, with notifications working. Git is not needed.
-
-1. **Open Steam** and sign in to your account.
-2. **Open PowerShell** in any folder.
-3. **Install [uv](https://docs.astral.sh/uv/)** if you don't already have it. This command downloads and runs its installer:
-
-   ```powershell
-   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-   ```
-
-4. **Make uv available in this window** after installing it:
-
-   ```powershell
-   $env:Path += ";" + [Environment]::GetEnvironmentVariable("Path", "User")
-   ```
-
-5. **Start Guide2Achieve:**
-
-   ```powershell
-   uvx --from https://github.com/Taresu/Guide2Achieve/archive/refs/heads/main.zip guide2achieve
-   ```
-
-If `uvx` is already available, skip steps 3 and 4.
-
-**Find the tray icon:** Windows 11 hides new tray icons, so the trophy starts behind the **^** arrow next to the clock. To keep it visible, drag it from there onto the taskbar, or turn it on under **Settings → Personalization → Taskbar → Other system tray icons**.
-
-<details>
-<summary>Portable build (no uv, no automatic updates)</summary>
+<summary>Portable build for Windows (no uv, no automatic updates)</summary>
 
 Open the latest successful [Windows build in GitHub Actions](https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml?query=branch%3Amain), download the `Guide2Achieve-Windows-portable` artifact, extract the ZIP, and run `Guide2Achieve.exe` inside the extracted folder. GitHub requires a signed-in account to download workflow artifacts. Keep the extracted files together. Portable builds do not update automatically: download a newer artifact to update.
 
 **Check where a download came from:** each build is attested by GitHub, so you can confirm that a ZIP or executable was built by this repository's workflow and was not changed after: `gh attestation verify Guide2Achieve-Windows-portable.zip -R Taresu/Guide2Achieve` (also works on `Guide2Achieve.exe`). The attestations are listed under [Attestations](https://github.com/Taresu/Guide2Achieve/attestations).
 
 **If it doesn't start:** `%LOCALAPPDATA%\Guide2Achieve\startup-status.log` records the last startup stage; if an error occurs, `startup-error.log` may contain diagnostic details. Review files for private information before sharing them.
-
-</details>
 
 </details>
 
@@ -133,7 +120,7 @@ The app lives in the system tray. Right-click the trophy icon for **Test notific
 
 Notifications use the Steam files already on your computer and don't need a Steam Web API key. The app also downloads public achievement percentages and icons from Steam. A key is optional: it lets the Trophy Room retrieve your profile, games and achievement progress through the Steam Web API, subject to your Steam privacy settings.
 
-**Updates:** installed from a zip through `uv` (`uvx --from …zip` or `uv tool install`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of a branch, checked every 15 minutes). An install from a branch zip follows that branch's test builds. A source checkout (`uv run`, `uv tool install --editable`) and the Windows portable build never update themselves.
+**Updates:** installed with the command above (or from a zip through `uv`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of a branch, checked every 15 minutes). An install from a branch zip follows that branch's test builds. A source checkout (`uv run`, `uv tool install --editable`) and the Windows portable build never update themselves.
 
 ---
 

@@ -14,6 +14,8 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 - New **Friends** page in the Trophy Room: who is playing now and for how long, what each friend played in the last 2 weeks with their achievements and platinums, and the games most friends are playing. It reads Steam only while open and saves none of it.
 - New **Compare** page in the Trophy Room: your totals, rarest achievements (games in common or any game) and each game in common next to a friend's, or to anyone's with public game details, by profile link, SteamID or custom name. Hidden achievements you lack stay hidden.
 - Spacewar, Valve's test game that has no cover or store page, gets its own little space battle on the Friends page.
+- One-command install for Windows and Linux: brings uv and Python if missing, adds the app to the Start or applications menu and opens it. Running it again updates the app.
+- Fixed: installing on Linux no longer needs a C compiler (`evdev`, a dependency the app doesn't use, was built from source).
 - Fixed: a game page open in the Trophy Room now refreshes when an achievement is unlocked.
 - Fixed: the rarity filter was unreadable on some pages of the Trophy Room; it is now dark everywhere, with a clean arrow.
 
