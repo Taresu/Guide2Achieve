@@ -18,12 +18,12 @@ from guide2achieve.services.library_db import GameRow
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.ui.sala.cards import ACCENT, COVER_RATIO, MUTED, TEXT, Card, CardPage, Section, font
 from guide2achieve.ui.sala.hints import UP_DOWN, Hint, confirm
+from guide2achieve.ui.sala.spacewar import SPACEWAR, outside_action, outside_url
 from guide2achieve.ui.trophies import trophy_pixmap
 
 POPULAR = 6
 GAMES_SHOWN = 3
 GREEN = QColor("#a6e37a")
-STORE_URL = "https://store.steampowered.com/app/{appid}"
 _MESSAGES = {"friends_private": "FR_LIST_PRIVATE", "invalid_key": "FR_KEY_INVALID"}
 
 
@@ -116,7 +116,7 @@ class _PlayingCard(_FriendCard):
         cover = QRect(12, 56, int(74 / COVER_RATIO), 74)
         icon = self._v.icons.get(g.appid, g.icon)
         self._cover(p, cover, g.appid, "" if icon else g.name)
-        if icon and self._v.covers.get(g.appid, "cover") is None:  # some games have no cover
+        if icon and g.appid != SPACEWAR and self._v.covers.get(g.appid, "cover") is None:  # some games have no cover
             self._game_icon(p, QRect(cover.center().x() - 16, cover.center().y() - 16, 32, 32), g)
         x = cover.right() + 14
         cw = w - x - 14
@@ -204,13 +204,13 @@ class _PopularCard(Card):
         return self._v.mine(self.item.appid) is not None
 
     def action(self) -> str:
-        return strings.NAV_OPEN if self._owned() else strings.NAV_STORE
+        return strings.NAV_OPEN if self._owned() else outside_action(self.item.appid)
 
     def activate(self) -> None:
         if self._owned():
             self.clicked.emit(self.item.appid)
         else:
-            self._v.open_url(STORE_URL.format(appid=self.item.appid))
+            self._v.open_url(outside_url(self.item.appid))
 
     def height_for(self, width: int) -> int:
         return int((width - 16) * COVER_RATIO) + 78
@@ -303,6 +303,8 @@ class FriendsView(CardPage):
 
     def mine_text(self, appid: int) -> str:
         g = self.mine(appid)
+        if g is None and appid == SPACEWAR:
+            return strings.SPACEWAR_NOTE
         if g is None:
             return strings.FR_NOT_IN_LIBRARY if appid else ""
         return strings.FR_YOU.format(count=count_text(g.unlocked, g.total)) if g.total else ""

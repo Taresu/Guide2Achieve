@@ -104,3 +104,15 @@ def test_without_key_and_private_list_say_what_to_do(view):
 
 def test_minutes_text():
     assert [minutes_text(m) for m in (5, 60, 80, 725)] == ["5 min", "1 h", "1 h 20 min", "12 h"]
+
+
+def test_spacewar_gets_its_own_cover_and_explanation(qtbot, view):
+    war = FriendGame(480, "Spacewar", 90, 0, 5)
+    view.set_data(FriendsData((Friend("1", "Ana", "", True, 0, war, time.time(), False, (war,), True),), False))
+    assert texts(view, "playing")[0][-1] == strings.SPACEWAR_NOTE
+    card = view.section("popular").cards()[0]
+    img = card.grab().toImage()
+    assert len({img.pixelColor(x, y).name() for x in range(10, card.width() - 10, 2) for y in range(10, 90, 2)}) > 10
+    assert card.action() == strings.NAV_SPACEWAR
+    qtbot.mouseClick(card, Qt.LeftButton)
+    assert view.opened == ["https://partner.steamgames.com/doc/sdk/api/example"]

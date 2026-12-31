@@ -307,3 +307,7 @@ CMP_GAME_EMPTY = "Nenhuma conquista aqui."
 NAV_COMPARE = "Comparar"
 NAV_COMPARE_GAME = "Comparar este jogo"
 NAV_CHOOSE_FRIEND = "Escolher amigo"
+
+# Spacewar (app 480)
+SPACEWAR_NOTE = "Jogo de teste da Valve: pode ser outro com esse nome"
+NAV_SPACEWAR = "O que é o Spacewar?"

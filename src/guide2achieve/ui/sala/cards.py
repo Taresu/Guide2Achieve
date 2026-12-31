@@ -12,6 +12,7 @@ from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons
 from guide2achieve.ui.sala.hints import UP_DOWN, Hint, confirm
+from guide2achieve.ui.sala.spacewar import SPACEWAR, draw_spacewar
 from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
 from guide2achieve.ui.tier_bar import TIER_COLORS
 
@@ -99,7 +100,10 @@ class Card(QWidget):
         """The game's cover; `name` stands in for it when Steam has none."""
         path = QPainterPath()
         path.addRoundedRect(QRectF(r), 6, 6)
-        pm = self._v.covers.get(appid, "cover")
+        pm = self._v.covers.get(appid, "cover") if appid != SPACEWAR else None
+        if appid == SPACEWAR:
+            draw_spacewar(p, r, path)
+            return
         if pm is None or pm.isNull():
             p.fillPath(path, QColor(27, 47, 110))
             self._text(p, r.adjusted(10, 0, -10, 0), name, font(14, QFont.DemiBold), MUTED, Qt.AlignHCenter)

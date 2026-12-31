@@ -23,13 +23,13 @@ from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.ui.sala.cards import ACCENT, COVER_RATIO, MUTED, TEXT, Card, CardPage, Section, font
 from guide2achieve.ui.sala.common import STYLE, shown_description, shown_name
 from guide2achieve.ui.sala.hints import LEFT_RIGHT, UP_DOWN, Hint, confirm
+from guide2achieve.ui.sala.spacewar import outside_action, outside_url
 from guide2achieve.ui.text_paint import rarity_color
 from guide2achieve.ui.trophies import trophy_pixmap
 
 THEIRS = QColor("#ffc46b")
 WINNER = QColor("#a6e37a")
 PROFILE_URL = "https://steamcommunity.com/profiles/{steamid}"
-STORE_URL = "https://store.steampowered.com/app/{appid}"
 _MESSAGES = {"not_found": "CMP_NOT_FOUND", "self": "CMP_SELF", "profile_private": "CMP_PRIVATE",
              "invalid_key": "FR_KEY_INVALID"}
 _FIELD_STYLE = ("QLineEdit { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);"
@@ -388,7 +388,7 @@ class CompareBoard(CardPage):
 
     def game_action(self, appid: int) -> str:
         return strings.NAV_COMPARE_GAME if self.is_common(appid) else \
-            strings.NAV_OPEN if appid in self.games else strings.NAV_STORE
+            strings.NAV_OPEN if appid in self.games else outside_action(appid)
 
     def open_any(self, appid: int) -> None:
         if self.is_common(appid):
@@ -396,7 +396,7 @@ class CompareBoard(CardPage):
         elif appid in self.games:
             self.open_game.emit(appid)
         else:
-            self.open_url(STORE_URL.format(appid=appid))
+            self.open_url(outside_url(appid))
 
     def nav_hints(self) -> list[Hint]:
         if self.data is None:
