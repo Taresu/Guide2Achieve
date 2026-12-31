@@ -108,6 +108,9 @@ class _OverallDelegate(QStyledItemDelegate):
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(255, 255, 255, 14))
             p.drawRoundedRect(r, 8, 8)
+        if not option.state & QStyle.State_Selected:
+            p.setPen(QColor(255, 255, 255, 22))  # same row separator as the achievement table
+            p.drawLine(option.rect.left(), option.rect.bottom(), option.rect.right(), option.rect.bottom())
         icon = QRect(r.left() + 10, r.top() + (r.height() - 44) // 2, 44, 44)
         pm = self._v.icons.get(a.appid, a.icon_gray)
         if pm is not None and not pm.isNull():

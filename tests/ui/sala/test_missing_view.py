@@ -208,3 +208,33 @@ def test_concealed_secret_row_is_drawn_differently(qtbot):
     diff = sum(concealed.pixelColor(x, y) != revealed.pixelColor(x, y)
                for x in range(rect.left(), rect.left() + 70) for y in range(rect.top(), rect.bottom()))
     assert diff > 150
+
+
+def test_column_titles_sort_and_columns_never_overlap(qtbot):
+    from PySide6.QtCore import QPoint, Qt
+
+    from guide2achieve.ui.sala.missing_view import MissingView, columns
+    from tests.helpers import FakeIcons
+    from tests.ui.sala.helpers import library
+
+    for width in (660, 899, 900, 1600):
+        spans = sorted(columns(width).values())
+        assert all(x + w < nx for (x, w), (nx, _w) in zip(spans, spans[1:])) and spans[0][1] >= 220
+        assert spans[-1][0] + spans[-1][1] <= width
+    v = MissingView(FakeIcons())
+    qtbot.addWidget(v)
+    v.resize(1200, 600)
+    v.set_rows(library()[1])
+    v.show()
+
+    def click(col):
+        qtbot.mouseClick(v._titles, Qt.LeftButton, pos=QPoint(columns(v.table_width())[col][0] + 5, 10))
+
+    click("name")
+    names = [a.name for a in v._model.rows()]
+    assert v.sort == "name" and names == sorted(names)
+    click("name")
+    assert [a.name for a in v._model.rows()] == names[::-1]
+    v.filt = "all"
+    v.set_mode("compact")
+    v.grab()

@@ -193,11 +193,15 @@ def format_unlock_date(ts: int) -> str:
     return strings.UNLOCKED_ON.format(date=datetime.fromtimestamp(ts).strftime(strings.DATE_FORMAT))
 
 
-def format_ago(ts: int, now: float) -> str:
-    """`5 min ago`; the date once it is a week old."""
+def format_date(ts: int) -> str:
+    return datetime.fromtimestamp(ts).strftime(strings.DATE_FORMAT) if ts else "—"
+
+
+def format_ago(ts: int, now: float, plain: bool = False) -> str:
+    """`5 min ago`; the date once it is a week old (`plain`: without "Unlocked on", when a title already says it)."""
     minutes = int(max(0, now - ts)) // 60
     if not ts or minutes >= 7 * 24 * 60:
-        return format_unlock_date(ts)
+        return format_date(ts) if plain else format_unlock_date(ts)
     if minutes < 1:
         return strings.AGO_NOW
     if minutes < 60:

@@ -322,7 +322,7 @@ class _AchCard(_Card):
     def texts(self) -> list[str]:
         a: AchRow = self.item
         pct = format_percent(a.percent) if a.percent is not None else ""
-        return [a.name, a.game, format_ago(a.unlocked_at or 0, time.time()) if self._recent else pct]
+        return [a.name, a.game, format_ago(a.unlocked_at or 0, time.time(), plain=True) if self._recent else pct]
 
     def height_for(self, _width: int) -> int:
         return 60

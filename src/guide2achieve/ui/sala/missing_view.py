@@ -5,14 +5,14 @@ from __future__ import annotations
 from typing import Literal
 
 from PySide6.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter
+from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
     QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListView, QPushButton, QStyledItemDelegate, QVBoxLayout, QWidget,
 )
 
 from guide2achieve import strings
 from guide2achieve.core.collection import BANDS, in_bands
-from guide2achieve.core.panel_model import fold
+from guide2achieve.core.panel_model import fold, format_date
 from guide2achieve.core.tiers import format_percent
 from guide2achieve.services.library_db import AchRow
 from guide2achieve.ui.gamepad import NavAction
@@ -23,7 +23,7 @@ from guide2achieve.core.progress import highlight_parts, progress_tip
 from guide2achieve.ui.text_paint import (
     SECRET_INK, draw_secret_frame, draw_secret_mark, secret_font,
 )
-from guide2achieve.ui.text_paint import MarkClicks, rarity_color, bold_of, counter_fonts, counter_parts, draw_parts, parts_width
+from guide2achieve.ui.text_paint import MarkClicks, rarity_color, bold_of, counter_fonts, counter_parts, draw_parts
 from guide2achieve.ui.sala.common import desc_visible, progress_text, secrets_link, shown_description, shown_name
 from guide2achieve.ui.sala.hints import LEFT_RIGHT, UP_DOWN, Hint, confirm
 from guide2achieve.ui.tier_bar import TIER_COLORS
@@ -102,6 +102,71 @@ class MissingModel(QAbstractListModel):
         return None
 
 
+GAP = 20
+MARGIN = 12
+HEADER_H = 30
+LINE = QColor(255, 255, 255, 22)
+SELECTED = QColor(159, 180, 255, 38)
+ACCENT = QColor("#9fb4ff")
+_RIGHT = Qt.AlignRight | Qt.AlignVCenter
+_LEFT = Qt.AlignLeft | Qt.AlignVCenter
+
+
+def columns(width: int) -> dict[str, tuple[int, int]]:
+    """Column -> (x, width), the same for the titles and every row; a narrow table drops the rarity name."""
+    fixed = [("side", 150), ("game", 170), ("rarity", 110), ("percent", 64)]
+    if width < 900:
+        fixed = [("side", 130), ("game", 130), ("percent", 64)]
+    out: dict[str, tuple[int, int]] = {}
+    right = width - MARGIN
+    for name, w in reversed(fixed):
+        out[name] = (right - w, w)
+        right -= w + GAP
+    out["name"] = (MARGIN, right - MARGIN)
+    return out
+
+
+class _Titles(QWidget):
+    """Column titles, aligned with the rows; a click sorts by that column."""
+
+    def __init__(self, view: "MissingView") -> None:
+        super().__init__()
+        self._v = view
+        self.setFixedHeight(HEADER_H)
+
+    def _cells(self) -> list[tuple[str, str, str]]:  # (column, title, sort key or "")
+        return [("name", strings.COL_ACHIEVEMENT, "name"), ("side", self._v.side_title(), ""),
+                ("game", strings.COL_GAME, "game"), ("rarity", strings.COL_RARITY, "percent"),
+                ("percent", strings.COL_PERCENT, "percent")]
+
+    def paintEvent(self, _e) -> None:  # noqa: N802
+        p = QPainter(self)
+        cols = columns(self._v.table_width())
+        font = _font(12, QFont.DemiBold)
+        p.setFont(font)
+        for col, title, key in self._cells():
+            if col not in cols:
+                continue
+            x, w = cols[col]
+            active = key == self._v.sort and col != "rarity" or (col == "side" and self._v.sort == "date")
+            if active:
+                title += " ↓" if self._v.descending else " ↑"
+            p.setPen(ACCENT if active else MUTED)
+            p.drawText(QRect(x - (10 if col == "percent" else 0), 0, w + (10 if col == "percent" else 0), HEADER_H),
+                       _RIGHT if col == "percent" else _LEFT, title)
+        p.setPen(QColor(255, 255, 255, 50))
+        p.drawLine(0, HEADER_H - 1, self._v.table_width(), HEADER_H - 1)
+        p.end()
+
+    def mouseReleaseEvent(self, e) -> None:  # noqa: N802
+        cols = columns(self._v.table_width())
+        x = e.position().x()
+        for col, _title, key in self._cells():
+            if key and col in cols and cols[col][0] <= x <= cols[col][0] + cols[col][1]:
+                self._v.sort_by(key)
+                return
+
+
 class _Delegate(QStyledItemDelegate):
     def __init__(self, view: "MissingView") -> None:
         super().__init__(view)
@@ -113,77 +178,76 @@ class _Delegate(QStyledItemDelegate):
     def paint(self, p: QPainter, option, index) -> None:
         a: AchRow = index.data(Qt.UserRole)
         r: QRect = option.rect
+        compact = self._v.mode == "compact"
+        concealed = not desc_visible(a, self._v.revealed, self._v.reveal_all)
+        cols = {name: QRect(r.left() + x, r.top(), w, r.height()) for name, (x, w) in columns(r.width()).items()}
         p.save()
         p.setRenderHint(QPainter.Antialiasing)
-        light, _b, dark = TIER_COLORS[a.tier]
         if index.row() == self._v.current_index() and self._v.nav_focus:
-            c = QColor(dark)
-            c.setAlpha(220)
-            p.setPen(QColor(light))
-            p.setBrush(c)
-            p.drawRoundedRect(r.adjusted(3, 2, -3, -2), 6, 6)
-        compact = self._v.mode == "compact"
-        isz = 24 if compact else 44
-        icon = QRect(r.left() + 10, r.top() + (r.height() - isz) // 2, isz, isz)
-        done = a.unlocked_at is not None
-        pm = self._v.icons.get(a.appid, a.icon if done else a.icon_gray)
+            p.setPen(QPen(ACCENT, 1.5))
+            p.setBrush(SELECTED)
+            p.drawRoundedRect(r.adjusted(1, 1, -1, -2), 6, 6)
+        elif not concealed:  # a concealed row already has its own frame
+            p.setPen(LINE)
+            p.drawLine(r.left(), r.bottom(), r.right(), r.bottom())
+        self._paint_name(p, cols["name"], a, compact, concealed)
+        if concealed:
+            draw_secret_frame(p, r.adjusted(3, 2, -3, -2))
+        self._paint_side(p, cols["side"], a, index.row())
+        f = _font(12)
+        p.setFont(f)
+        p.setPen(MUTED)
+        fm = QFontMetrics(f)
+        p.drawText(cols["game"], _LEFT, fm.elidedText(a.game, Qt.ElideRight, cols["game"].width()))
+        if "rarity" in cols:
+            tag = a.band.label if a.band else strings.RARITY_UNKNOWN
+            p.drawText(cols["rarity"], _LEFT, fm.elidedText(tag, Qt.ElideRight, cols["rarity"].width()))
+        p.setPen(rarity_color(a.percent) if a.percent is not None else TEXT)
+        p.drawText(cols["percent"], _RIGHT, format_percent(a.percent) if a.percent is not None else "—")
+        p.restore()
+
+    def _paint_name(self, p: QPainter, r: QRect, a: AchRow, compact: bool, concealed: bool) -> None:
+        size = 24 if compact else 44
+        icon = QRect(r.left(), r.top() + (r.height() - size) // 2, size, size)
+        pm = self._v.icons.get(a.appid, a.icon if a.unlocked_at is not None else a.icon_gray)
         if pm is not None and not pm.isNull():
             p.drawPixmap(icon, pm)
         else:
             p.setPen(Qt.NoPen)
-            p.setBrush(QColor(dark))
+            p.setBrush(QColor(TIER_COLORS[a.tier][2]))
             p.drawRoundedRect(icon, 4, 4)
-        concealed = not desc_visible(a, self._v.revealed, self._v.reveal_all)
-        if concealed:  # secret still hidden: dashed outline and a ? over the icon
+        if concealed:  # secret still hidden: a ? over the icon
             draw_secret_mark(p, icon)
-            draw_secret_frame(p, r.adjusted(3, 2, -3, -2))
-        x = icon.right() + 10
-        right_w = 290
         desc = self._v.description_for(a)
+        parts = highlight_parts(desc) if desc == a.description else [(desc, False)]
         name = shown_name(a, self._v.revealed, self._v.reveal_all)
-        pct = format_percent(a.percent) if a.percent is not None else "—"
+        x, w = icon.right() + 13, r.right() - icon.right() - 13
+        nf = _font(13 if compact else 14, QFont.DemiBold)
+        df = secret_font(_font(12)) if concealed else _font(12)
         if compact:
-            cols = [(x, 0.32, name, TEXT, 13, QFont.DemiBold), (None, 0.40, desc, MUTED, 12, QFont.Normal)]
-            width = r.right() - right_w - x
-            cx = x
-            for _x, frac, text, color, px, w in cols:
-                cw = int(width * frac / 0.72)
-                f = _font(px, w)
-                p.setFont(f)
-                p.setPen(color)
-                parts = highlight_parts(text) if text is desc and desc == a.description else [(text, False)]
-                draw_parts(p, QRect(cx, r.top(), cw - 8, r.height()), parts, f, bold_of(f))
-                cx += cw
+            nw = int(w * 0.42)
+            name_r, desc_r = QRect(x, r.top(), nw - 12, r.height()), QRect(x + nw, r.top(), w - nw, r.height())
         else:
-            w = r.right() - right_w - x
-            f = _font(14, QFont.DemiBold)
-            p.setFont(f)
+            name_r, desc_r = QRect(x, r.top() + 11, w, 20), QRect(x, r.top() + 33, w, 18)
+        p.setFont(nf)
+        p.setPen(TEXT)
+        p.drawText(name_r, _LEFT, QFontMetrics(nf).elidedText(name, Qt.ElideRight, name_r.width()))
+        p.setFont(df)
+        p.setPen(SECRET_INK if concealed else MUTED)
+        draw_parts(p, desc_r, parts, df, bold_of(df))
+
+    def _paint_side(self, p: QPainter, r: QRect, a: AchRow, row: int) -> None:
+        """Progress while locked, the date once unlocked."""
+        counter = self._v.progress_text_for(a)
+        drawn = []
+        if counter:
             p.setPen(TEXT)
-            counter = self._v.progress_text_for(a)
-            cw = parts_width(counter_parts(counter), *counter_fonts()) + 28 if counter else 0
-            p.drawText(QRect(x, r.top() + 8, w - cw, 20), Qt.AlignLeft | Qt.AlignVCenter,
-                       QFontMetrics(f).elidedText(name, Qt.ElideRight, w - cw))
-            drawn = []
-            if counter:
-                drawn = draw_parts(p, QRect(x, r.top() + 8, w - 16, 20), counter_parts(counter), *counter_fonts(),
-                                   align_right=True)
-            self._v.record_mark(index.row(), counter, drawn)
-            f = secret_font(_font(12)) if concealed else _font(12)
-            p.setFont(f)
-            p.setPen(SECRET_INK if concealed else MUTED)
-            parts = highlight_parts(desc) if desc == a.description else [(desc, False)]
-            draw_parts(p, QRect(x, r.top() + 32, w, 18), parts, f, bold_of(f))
-        f = _font(12)
-        p.setFont(f)
-        p.setPen(MUTED)
-        game_rect = QRect(r.right() - right_w, r.top(), 125, r.height())
-        p.drawText(game_rect, Qt.AlignVCenter | Qt.AlignLeft, QFontMetrics(f).elidedText(a.game, Qt.ElideRight, 120))
-        tag = a.band.label if a.band else strings.RARITY_UNKNOWN
-        p.drawText(QRect(r.right() - 162, r.top(), 94, r.height()), Qt.AlignVCenter | Qt.AlignRight,
-                   QFontMetrics(f).elidedText(tag, Qt.ElideRight, 92))
-        p.setPen(rarity_color(a.percent) if a.percent is not None else TEXT)
-        p.drawText(QRect(r.right() - 66, r.top(), 56, r.height()), Qt.AlignVCenter | Qt.AlignRight, pct)
-        p.restore()
+            drawn = draw_parts(p, r, counter_parts(counter), *counter_fonts())
+        elif a.unlocked_at is not None:
+            p.setFont(_font(12))
+            p.setPen(TEXT)
+            p.drawText(r, _LEFT, self._v.date_text_for(a))
+        self._v.record_mark(row, counter, drawn)
 
 
 class MissingView(MarkClicks, QWidget):
@@ -260,7 +324,12 @@ class MissingView(MarkClicks, QWidget):
         self._list.setFocusPolicy(Qt.NoFocus)  # the window handles the keys
         self._list.viewport().setCursor(Qt.PointingHandCursor)
         self._list.clicked.connect(self._on_click)
-        lay.addWidget(self._list, 1)
+        self._titles = _Titles(self)
+        table = QVBoxLayout()
+        table.setSpacing(0)
+        table.addWidget(self._titles)
+        table.addWidget(self._list, 1)
+        lay.addLayout(table, 1)
         self.icons.ready.connect(self._list.viewport().update)
         self.setStyleSheet(
             "QLabel { color: #eef0f6; } QListView { background: transparent; border: none; }"
@@ -290,6 +359,24 @@ class MissingView(MarkClicks, QWidget):
     def progress_text_for(a: AchRow) -> str:
         return progress_text(a)
 
+    def date_text_for(self, a: AchRow) -> str:
+        return format_date(a.unlocked_at or 0)
+
+    def side_title(self) -> str:
+        return {"pending": strings.COL_PROGRESS, "unlocked": strings.COL_UNLOCKED}.get(
+            self.filt, strings.COL_PROGRESS_OR_DATE)
+
+    def table_width(self) -> int:
+        return self._list.viewport().width()
+
+    def sort_by(self, key: SortKey) -> None:
+        """A click on a column title; again on the same one reverses it."""
+        if key == self.sort:
+            self.descending = not self.descending
+        else:
+            self.sort, self.descending = key, key == "percent"
+        self._refresh()
+
     def set_reveal_all(self, on: bool, notify: bool = False) -> None:
         self.reveal_all = bool(on)
         if notify:
@@ -316,6 +403,7 @@ class MissingView(MarkClicks, QWidget):
             f'<a href="mode:{k}" style="{_LINK}">{"<b>" + v + "</b>" if k == self.mode else v}</a>'
             for k, v in strings.MISSING_MODES.items()))
         self._secrets.setText(secrets_link(self.reveal_all))
+        self._titles.update()
         self._count.setText(strings.MISSING_COUNT.format(n=n))
         if n:
             self._list.scrollTo(self._model.index(self._index))

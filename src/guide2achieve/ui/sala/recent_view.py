@@ -30,9 +30,11 @@ class RecentView(MissingView):
         self._clock.start()
         self._refresh()
 
-    @staticmethod
-    def progress_text_for(a: AchRow) -> str:
-        return format_ago(a.unlocked_at or 0, time.time())
+    def date_text_for(self, a: AchRow) -> str:
+        return format_ago(a.unlocked_at or 0, time.time(), plain=True)
+
+    def sort_by(self, _key: str) -> None:
+        """Always by date: the column titles only name the columns."""
 
     def nav_hints(self) -> list[Hint]:
         return [(UP_DOWN, strings.NAV_MOVE), confirm(), ((NavAction.REVERSE,), strings.NAV_REVERSE)]

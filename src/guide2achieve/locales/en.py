@@ -323,3 +323,12 @@ NAV_HIDE = "Hide game"
 NAV_STARTED = "Started games only"
 NAV_REVEAL = "Reveal hidden"
 NAV_DETAILS = "Details"
+
+# achievement table
+COL_ACHIEVEMENT = "Achievement"
+COL_GAME = "Game"
+COL_RARITY = "Rarity"
+COL_PERCENT = "Global %"
+COL_PROGRESS = "Progress"
+COL_UNLOCKED = "Unlocked"
+COL_PROGRESS_OR_DATE = "Progress / date"
