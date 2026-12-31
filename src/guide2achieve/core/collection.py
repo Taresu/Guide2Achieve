@@ -70,6 +70,65 @@ def rarest_unlocked(achs: list[AchRow], limit: int | None = None) -> list[AchRow
     return out[:limit] if limit else out
 
 
+def rarest_varied(achs: list[AchRow], limit: int, per_game: int = 2) -> list[AchRow]:
+    """The rarest unlocks, with at most `per_game` from each game."""
+    out: list[AchRow] = []
+    used: dict[int, int] = {}
+    for a in rarest_unlocked(achs):
+        if used.get(a.appid, 0) < per_game:
+            used[a.appid] = used.get(a.appid, 0) + 1
+            out.append(a)
+            if len(out) == limit:
+                break
+    return out
+
+
+def latest_unlocked(achs: list[AchRow], limit: int) -> list[AchRow]:
+    return sorted((a for a in achs if a.unlocked_at), key=lambda a: a.unlocked_at, reverse=True)[:limit]
+
+
+def unlocked_since(achs: list[AchRow], since: float) -> int:
+    return sum(1 for a in achs if a.unlocked_at and a.unlocked_at >= since)
+
+
+@dataclass(frozen=True)
+class CurrentGame:
+    game: GameRow
+    easiest: list[AchRow]  # what is still locked, most common first
+
+
+def current_game(games: list[GameRow], achs: list[AchRow], easiest: int = 3) -> CurrentGame | None:
+    """The unfinished game played last; an unlock counts as playing, as the library only knows playtime from a sync."""
+    active = {g.appid: g.last_played for g in games}
+    for a in achs:
+        if a.unlocked_at and a.appid in active:
+            active[a.appid] = max(active[a.appid], a.unlocked_at)
+    open_games = [g for g in games if g.unlocked < g.total and active[g.appid] > 0]
+    if not open_games:
+        return None
+    game = max(open_games, key=lambda g: active[g.appid])
+    pending = [a for a in achs if a.appid == game.appid and a.unlocked_at is None]
+    # hidden ones come last: a concealed goal is no help in choosing what to do
+    return CurrentGame(game, sorted(pending, key=lambda a: (a.hidden, *_pct_desc(a)))[:easiest])
+
+
+@dataclass(frozen=True)
+class PlatinumReach:
+    game: GameRow
+    missing: int
+    hardest: float | None  # lowest global % still locked (None = unknown)
+
+
+def platinum_in_reach(games: list[GameRow], achs: list[AchRow], limit: int) -> list[PlatinumReach]:
+    """Started games by the estimated effort of everything still missing."""
+    pending = _pending_by_game(achs)
+    out = []
+    for g, _effort_left in easiest_to_platinum(games, achs, limit):
+        pcts = [a.percent for a in pending.get(g.appid, [])]
+        out.append(PlatinumReach(g, g.total - g.unlocked, None if None in pcts or not pcts else min(pcts)))
+    return out
+
+
 def _pct_desc(a: AchRow) -> tuple:
     return (a.percent is None, -(a.percent or 0.0))
 

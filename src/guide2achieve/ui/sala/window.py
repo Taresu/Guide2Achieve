@@ -182,6 +182,7 @@ class SalaWindow(QMainWindow):
             v.open_game.connect(self.open_game)
         self.next.hide_game.connect(lambda appid: self.db.set_hidden_next(self.db.hidden_next() | {appid}))
         reveal = bool(getattr(ctx.settings, "reveal_hidden", False))
+        self.overview.set_reveal_all(reveal)
         for v in (self.next, self.missing):
             v.set_reveal_all(reveal)
             v.reveal_all_changed.connect(self._set_reveal_secrets)
@@ -379,11 +380,13 @@ class SalaWindow(QMainWindow):
         """The choice to show hidden achievements is shared by both lists and kept between sessions."""
         self.ctx.settings.reveal_hidden = on
         self.ctx.save()
-        for v in (self.next, self.missing):
+        for v in (self.overview, self.next, self.missing):
             v.set_reveal_all(on)
 
     def _see_all(self, which: str) -> None:
-        if which == "rarest":
+        if which == "recent":
+            self._show_page(self.recent)
+        elif which == "rarest":
             self.missing.filt, self.missing.sort, self.missing.descending = "unlocked", "percent", False
             self.missing._refresh()
             self._show_page(self.missing)

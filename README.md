@@ -217,12 +217,12 @@ Controller buttons go by position, so the same button works on Xbox, PlayStation
 Your whole library, outside the game, to decide what to hunt next. Open it from the tray.
 
 <p align="center">
-  <img src="docs/media/trophy-room.png" alt="Trophy Room overview: hunter level, trophy counts, games closest to Platinum and rarest achievements" width="100%">
+  <img src="docs/media/trophy-room.png" alt="Trophy Room overview: hunter level, trophy counts, the game to keep playing, Platinums within reach, recent and rarest achievements" width="100%">
 </p>
 
 | Section | What you get |
 |---|---|
-| **Overview** | Hunter level, trophy count, games closest to Platinum, easiest Platinums, your rarest achievements |
+| **Overview** | Hunter level, trophy count, the game to keep playing and its most common missing achievements, Platinums within reach (how many are left and the hardest one), recent unlocks and your rarest achievements |
 | **Recent** | Unlocked achievements of every game, newest first |
 | **What to unlock next** | The next easy achievement in each game, or the easiest ones across your library |
 | **All missing achievements** | Every locked achievement, filtered by global % range |

@@ -6,6 +6,7 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 
 - Local log (`guide2achieve.log` in the cache folder) that follows each achievement from detection to display and records errors.
 - The panel and the Trophy Room's game page start with the 3 latest unlocks and mark as **New** those not seen yet.
+- New Trophy Room overview: the game to continue with its most common missing achievements, platinums within reach and why, recent unlocks and varied rarest ones; cards fit the window and work with the arrows and the controller.
 - New **Recent** page in the Trophy Room: unlocked achievements of every game, newest first.
 - Fixed: a game page open in the Trophy Room now refreshes when an achievement is unlocked.
 

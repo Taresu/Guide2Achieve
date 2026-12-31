@@ -1,9 +1,10 @@
 from guide2achieve.core.collection import (
-    BANDS, closest_to_platinum, easiest_overall, easiest_to_platinum, in_bands, next_by_game,
-    profile_stats, rarest_unlocked,
+    BANDS, closest_to_platinum, current_game, easiest_overall, easiest_to_platinum, in_bands, latest_unlocked,
+    next_by_game, platinum_in_reach, profile_stats, rarest_unlocked, rarest_varied, unlocked_since,
 )
 from guide2achieve.core.tiers import Tier
 from guide2achieve.services.library_db import AchRow, GameRow
+from tests.ui.sala.helpers import ach, game
 
 
 def g(appid, total, unlocked, by_tier=None, name=None):
@@ -56,3 +57,31 @@ def test_bands_edges():
     assert not in_bands(a(1, "x", 74.99), {"75–100%"}) and in_bands(a(1, "x", 0.05), {"0–0,1%"})
     assert in_bands(a(1, "x", None), set()) and not in_bands(a(1, "x", None), {"0–0,1%"})
     assert in_bands(a(1, "x", 12.0), {"10–15%", "0–0,1%"})
+
+
+def test_current_game_counts_an_unlock_as_playing():
+    from dataclasses import replace
+
+    games = [game(1, 3, 1, last=100), game(2, 3, 1, last=50), game(3, 1, 1, last=900), game(4, 2, 0)]
+    achs = [ach(1, "a", 90.0, 10), ach(1, "b", 5.0), ach(1, "c", 40.0),
+            ach(2, "d", 90.0, 200), ach(2, "e", 80.0), ach(2, "f", 10.0), ach(3, "g", 1.0, 900)]
+    c = current_game(games, achs)                              # 3 is complete, 4 was never played
+    assert c.game.appid == 2 and [a.api_name for a in c.easiest] == ["e", "f"]
+    achs[4] = replace(achs[4], hidden=True)
+    assert [a.api_name for a in current_game(games, achs).easiest] == ["f", "e"]
+    assert current_game([games[2], games[3]], achs) is None
+
+
+def test_platinum_in_reach_explains_itself():
+    games = [game(1, 100, 90), game(2, 4, 2), game(3, 2, 1)]
+    achs = [ach(1, f"m{i}", 50.0) for i in range(10)] + [ach(2, "x", 60.0), ach(2, "y", 30.0), ach(3, "z", None)]
+    out = platinum_in_reach(games, achs, 6)
+    assert [(r.game.appid, r.missing, r.hardest) for r in out][0] == (2, 2, 30.0)   # 50% done beats 90% with 10 left
+    assert next(r for r in out if r.game.appid == 3).hardest is None
+
+
+def test_recent_and_varied_rarest():
+    achs = [ach(1, "a", 1.0, 10), ach(1, "b", 2.0, 20), ach(1, "c", 3.0, 30), ach(2, "d", 4.0, 5), ach(2, "e", 0.1), ach(3, "f", 9.0, 0)]
+    assert [a.api_name for a in rarest_varied(achs, 3)] == ["a", "b", "d"]
+    assert [a.api_name for a in latest_unlocked(achs, 2)] == ["c", "b"]
+    assert unlocked_since(achs, 20) == 2
