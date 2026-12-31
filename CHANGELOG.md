@@ -11,6 +11,7 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 - Each Trophy Room page has its own icon and color in the sidebar.
 - The Trophy Room works the same way with keyboard, controller and mouse or remote touch: arrows move, ← or Esc goes to the menu, one click opens, and a bar at the bottom shows what each key or button does and can be clicked.
 - The achievement tables of the Trophy Room have aligned columns, titles you can click to sort, and lines between rows.
+- New **Friends** page in the Trophy Room: who is playing now and for how long, what each friend played in the last 2 weeks with their achievements and platinums, and the games most friends are playing. It reads Steam only while open and saves none of it.
 - Fixed: a game page open in the Trophy Room now refreshes when an achievement is unlocked.
 - Fixed: the rarity filter was unreadable on some pages of the Trophy Room; it is now dark everywhere, with a clean arrow.
 

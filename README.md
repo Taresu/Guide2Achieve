@@ -227,6 +227,7 @@ Your whole library, outside the game, to decide what to hunt next. Open it from 
 | **What to unlock next** | The next easy achievement in each game, or the easiest ones across your library |
 | **All missing achievements** | Every locked achievement, filtered by global % range |
 | **Games** | Cover grid; open a game to see all its trophies |
+| **Friends** | Who is playing now and for how long, and what friends played in the last 2 weeks with their achievements, next to yours |
 
 Countable achievements show their progress (`37/100`) for games whose Steam files are on this computer, and `?/target` when only the description gives the number.
 
@@ -244,6 +245,8 @@ Without a key, the Trophy Room uses the Steam data available on this computer. T
 The key is stored locally and only sent to the Steam Web API. Test, change or remove it with **Steam key…** in the tray. Without a key, the room can use locally available game data and previously cached information; public achievement percentages and icons may still be downloaded from Steam.
 
 Syncing runs in the background at no more than 4 requests per second. The Trophy Room opens instantly with saved data, refreshes on its own when the last sync is older than 6 hours, and has a **Refresh** button. Achievements earned on other devices, like a Steam Deck, show up too. If your profile's game details are private, the Trophy Room tells you how to make them public.
+
+**Friends** needs the key and depends on each profile's privacy. It reads Steam only while the page is open and saves none of it. Steam doesn't say when a game was opened, so the time counts from when the app first saw it running.
 
 The bar at the bottom shows the commands of each page, for keyboard or controller, and can also be clicked (handy on a remote screen). Arrows or D-pad move, <kbd>Enter</kbd> or <kbd>▼</kbd> opens, <kbd>Esc</kbd> or <kbd>▶</kbd> goes back to the menu, and <kbd>Ctrl</kbd> + <kbd>Tab</kbd> or <kbd>LB</kbd> / <kbd>RB</kbd> switch page. One click opens an item.
 

@@ -71,7 +71,7 @@ def test_one_click_opens_and_the_bar_is_enough_without_keys(qtbot, room):
     qtbot.mouseClick(room._hints.button(strings.NAV_BACK), Qt.LeftButton)
     assert not room.games.showing_game()
     qtbot.mouseClick(room._hints.button(strings.NAV_PAGES), Qt.LeftButton)
-    assert room.section() == 0
+    assert room.section() == 5
     room._show_page(room.recent)
     click(room.recent._list, room.recent._model.index(1))
     assert room.section() == 4 and room.games.showing_game()
@@ -99,13 +99,13 @@ def test_search_field_keeps_typing_and_esc_leaves_it(qtbot, room):
 def test_ctrl_tab_also_leaves_an_open_game(qtbot, room):
     room.open_game(1)
     qtbot.keyClick(room.games.panel, Qt.Key_Tab, Qt.ControlModifier)
-    assert room.section() == 0
+    assert room.section() == 5
 
 
 def test_no_command_is_cut_in_the_smallest_window(qtbot, room):
     room.resize(room.minimumSize())
     bar = room._hints
-    for page in (room.overview, room.recent, room.next, room.missing, room.games):
+    for page in (room.overview, room.recent, room.next, room.missing, room.games, room.friends):
         for in_menu in (False, True):
             room._show_page(page)
             room._set_in_menu(in_menu)

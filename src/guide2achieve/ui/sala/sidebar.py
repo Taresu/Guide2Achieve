@@ -45,8 +45,16 @@ def _games(p: QPainter) -> None:  # controller
     p.drawEllipse(QRectF(14, 8.4, 1.2, 1.2))
 
 
+def _friends(p: QPainter) -> None:  # two people
+    p.drawEllipse(QRectF(4.5, 3.5, 6, 6))
+    p.drawArc(QRectF(1.8, 11.5, 11.4, 11), 0, 180 * 16)
+    p.drawArc(QRectF(10.5, 4, 5.5, 5.5), -100 * 16, 215 * 16)
+    p.drawArc(QRectF(9.5, 12, 9, 10), 0, 75 * 16)
+
+
 # in the order of strings.SALA_SECTIONS
-PAGES = ((_overview, "#9fb4ff"), (_recent, "#6fdcc0"), (_next, "#ffc46b"), (_missing, "#cda4ff"), (_games, "#ff9d9d"))
+PAGES = ((_overview, "#9fb4ff"), (_recent, "#6fdcc0"), (_next, "#ffc46b"), (_missing, "#cda4ff"), (_games, "#ff9d9d"),
+         (_friends, "#a6e37a"))
 
 
 def _title_font(base: QFont, selected: bool) -> QFont:

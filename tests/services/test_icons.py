@@ -30,3 +30,16 @@ def test_avatar_cache_only_steam_avatar_hosts(tmp_path):
     assert c.path_for(0, "http://avatars.steamstatic.com/abc_full.jpg") is None
     assert c.path_for(0, "https://evil.example/abc.jpg") is None
     assert c.path_for(0, "") is None and len(calls) == 1
+
+
+def test_temporary_avatars_leave_nothing_behind(tmp_path):
+    import gc
+
+    from guide2achieve.services.icons import AvatarCache
+
+    cache = AvatarCache(tmp_path, get=lambda url: b"jpg").temporary()
+    path = cache.path_for(0, "https://avatars.steamstatic.com/a_full.jpg")
+    assert path.is_file() and tmp_path not in path.parents
+    del cache
+    gc.collect()
+    assert not path.exists() and not list(tmp_path.rglob("*.jpg"))

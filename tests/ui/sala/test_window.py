@@ -99,7 +99,7 @@ def test_sidebar_switches_sections_by_nav(qtbot, tmp_path):
     assert w.section() == 1
     w.handle_nav(NavAction.PREV_TAB)
     w.handle_nav(NavAction.PREV_TAB)
-    assert w.section() == 4
+    assert w.section() == 5
 
 
 def test_close_cancels_sync_and_saves_geometry(qtbot, tmp_path):

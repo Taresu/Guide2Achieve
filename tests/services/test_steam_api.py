@@ -81,3 +81,36 @@ def test_schema_403_with_empty_game_means_no_achievements():
     def get(u):
         raise HttpError(403, b'{"game":{}}')
     assert SteamApi("K", 1, get=get).schema(1271140) == []
+
+
+def test_friends_read_only_what_the_app_uses():
+    def get(url):
+        assert "SECRETKEY" in url
+        if "GetFriendList" in url:
+            return b'{"friendslist":{"friends":[{"steamid":"7","relationship":"friend"}]}}'
+        if "GetPlayerSummaries" in url:
+            assert "steamids=7%2C8" in url
+            return (b'{"response":{"players":[{"steamid":"7","personaname":"Ana","avatarfull":"u","personastate":3,'
+                    b'"lastlogoff":9,"gameid":"10","gameextrainfo":"Hades","realname":"Private","loccountrycode":"BR"},'
+                    b'{"steamid":"8","personaname":"Bia","personastate":0,"gameid":"12345678901234567",'
+                    b'"gameextrainfo":"Emulator"}]}}')
+        if "steamid=8" in url:
+            return b'{"response":{}}'
+        return b'{"response":{"total_count":1,"games":[{"appid":10,"name":"Hades","playtime_2weeks":90}]}}'
+
+    api = SteamApi("SECRETKEY", 1, get=get)
+    assert api.friend_ids() == ["7"]
+    ana, bia = api.players(["7", "8"])
+    assert (ana.name, ana.online, ana.appid, ana.game) == ("Ana", True, 10, "Hades")
+    assert (bia.online, bia.appid, bia.game) == (False, 0, "Emulator")          # not a Steam app
+    assert "Private" not in repr(ana) and "BR" not in repr(ana)
+    assert [(g.name, g.minutes) for g in api.recently_played("7")] == [("Hades", 90)]
+    assert api.recently_played("8") is None                                      # details not visible
+
+
+def test_private_friends_list_is_not_an_invalid_key():
+    def get(u):
+        raise HttpError(401, b"Unauthorized")
+    with pytest.raises(SteamApiError) as e:
+        SteamApi("K", 1, get=get).friend_ids()
+    assert e.value.kind == "friends_private"

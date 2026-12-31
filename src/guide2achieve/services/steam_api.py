@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from guide2achieve.services.http import HttpError, http_get
 
 BASE = "https://api.steampowered.com"
-Kind = Literal["invalid_key", "profile_private", "no_stats", "rate_limited", "server", "network"]
+Kind = Literal["invalid_key", "profile_private", "no_stats", "rate_limited", "server", "network", "friends_private"]
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,26 @@ class Profile:
     steamid: int
     persona: str
     avatar_url: str
+
+
+@dataclass(frozen=True)
+class Player:
+    """Another Steam user. The API also returns real names and places: they are never read."""
+
+    steamid: str
+    name: str
+    avatar_url: str
+    online: bool
+    last_seen: int
+    appid: int = 0  # 0 with a `game`: something that isn't a Steam app
+    game: str = ""
+
+
+@dataclass(frozen=True)
+class RecentGame:
+    appid: int
+    name: str
+    minutes: int  # in the last 2 weeks
 
 
 @dataclass(frozen=True)
@@ -106,6 +126,34 @@ class SteamApi:
         p = players[0]
         return Profile(int(p.get("steamid", self.steamid)), str(p.get("personaname", "")), str(p.get("avatarfull", "")))
 
+    def friend_ids(self) -> list[str]:
+        try:
+            found = self._call("ISteamUser/GetFriendList/v1/", steamid=self.steamid, relationship="friend")
+        except SteamApiError as e:
+            if e.status == 401:  # documented answer for a private friends list
+                raise SteamApiError("friends_private", e.status) from None
+            raise
+        return [str(f["steamid"]) for f in found.get("friendslist", {}).get("friends", [])]
+
+    def players(self, steamids: list[str]) -> list[Player]:
+        """Status of up to 100 users."""
+        found = self._call("ISteamUser/GetPlayerSummaries/v2/", steamids=",".join(steamids))
+        out = []
+        for p in found.get("response", {}).get("players", []):
+            gameid = int(p.get("gameid", 0) or 0)
+            out.append(Player(str(p["steamid"]), str(p.get("personaname", "")), str(p.get("avatarfull", "")),
+                              int(p.get("personastate", 0)) > 0, int(p.get("lastlogoff", 0)),
+                              gameid if gameid < 2 ** 31 else 0, str(p.get("gameextrainfo", ""))))
+        return out
+
+    def recently_played(self, steamid: str) -> list[RecentGame] | None:
+        """Games of the last 2 weeks; None when that user's game details are not visible."""
+        resp = self._call("IPlayerService/GetRecentlyPlayedGames/v1/", steamid=steamid, count=0).get("response", {})
+        if "total_count" not in resp:
+            return None
+        return [RecentGame(int(g["appid"]), str(g.get("name", "")), int(g.get("playtime_2weeks", 0)))
+                for g in resp.get("games", [])]
+
     def schema(self, appid: int) -> list[SchemaAchievement]:
         try:
             game = self._call("ISteamUserStats/GetSchemaForGame/v2/", appid=appid, l=self.lang).get("game", {})
@@ -118,8 +166,9 @@ class SteamApi:
                                   bool(a.get("hidden", 0)), _file(a.get("icon", "")), _file(a.get("icongray", "")))
                 for a in achs]
 
-    def player_achievements(self, appid: int) -> dict[str, int | None]:
-        stats = self._call("ISteamUserStats/GetPlayerAchievements/v1/", steamid=self.steamid,
+    def player_achievements(self, appid: int, steamid: str | None = None) -> dict[str, int | None]:
+        """Of the account, or of another user."""
+        stats = self._call("ISteamUserStats/GetPlayerAchievements/v1/", steamid=steamid or self.steamid,
                            appid=appid, l=self.lang).get("playerstats", {})
         if stats.get("success") is False:
             err = str(stats.get("error", ""))

@@ -17,12 +17,15 @@ from PySide6.QtWidgets import (
 from guide2achieve import strings
 from guide2achieve.app.library_progress import attach_progress
 from guide2achieve.app.api_key import delete_key, load_key, save_key
+from guide2achieve.app.friends import FriendsFeed
 from guide2achieve.app.library_sync import LibrarySync, SyncWorker
 from guide2achieve.services.library_db import LibraryDb, db_path
+from guide2achieve.services.ratelimit import RateLimiter
 from guide2achieve.services.steam_api import SteamApi, SteamApiError
 from guide2achieve.steam.account import SteamUser
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.sala.common import BG, STYLE
+from guide2achieve.ui.sala.friends_view import FriendsView
 from guide2achieve.ui.sala.games_view import GamesView
 from guide2achieve.ui.sala.hints import PAGES, UP_DOWN, HintBar
 from guide2achieve.ui.sala.missing_view import MissingView
@@ -123,6 +126,8 @@ class SalaWindow(QMainWindow):
         self.setStyleSheet(f"QMainWindow, #root {{ background: {BG}; }}" + STYLE)
         self.db = ctx.db_factory(ctx.user.steamid64)
         self._worker: SyncWorker | None = None
+        self._limiter = RateLimiter(4.0)  # shared: the sync and the Friends page together stay within it
+        self._feed: tuple[str, FriendsFeed] | None = None  # (key, feed)
         self._key_skipped = False
         self._active = False
         self._in_menu = False  # the arrows move in the menu (True) or in the page (False)
@@ -168,7 +173,8 @@ class SalaWindow(QMainWindow):
         self.next = NextView(ctx.icons, ctx.covers)
         self.missing = MissingView(ctx.icons)
         self.games = GamesView(ctx.icons, ctx.covers, seen=ctx.seen)
-        for page in (self.overview, self.recent, self.next, self.missing, self.games):
+        self.friends = FriendsView(ctx.icons, ctx.covers, ctx.avatars, self._friends_feed)
+        for page in (self.overview, self.recent, self.next, self.missing, self.games, self.friends):
             self._pages.addWidget(page)
         self._outer_stack.addWidget(self._key_page)
         self._outer_stack.addWidget(self._pages)
@@ -184,7 +190,7 @@ class SalaWindow(QMainWindow):
         self._outer_stack.currentChanged.connect(lambda _i: self._focus_page())
         self._sidebar.setCurrentRow(0)
         self.overview.see_all.connect(self._see_all)
-        for v in (self.overview, self.recent, self.next, self.missing):
+        for v in (self.overview, self.recent, self.next, self.missing, self.friends):
             v.open_game.connect(self.open_game)
         self.next.hide_game.connect(lambda appid: self.db.set_hidden_next(self.db.hidden_next() | {appid}))
         reveal = bool(getattr(ctx.settings, "reveal_hidden", False))
@@ -225,6 +231,7 @@ class SalaWindow(QMainWindow):
         self.recent.set_rows([a for a in achs if a.unlocked_at is not None])
         self.missing.set_rows(achs)
         self.games.set_data(games, achs)
+        self.friends.set_library(games)
 
     def game_count(self) -> int:
         return len(self.db.games())
@@ -334,7 +341,7 @@ class SalaWindow(QMainWindow):
             return
         api = self.ctx.api_factory(key, self.ctx.user.steamid64, self.ctx.lang)
         sync = LibrarySync(api, self.db, self.ctx.rarity, self.ctx.sdir, self.ctx.user.account_id, root=self.ctx.root,
-                           lang=self.ctx.lang)
+                           lang=self.ctx.lang, limiter=self._limiter)
         self._worker = SyncWorker(sync)
         self._worker.progress.connect(self._on_sync_progress)  # a method (not a lambda): Qt disconnects it if the window dies
         self._worker.finished.connect(self._on_sync_finished)
@@ -383,6 +390,17 @@ class SalaWindow(QMainWindow):
         self._show_page(self.games)
         self.games.open_game(appid)
         self._focus_page()
+
+    def _friends_feed(self) -> FriendsFeed | None:
+        """None without a key. The same feed is kept while the key is: coming back to the page is instant."""
+        key = load_key(self.ctx.key_path)
+        if key is None:
+            self._feed = None
+            return None
+        if self._feed is None or self._feed[0] != key:
+            api = self.ctx.api_factory(key, self.ctx.user.steamid64, self.ctx.lang)
+            self._feed = (key, FriendsFeed(api, self._limiter))
+        return self._feed[1]
 
     def _set_reveal_secrets(self, on: bool) -> None:
         """The choice to show hidden achievements is shared by both lists and kept between sessions."""
@@ -504,6 +522,7 @@ class SalaWindow(QMainWindow):
     def closeEvent(self, e) -> None:  # noqa: N802
         if self._worker is not None:
             self._worker.cancel()
+        self.friends.stop()
         self.ctx.settings.sala_geometry = bytes(self.saveGeometry().toBase64()).decode()
         self.ctx.save()
         self.set_active(False)

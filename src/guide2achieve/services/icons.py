@@ -60,6 +60,16 @@ class AvatarCache:
     def __init__(self, cache_dir: Path, get: HttpGet = http_get) -> None:
         self._dir = cache_dir / "avatars"
         self._get = get
+        self._temp = None
+
+    def temporary(self) -> "AvatarCache":
+        """Other people's photos: same source, in a folder deleted when the returned cache goes away."""
+        import tempfile
+
+        temp = tempfile.TemporaryDirectory(prefix="guide2achieve-")
+        cache = AvatarCache(Path(temp.name), self._get)
+        cache._temp = temp
+        return cache
 
     def path_for(self, _appid: int, url: str) -> Path | None:
         import hashlib
