@@ -2,7 +2,7 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
-## Unreleased
+## 0.3.0 — pre-release
 
 - Local log (`guide2achieve.log` in the cache folder) that follows each achievement from detection to display and records errors.
 - The panel and the Trophy Room's game page start with the 3 latest unlocks and mark as **New** those not seen yet.
