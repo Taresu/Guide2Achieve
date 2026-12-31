@@ -22,6 +22,7 @@ from guide2achieve.app.restart import is_restart, restart_app
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
 from guide2achieve.app.startup_trace import record_startup_stage
 from guide2achieve.app.update_manager import UpdateManager
+from guide2achieve.app.seen_unlocks import FILE_NAME, SeenUnlocks
 from guide2achieve.app.tray import Tray, should_announce_running, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
 from guide2achieve.services.icons import AvatarCache, CoverCache, IconCache
@@ -146,8 +147,9 @@ def main() -> int:
         return load_panel_data(root, sdir, user.account_id, picked[0], picked[1], rarity, lang,
                                progress_map=progress_map, manual=manual)
 
+    seen = SeenUnlocks(cdir / FILE_NAME)
     gamepad = GamepadWatcher(settings.pad_combo)
-    panel = PanelWindow(IconCache(cdir), manual=manual)
+    panel = PanelWindow(IconCache(cdir), manual=manual, seen=seen)
     pauser = GamePauser(settings.pause_key, enabled=settings.pause_game, hold_ms=settings.pause_hold_ms)
     sala_box: dict = {}  # SalaWindow is created only when first opened
 
@@ -188,7 +190,7 @@ def main() -> int:
         if "w" not in sala_box:
             ctx = SalaContext(user=user, sdir=sdir, root=root, lang=lang, rarity=rarity, icons=IconCache(cdir),
                               covers=covers, gamepad=gamepad, settings=settings, save=save, key_path=key_path(),
-                              avatars=AvatarCache(cdir), progress_map=progress_map, manual=manual)
+                              avatars=AvatarCache(cdir), progress_map=progress_map, manual=manual, seen=seen)
             sala_box["w"] = SalaWindow(ctx)
         return sala_box["w"]
 

@@ -171,6 +171,7 @@ Open your current game's achievements on top of it:
 
 ### <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> &nbsp;or&nbsp; 🎮 <kbd>Select</kbd> + <kbd>Y</kbd>
 
+- Your 3 latest unlocks on top, with **NEW** on those you haven't seen yet
 - Bronze → Silver → Gold, easiest first
 - Filter: All, Locked, Unlocked, Hidden
 - Search that ignores accents and case
@@ -222,6 +223,7 @@ Your whole library, outside the game, to decide what to hunt next. Open it from 
 | Section | What you get |
 |---|---|
 | **Overview** | Hunter level, trophy count, games closest to Platinum, easiest Platinums, your rarest achievements |
+| **Recent** | Unlocked achievements of every game, newest first |
 | **What to unlock next** | The next easy achievement in each game, or the easiest ones across your library |
 | **All missing achievements** | Every locked achievement, filtered by global % range |
 | **Games** | Cover grid; open a game to see all its trophies |

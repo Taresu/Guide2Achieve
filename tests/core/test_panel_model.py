@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from guide2achieve.core.panel_model import (
-    Filter, Sort, build_rows, format_unlock_date, is_desc_visible, panel_stats, view_items,
+    Filter, RECENT, Sort, build_rows, format_ago, format_unlock_date, is_desc_visible, panel_stats, view_items,
 )
 from guide2achieve.core.tiers import Tier
 from tests.helpers import d, rows3
@@ -137,3 +137,29 @@ def test_tier_segments_proportional_and_skip_empty():
     rows = build_rows([d("A", 0, "A")], {}, {"A": 80.0}, "english")  # bronze only
     assert [t for t, _, _ in tier_segments(panel_stats(rows))] == [Tier.BRONZE]
     assert tier_segments(panel_stats([])) == []
+
+
+def test_recent_section_only_in_default_view():
+    def recent(filt=Filter.ALL, sort=Sort.DEFAULT, query="", collapsed=frozenset(), **kw):
+        items = view_items(rows, filt, sort, query, set(collapsed), set(), False, recent=3, **kw)
+        return [i.row.api_name if i.row else "#" for i in items if i.recent]
+
+    defs = [d(f"A{n}", n, f"Ach {n}") for n in range(6)]
+    rows = build_rows(defs, {(1, 0): 10, (1, 1): 40, (1, 2): 20, (1, 3): 30, (1, 4): 0}, {}, "english")
+    assert recent() == ["#", "A1", "A3", "A2"]                   # newest first; undated and locked stay out
+    assert recent(collapsed={RECENT}) == ["#"]
+    assert recent(filt=Filter.UNLOCKED) == recent(sort=Sort.DATE) == recent(query="ach") == recent(reverse=True) == []
+    items = view_items(rows, Filter.ALL, Sort.DEFAULT, "", set(), set(), False, recent=3, new_since=20)
+    assert {i.row.api_name for i in items if i.new} == {"A1", "A3"}
+    assert sum(i.row is not None and not i.recent for i in items) == 6   # nothing leaves its tier
+    assert panel_stats(rows).unlocked == 5
+
+
+def test_format_ago():
+    now = 1_800_000_000
+    assert format_ago(now + 5, now) == format_ago(now - 59, now) == "Just now"
+    assert format_ago(now - 36 * 60, now) == "36 min ago"
+    assert format_ago(now - 3 * 3600, now) == "3 h ago"
+    assert format_ago(now - 2 * 86400, now) == "2 d ago"
+    assert format_ago(now - 8 * 86400, now) == format_unlock_date(now - 8 * 86400)
+    assert format_ago(0, now) == "Unlocked"

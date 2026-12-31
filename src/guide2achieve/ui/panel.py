@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from html import escape
 
 from PySide6.QtCore import (
-    QAbstractListModel, QModelIndex, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal,
+    QAbstractListModel, QModelIndex, QPoint, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal,
 )
 from PySide6.QtGui import QColor, QCursor, QDesktopServices, QFont, QFontMetrics, QGuiApplication, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
@@ -16,8 +17,10 @@ from PySide6.QtWidgets import (
 )
 
 from guide2achieve import strings
+from guide2achieve.app.seen_unlocks import SeenUnlocks
 from guide2achieve.core.panel_model import (
-    Filter, Sort, ViewItem, format_unlock_date, is_desc_visible, is_descending, matches_rarity, panel_stats, view_items,
+    RECENT, RECENT_LIMIT, Filter, Sort, ViewItem, format_ago, format_unlock_date, is_desc_visible, is_descending,
+    matches_rarity, panel_stats, view_items,
 )
 from guide2achieve.core.guides import guide_links
 from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_parts, progress_tip
@@ -39,6 +42,8 @@ SECTION_H = 40
 BG = QColor(10, 18, 40, 250)  # almost opaque: the game doesn't "leak" behind the text
 TEXT = QColor(238, 240, 246)
 MUTED = QColor(255, 255, 255, 150)
+NEW_BG = QColor("#9fb4ff")
+NEW_INK = QColor(10, 18, 40)
 _FILTERS = list(Filter)
 _SORTS = list(Sort)
 
@@ -51,6 +56,8 @@ def _font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
 
 
 def section_text(it: ViewItem) -> str:
+    if it.recent:
+        return f"{'▸' if it.collapsed else '▾'}  {strings.RECENT_TITLE}"
     got, total = it.count or (0, 0)
     pct = got * 100 // total if total else 0
     arrow = "★" if it.tier is Tier.PLATINUM else ("▸" if it.collapsed else "▾")
@@ -142,6 +149,20 @@ class _Delegate(QStyledItemDelegate):
         p.setFont(_font(14, QFont.DemiBold))
         p.drawText(r.adjusted(38, 0, -16, 0), Qt.AlignVCenter | Qt.AlignLeft, section_text(it))
 
+    @staticmethod
+    def _paint_new_badge(p: QPainter, x: int, y: int) -> int:
+        """Pill before the name of an achievement not seen yet; returns its width."""
+        font = _font(10, QFont.Bold)
+        width = QFontMetrics(font).horizontalAdvance(strings.NEW_BADGE) + 12
+        box = QRect(x, y, width, 17)
+        p.setPen(Qt.NoPen)
+        p.setBrush(NEW_BG)
+        p.drawRoundedRect(box, 8, 8)
+        p.setFont(font)
+        p.setPen(NEW_INK)
+        p.drawText(box, Qt.AlignCenter, strings.NEW_BADGE)
+        return width
+
     def _paint_row(self, p: QPainter, r: QRect, it: ViewItem, i: int = -1) -> None:
         row = it.row
         done = row.unlocked_at is not None
@@ -166,7 +187,9 @@ class _Delegate(QStyledItemDelegate):
         parts = [row.band.label if row.band else strings.RARITY_UNKNOWN,
                  format_percent(row.percent) if row.percent is not None else ""]
         rarity = " · ".join(x for x in parts if x)
-        date = format_unlock_date(row.unlocked_at or 0) if done else ""
+        date = ""
+        if done:
+            date = format_ago(row.unlocked_at or 0, time.time()) if it.recent else format_unlock_date(row.unlocked_at or 0)
         counter = "" if done else self._panel.progress_label(row)
         cfont, cmark = counter_fonts()
         right_w = max(meta_column_width(QFontMetrics(meta_font), [rarity, date]),
@@ -174,10 +197,14 @@ class _Delegate(QStyledItemDelegate):
         x = icon.right() + 12
         text_w = r.right() - right_w - x
         name_font = _font(14, QFont.DemiBold)
+        name_x, name_w = x, text_w
+        if it.new:
+            taken = self._paint_new_badge(p, x, r.top() + 11) + 8
+            name_x, name_w = x + taken, text_w - taken
         p.setFont(name_font)
         p.setPen(TEXT if done else QColor(238, 240, 246, 210))
-        p.drawText(QRect(x, r.top() + 10, text_w, 20), Qt.AlignLeft | Qt.AlignVCenter,
-                   QFontMetrics(name_font).elidedText(row.name if visible else strings.SECRET_NAME, Qt.ElideRight, text_w))
+        p.drawText(QRect(name_x, r.top() + 10, name_w, 20), Qt.AlignLeft | Qt.AlignVCenter,
+                   QFontMetrics(name_font).elidedText(row.name if visible else strings.SECRET_NAME, Qt.ElideRight, name_w))
         desc_font = _font(12) if visible else secret_font(_font(12))
         p.setFont(desc_font)
         p.setPen(MUTED if visible else SECRET_INK)
@@ -336,9 +363,11 @@ class PanelWindow(MarkClicks, QWidget):
     _icon_ready = Signal(str, str)
 
     def __init__(self, icons, reveal_all: bool = False, reveal_ms: int = 5000, open_url=None,
-                 embedded: bool = False, manual=None) -> None:
+                 embedded: bool = False, manual=None, seen: SeenUnlocks | None = None) -> None:
         self.embedded = embedded
         self._manual = manual  # ManualProgress: counts the player keeps by hand (None = no manual counting)
+        self._seen = seen if seen is not None else SeenUnlocks()
+        self._new_since: int | None = None  # what the player had seen when this game was put on screen
         self._card_counter = False
         self._card_help = False   # the card shows the "?" button (counter target from the description)
         self._help_api = ""       # achievement whose explanation was last shown
@@ -356,7 +385,7 @@ class PanelWindow(MarkClicks, QWidget):
         self.filter = Filter.ALL
         self.sort = Sort.DEFAULT
         self.query = ""
-        self.collapsed: set[Tier] = set()
+        self.collapsed: set[Tier | str] = set()
         self.revealed: set[str] = set()
         self.reveal_all = reveal_all
         self.reverse = False
@@ -368,6 +397,10 @@ class PanelWindow(MarkClicks, QWidget):
         self._index = 0
         self._header = ""
         self._build_ui()
+        self._clock = QTimer(self)  # keeps "5 min ago" true while the panel stays open
+        self._clock.setInterval(30_000)
+        self._clock.timeout.connect(self._list.viewport().update)
+        self._clock.start()
         self._card = _DetailCard(self)
         for i, b in enumerate(self._card.buttons):
             b.clicked.connect(lambda _c=False, i=i: self._link_activate(i))
@@ -475,8 +508,14 @@ class PanelWindow(MarkClicks, QWidget):
         self.close_card()
         self._index = 0
         self._search.setText("")
+        self._new_since = self._seen.last(data.appid)
+        self._mark_seen()
         self._set_header(data)
         self._rebuild()
+
+    def _mark_seen(self) -> None:
+        if getattr(self._data, "stats_ok", True):
+            self._seen.mark(self._data.appid, max((r.unlocked_at or 0 for r in self._data.rows), default=0))
 
     def data_appid(self) -> int | None:
         return self._data.appid if self._data is not None else None
@@ -487,17 +526,28 @@ class PanelWindow(MarkClicks, QWidget):
                 or not getattr(data, "stats_ok", True)):
             return
         items = self._model.items
-        selected = items[self._index].row if items and self._index < len(items) else None
+        selected = items[self._index] if items and self._index < len(items) else None
+        top = self._list.indexAt(QPoint(4, 0)) if self._list.verticalScrollBar().value() > 0 else QModelIndex()
+        anchor = items[top.row()] if top.isValid() else None  # what the player is reading, if scrolled down
+        offset = self._list.visualRect(top).top() if anchor is not None else 0
+        if self._new_since is None:  # first time this game is shown: only what unlocks from here on is new
+            self._new_since = self._seen.last(data.appid)
         self._data = data
+        if self.isVisible():
+            self._mark_seen()
         populate_rarity_filter(self._rarity, data.rows)
         self._set_header(data)
         self._rebuild()
-        if selected is not None:  # keep the same achievement selected when rows move
-            for i, it in enumerate(self._model.items):
-                if it.row is not None and it.row.api_name == selected.api_name:
-                    self._index = i
-                    self._scroll()
-                    break
+        if selected is not None and self._index > 0:  # keep the same item selected when rows move
+            self._index = self._find(selected, self._index)
+            self._scroll()
+        self._list.doItemsLayout()
+        if anchor is None:
+            if self._index <= RECENT_LIMIT:
+                self._list.scrollToTop()  # already at the top: a new unlock shows up right there
+        elif (i := self._find(anchor, -1)) >= 0:
+            bar = self._list.verticalScrollBar()
+            bar.setValue(bar.value() + self._list.visualRect(self._model.index(i)).top() - offset)
         if self.card_row is not None:
             new = next((r for r in data.rows if r.api_name == self.card_row.api_name), None)
             if new is None:
@@ -511,6 +561,19 @@ class PanelWindow(MarkClicks, QWidget):
                 self.card_index = now.index(focused)
             self._card.highlight(self.card_index, focus_outline(ViewItem("row", new.tier, row=new)),
                                  self._card_buttons())
+
+    def _find(self, wanted: ViewItem, default: int) -> int:
+        """Where an item from before an update is now; a row that left "recent" is found in its tier."""
+        def key(it: ViewItem) -> tuple:
+            if it.row is not None:
+                return (it.recent, it.row.api_name)
+            return (it.recent, None if it.recent else it.tier)
+
+        keys = [key(it) for it in self._model.items]
+        for k in (key(wanted), (False, key(wanted)[1])):
+            if k in keys:
+                return keys.index(k)
+        return default
 
     def _set_header(self, data) -> None:
         rarity = self._rarity.currentData()
@@ -558,7 +621,8 @@ class PanelWindow(MarkClicks, QWidget):
         if self._data is None:
             return
         items = view_items(self._data.rows, self.filter, self.sort, self.query,
-                           self.collapsed, self.revealed, self.reveal_all, self.reverse, self._rarity.currentData())
+                           self.collapsed, self.revealed, self.reveal_all, self.reverse, self._rarity.currentData(),
+                           recent=RECENT_LIMIT, new_since=self._new_since)
         self._model.set_items(items)
         self._index = max(0, min(self._index, len(items) - 1))
         self._tabs.setText("&nbsp;&nbsp;&nbsp;".join(
@@ -691,7 +755,10 @@ class PanelWindow(MarkClicks, QWidget):
             return
         it = self._model.items[self._index]
         if it.kind == "section":
-            if it.tier is not Tier.PLATINUM:
+            if it.recent:
+                self.collapsed ^= {RECENT}
+                self._rebuild()
+            elif it.tier is not Tier.PLATINUM:
                 self.collapsed ^= {it.tier}
                 self._rebuild()
         elif not is_desc_visible(it.row, self.revealed, self.reveal_all):

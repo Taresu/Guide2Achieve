@@ -13,6 +13,10 @@ def make(qtbot, **kw):
     return w
 
 
+def first_tier_section(w):
+    return next(i for i in w.items() if i.kind == "section" and not i.recent)
+
+
 def row_names(w):
     return [i.row.api_name for i in w.items() if i.row]
 
@@ -221,7 +225,7 @@ def test_section_label_shows_totals_and_percent(qtbot):
     from guide2achieve.ui.panel import section_text
 
     w = make(qtbot)
-    assert section_text(w.items()[0]) == "▾  Bronze  1/2 (50%)"
+    assert section_text(first_tier_section(w)) == "▾  Bronze  1/2 (50%)"
 
 
 def test_click_links_change_filter_sort_and_direction(qtbot):
@@ -284,9 +288,9 @@ def test_header_uses_tier_bar_and_section_colors(qtbot):
     w = make(qtbot)
     assert w._tier_bar.mastered is False
     assert not w.findChildren(QProgressBar)  # a barra azul saiu
-    assert selection_color(w.items()[0], selected=True) != selection_color(w.items()[0], selected=False)
-    bronze_sel = selection_color(w.items()[0], selected=True)
-    gold_sec = next(i for i in w.items() if i.kind == "section" and i.tier.name == "GOLD")
+    assert selection_color(first_tier_section(w), selected=True) != selection_color(first_tier_section(w), selected=False)
+    bronze_sel = selection_color(first_tier_section(w), selected=True)
+    gold_sec = next(i for i in w.items() if i.kind == "section" and not i.recent and i.tier.name == "GOLD")
     assert selection_color(gold_sec, selected=True) != bronze_sel  # medal color, not a fixed blue
     w.show_message("x")
     assert not w._tier_bar.isVisible()
@@ -296,11 +300,11 @@ def test_focus_outline_in_medal_color_and_light_sections(qtbot):
     from guide2achieve.ui.panel import focus_outline, selection_color
 
     w = make(qtbot)
-    sec = w.items()[0]
+    sec = first_tier_section(w)
     idle = selection_color(sec, selected=False)
     assert idle.alpha() <= 60                       # light title when not selected
     assert focus_outline(sec).alpha() == 255        # unmistakable focus (outline)
-    gold = next(i for i in w.items() if i.kind == "section" and i.tier.name == "GOLD")
+    gold = next(i for i in w.items() if i.kind == "section" and not i.recent and i.tier.name == "GOLD")
     assert focus_outline(gold) != focus_outline(sec)
 
 

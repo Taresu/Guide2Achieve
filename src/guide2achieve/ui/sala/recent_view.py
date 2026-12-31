@@ -1,0 +1,37 @@
+"""Trophy Room — "Recent": unlocked achievements of every game, newest first."""
+
+from __future__ import annotations
+
+import time
+
+from PySide6.QtCore import QTimer
+
+from guide2achieve.core.panel_model import format_ago
+from guide2achieve.services.library_db import AchRow
+from guide2achieve.ui.gamepad import NavAction
+from guide2achieve.ui.sala.missing_view import MissingView
+
+_NAV = (NavAction.UP, NavAction.DOWN, NavAction.CONFIRM, NavAction.REVERSE)
+
+
+class RecentView(MissingView):
+    """The achievement list fixed on "unlocked, by date", with how long ago each one was unlocked."""
+
+    def __init__(self, icons) -> None:
+        super().__init__(icons)
+        self.filt, self.sort = "unlocked", "date"
+        for w in (self._tabs, self._sortl, self._modes, self._secrets, *self._chips.values()):
+            w.hide()
+        self._clock = QTimer(self)  # keeps "5 min ago" true while the page stays open
+        self._clock.setInterval(30_000)
+        self._clock.timeout.connect(self._list.viewport().update)
+        self._clock.start()
+        self._refresh()
+
+    @staticmethod
+    def progress_text_for(a: AchRow) -> str:
+        return format_ago(a.unlocked_at or 0, time.time())
+
+    def handle_nav(self, action: NavAction) -> None:
+        if action in _NAV:
+            super().handle_nav(action)

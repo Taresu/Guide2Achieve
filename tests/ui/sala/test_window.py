@@ -99,7 +99,7 @@ def test_sidebar_switches_sections_by_nav(qtbot, tmp_path):
     assert w.section() == 1
     w.handle_nav(NavAction.PREV_TAB)
     w.handle_nav(NavAction.PREV_TAB)
-    assert w.section() == 3
+    assert w.section() == 4
 
 
 def test_close_cancels_sync_and_saves_geometry(qtbot, tmp_path):
@@ -129,7 +129,7 @@ def test_open_game_from_missing_jumps_to_games(qtbot, tmp_path):
     w.open()
     qtbot.waitUntil(lambda: w.game_count() == 1, timeout=3000)
     w.open_game(10)
-    assert w.section() == 3 and w.games.showing_game()
+    assert w.section() == 4 and w.games.showing_game()
 
 
 def test_key_card_text_is_not_clipped(qtbot, tmp_path):

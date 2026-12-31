@@ -51,6 +51,12 @@ FILTER_LABELS = {"ALL": "All", "PENDING": "Locked", "UNLOCKED": "Unlocked", "HID
 SORT_LABELS = {"DEFAULT": "Default", "RARITY": "Rarity", "DATE": "Date", "NAME": "Name"}
 UNLOCKED_ON = "Unlocked on {date}"
 UNLOCKED_NO_DATE = "Unlocked"
+RECENT_TITLE = "Recently unlocked"
+NEW_BADGE = "NEW"
+AGO_NOW = "Just now"
+AGO_MINUTES = "{n} min ago"
+AGO_HOURS = "{n} h ago"
+AGO_DAYS = "{n} d ago"
 
 PANEL_LAST_GAME = "Last game: {game}"
 PANEL_PROGRESS = "{unlocked}/{total} · {pct}%"
@@ -126,7 +132,7 @@ NEXT_EMPTY = "Nothing here yet — play a bit and come back!"
 GAMES_SORTS = {"percent": "% complete", "name": "Name", "playtime": "Playtime", "last": "Last played"}
 GAMES_FILTERS = {"all": "All", "with": "With achievements", "complete": "Complete", "in_progress": "In progress", "not_started": "Not started"}
 
-SALA_SECTIONS = ["Overview", "What to unlock next", "All missing achievements", "My games"]
+SALA_SECTIONS = ["Overview", "Recent", "What to unlock next", "All missing achievements", "My games"]
 SALA_SYNCING = "Syncing {done}/{total} games…"
 SALA_SYNC_DONE = "Library updated"
 SALA_REFRESH = "Refresh"

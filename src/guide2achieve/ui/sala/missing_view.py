@@ -159,12 +159,12 @@ class _Delegate(QStyledItemDelegate):
             p.setFont(f)
             p.setPen(TEXT)
             counter = self._v.progress_text_for(a)
-            cw = parts_width(counter_parts(counter), *counter_fonts()) + 12 if counter else 0
+            cw = parts_width(counter_parts(counter), *counter_fonts()) + 28 if counter else 0
             p.drawText(QRect(x, r.top() + 8, w - cw, 20), Qt.AlignLeft | Qt.AlignVCenter,
                        QFontMetrics(f).elidedText(name, Qt.ElideRight, w - cw))
             drawn = []
             if counter:
-                drawn = draw_parts(p, QRect(x, r.top() + 8, w, 20), counter_parts(counter), *counter_fonts(),
+                drawn = draw_parts(p, QRect(x, r.top() + 8, w - 16, 20), counter_parts(counter), *counter_fonts(),
                                    align_right=True)
             self._v.record_mark(index.row(), counter, drawn)
             f = secret_font(_font(12)) if concealed else _font(12)
@@ -263,6 +263,9 @@ class MissingView(MarkClicks, QWidget):
             "QLabel { color: #eef0f6; } QListView { background: transparent; border: none; }"
             "QLineEdit { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);"
             " border-radius: 6px; padding: 6px 8px; }"
+            "QComboBox { color: #eef0f6; background: #1a2340; border: 1px solid rgba(255,255,255,0.15);"
+            " border-radius: 6px; padding: 6px 8px; }"
+            "QComboBox QAbstractItemView { color: #eef0f6; background: #1a2340; selection-background-color: #34457a; }"
             "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);"
             " border-radius: 12px; padding: 3px 8px; font-size: 12px; }"
             "QPushButton:checked { background: rgba(159,180,255,0.35); border-color: #9fb4ff; }" + SCROLLBAR_STYLE)

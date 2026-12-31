@@ -99,7 +99,7 @@ class _Delegate(QStyledItemDelegate):
 
 
 class GamesView(QWidget):
-    def __init__(self, icons, covers) -> None:
+    def __init__(self, icons, covers, seen=None) -> None:
         super().__init__()
         self.setStyleSheet(STYLE)
         self.covers = IconLoader(CoverIcons(covers), COVER.width())
@@ -138,7 +138,7 @@ class GamesView(QWidget):
         self._grid.clicked.connect(lambda idx: self._select(idx.row()))
         self._grid.doubleClicked.connect(lambda idx: self.open_game(self._model.games[idx.row()].appid))
         gl.addWidget(self._grid, 1)
-        self.panel = PanelWindow(icons, embedded=True)
+        self.panel = PanelWindow(icons, embedded=True, seen=seen)
         self.panel.back_requested.connect(self.show_grid)
         self._stack.addWidget(grid_page)
         self._stack.addWidget(self.panel)

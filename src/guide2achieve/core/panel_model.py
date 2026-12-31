@@ -15,6 +15,8 @@ from guide2achieve.steam.schema import AchievementDef
 from guide2achieve.steam.userstats import Unlocks
 
 SECTION_ORDER = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)  # easiest first
+RECENT = "recent"  # key of the "recently unlocked" section in `collapsed`
+RECENT_LIMIT = 3
 
 
 @dataclass(frozen=True)
@@ -69,6 +71,8 @@ class ViewItem:
     row: AchievementRow | None = None
     count: tuple[int, int] | None = None
     collapsed: bool = False
+    recent: bool = False  # belongs to the "recently unlocked" section (the row also stays in its tier)
+    new: bool = False     # unlocked since the player last looked
 
 
 def build_rows(defs: list[AchievementDef], unlocks: Unlocks, percentages: dict[str, float], lang: str,
@@ -145,12 +149,27 @@ def is_descending(sort: Sort, reverse: bool) -> bool:
 
 
 def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
-               collapsed: set[Tier], revealed: set[str], reveal_all: bool,
-               reverse: bool = False, rarity: str = "") -> list[ViewItem]:
+               collapsed: set[Tier | str], revealed: set[str], reveal_all: bool,
+               reverse: bool = False, rarity: str = "", recent: int = 0,
+               new_since: int | None = None) -> list[ViewItem]:
+    """`recent`: size of the "recently unlocked" section, shown only in the default view (0 = none).
+
+    `new_since`: unlocks after this time are marked as new (None = mark nothing).
+    """
+    def is_new(r: AchievementRow) -> bool:
+        return new_since is not None and (r.unlocked_at or 0) > new_since
+
     q = _fold(query)
     kept = [r for r in rows if _passes(r, filt) and _matches(r, q, revealed, reveal_all)
             and matches_rarity(r, rarity)]
     items: list[ViewItem] = []
+    if recent and filt is Filter.ALL and sort is Sort.DEFAULT and not reverse and not q and not rarity:
+        latest = sorted((r for r in rows if r.unlocked_at), key=lambda r: r.unlocked_at, reverse=True)[:recent]
+        if latest:
+            closed = RECENT in collapsed
+            items.append(ViewItem("section", latest[0].tier, collapsed=closed, recent=True))
+            if not closed:
+                items.extend(ViewItem("row", r.tier, row=r, recent=True, new=is_new(r)) for r in latest)
     for tier in SECTION_ORDER:
         group = sorted((r for r in kept if r.tier is tier), key=_sort_key(sort))
         if not group:
@@ -162,7 +181,7 @@ def view_items(rows: list[AchievementRow], filt: Filter, sort: Sort, query: str,
         is_collapsed = tier in collapsed
         items.append(ViewItem("section", tier, count=count, collapsed=is_collapsed))
         if not is_collapsed:
-            items.extend(ViewItem("row", tier, row=r) for r in group)
+            items.extend(ViewItem("row", tier, row=r, new=is_new(r)) for r in group)
     if not rarity and rows and all(r.unlocked_at is not None for r in rows):
         items.append(ViewItem("section", Tier.PLATINUM, count=(1, 1)))
     return items
@@ -172,6 +191,20 @@ def format_unlock_date(ts: int) -> str:
     if not ts:
         return strings.UNLOCKED_NO_DATE
     return strings.UNLOCKED_ON.format(date=datetime.fromtimestamp(ts).strftime(strings.DATE_FORMAT))
+
+
+def format_ago(ts: int, now: float) -> str:
+    """`5 min ago`; the date once it is a week old."""
+    minutes = int(max(0, now - ts)) // 60
+    if not ts or minutes >= 7 * 24 * 60:
+        return format_unlock_date(ts)
+    if minutes < 1:
+        return strings.AGO_NOW
+    if minutes < 60:
+        return strings.AGO_MINUTES.format(n=minutes)
+    if minutes < 24 * 60:
+        return strings.AGO_HOURS.format(n=minutes // 60)
+    return strings.AGO_DAYS.format(n=minutes // (24 * 60))
 
 
 def tier_segments(stats: PanelStats) -> list[tuple[Tier, float, float]]:

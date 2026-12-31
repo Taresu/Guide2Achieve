@@ -51,6 +51,12 @@ FILTER_LABELS = {"ALL": "Todas", "PENDING": "Pendentes", "UNLOCKED": "Obtidas", 
 SORT_LABELS = {"DEFAULT": "Padrão", "RARITY": "Raridade", "DATE": "Data", "NAME": "Nome"}
 UNLOCKED_ON = "Obtida em {date}"
 UNLOCKED_NO_DATE = "Obtida"
+RECENT_TITLE = "Obtidas recentemente"
+NEW_BADGE = "NOVA"
+AGO_NOW = "Agora mesmo"
+AGO_MINUTES = "Há {n} min"
+AGO_HOURS = "Há {n} h"
+AGO_DAYS = "Há {n} d"
 
 PANEL_LAST_GAME = "Último jogo: {game}"
 PANEL_PROGRESS = "{unlocked}/{total} · {pct}%"
@@ -126,7 +132,7 @@ NEXT_EMPTY = "Nada por aqui — jogue um pouco e volte!"
 GAMES_SORTS = {"percent": "% concluída", "name": "Nome", "playtime": "Tempo jogado", "last": "Último jogado"}
 GAMES_FILTERS = {"all": "Todos", "with": "Com conquistas", "complete": "Completos", "in_progress": "Em andamento", "not_started": "Não iniciados"}
 
-SALA_SECTIONS = ["Visão geral", "O que desbloquear a seguir", "Todas as conquistas que faltam", "Meus jogos"]
+SALA_SECTIONS = ["Visão geral", "Recentes", "O que desbloquear a seguir", "Todas as conquistas que faltam", "Meus jogos"]
 SALA_SYNCING = "Sincronizando {done}/{total} jogos…"
 SALA_SYNC_DONE = "Biblioteca atualizada"
 SALA_REFRESH = "Atualizar"

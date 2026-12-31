@@ -27,6 +27,7 @@ from guide2achieve.ui.sala.games_view import GamesView
 from guide2achieve.ui.sala.missing_view import MissingView
 from guide2achieve.ui.sala.next_view import NextView
 from guide2achieve.ui.sala.overview import OverviewView
+from guide2achieve.ui.sala.recent_view import RecentView
 
 SYNC_EVERY_S = 6 * 3600
 CARD_W = 620
@@ -50,6 +51,7 @@ class SalaContext:
     avatars: object = None  # AvatarCache; None = sem foto (testes)
     progress_map: dict = field(default_factory=dict)  # curated progress map (core/progress.py)
     manual: object = None   # ManualProgress; None = no manual counts
+    seen: object = None     # SeenUnlocks shared with the panel; None = memory only
 
 
 class _KeyCard(QFrame):
@@ -162,10 +164,11 @@ class SalaWindow(QMainWindow):
         self._key.test.clicked.connect(lambda: self.submit_key(load_key(self.ctx.key_path) or ""))
         self._pages = QStackedWidget()
         self.overview = OverviewView(ctx.icons, ctx.covers, ctx.avatars)
+        self.recent = RecentView(ctx.icons)
         self.next = NextView(ctx.icons, ctx.covers)
         self.missing = MissingView(ctx.icons)
-        self.games = GamesView(ctx.icons, ctx.covers)
-        for page in (self.overview, self.next, self.missing, self.games):
+        self.games = GamesView(ctx.icons, ctx.covers, seen=ctx.seen)
+        for page in (self.overview, self.recent, self.next, self.missing, self.games):
             self._pages.addWidget(page)
         self._outer_stack.addWidget(self._key_page)
         self._outer_stack.addWidget(self._pages)
@@ -175,7 +178,7 @@ class SalaWindow(QMainWindow):
         self._sidebar.currentRowChanged.connect(self._pages.setCurrentIndex)
         self._sidebar.setCurrentRow(0)
         self.overview.see_all.connect(self._see_all)
-        for v in (self.overview, self.next, self.missing):
+        for v in (self.overview, self.recent, self.next, self.missing):
             v.open_game.connect(self.open_game)
         self.next.hide_game.connect(lambda appid: self.db.set_hidden_next(self.db.hidden_next() | {appid}))
         reveal = bool(getattr(ctx.settings, "reveal_hidden", False))
@@ -212,6 +215,7 @@ class SalaWindow(QMainWindow):
         self.overview.set_data((self.db.get_meta("persona") or self.ctx.user.persona, self.db.get_meta("avatar") or ""),
                                with_ach, achs)
         self.next.set_data(with_ach, achs, self.db.hidden_next())
+        self.recent.set_rows([a for a in achs if a.unlocked_at is not None])
         self.missing.set_rows(achs)
         self.games.set_data(games, achs)
 
@@ -362,10 +366,13 @@ class SalaWindow(QMainWindow):
     def section(self) -> int:
         return self._sidebar.currentRow()
 
+    def _show_page(self, page: QWidget) -> None:
+        self._sidebar.setCurrentRow(self._pages.indexOf(page))
+
     def open_game(self, appid: int) -> None:
         if appid not in {g.appid for g in self.games._all}:
             self.refresh_from_db()  # sync just finished: the grid doesn't have the game yet
-        self._sidebar.setCurrentRow(3)
+        self._show_page(self.games)
         self.games.open_game(appid)
 
     def _set_reveal_secrets(self, on: bool) -> None:
@@ -379,10 +386,10 @@ class SalaWindow(QMainWindow):
         if which == "rarest":
             self.missing.filt, self.missing.sort, self.missing.descending = "unlocked", "percent", False
             self.missing._refresh()
-            self._sidebar.setCurrentRow(2)
+            self._show_page(self.missing)
         else:
             self.games.set_filter("in_progress")
-            self._sidebar.setCurrentRow(3)
+            self._show_page(self.games)
 
     def handle_nav(self, action: NavAction) -> None:
         if self.key_card_visible():
