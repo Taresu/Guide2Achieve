@@ -8,6 +8,7 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 - The panel and the Trophy Room's game page start with the 3 latest unlocks and mark as **New** those not seen yet.
 - New Trophy Room overview: the game to continue with its most common missing achievements, platinums within reach and why, recent unlocks and varied rarest ones; cards fit the window and work with the arrows and the controller.
 - New **Recent** page in the Trophy Room: unlocked achievements of every game, newest first.
+- Each Trophy Room page has its own icon and color in the sidebar.
 - Fixed: a game page open in the Trophy Room now refreshes when an achievement is unlocked.
 - Fixed: the rarity filter was unreadable on some pages of the Trophy Room; it is now dark everywhere, with a clean arrow.
 

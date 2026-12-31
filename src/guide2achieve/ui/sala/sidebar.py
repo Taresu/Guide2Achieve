@@ -1,0 +1,110 @@
+"""Trophy Room sidebar: each page has its own icon and color."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPolygonF
+from PySide6.QtWidgets import QListWidget, QListWidgetItem, QStyle, QStyledItemDelegate
+
+MIN_W, MAX_W = 220, 340  # follows the longest title (languages and system fonts vary)
+ROW_H = 46
+ICON = 20
+
+
+def _overview(p: QPainter) -> None:  # dashboard tiles
+    for r in (QRectF(3, 3, 6, 8), QRectF(11.5, 3, 5.5, 4.5), QRectF(3, 13.5, 6, 3.5), QRectF(11.5, 10, 5.5, 7)):
+        p.drawRoundedRect(r, 1.2, 1.2)
+
+
+def _recent(p: QPainter) -> None:  # clock
+    p.drawEllipse(QRectF(2.5, 2.5, 15, 15))
+    p.drawPolyline(QPolygonF([QPointF(10, 5.8), QPointF(10, 10), QPointF(13, 12)]))
+
+
+def _next(p: QPainter) -> None:  # target
+    p.drawEllipse(QRectF(2.5, 2.5, 15, 15))
+    p.drawEllipse(QRectF(6.5, 6.5, 7, 7))
+    p.setBrush(p.pen().color())
+    p.drawEllipse(QRectF(9.4, 9.4, 1.2, 1.2))
+
+
+def _missing(p: QPainter) -> None:  # padlock
+    p.drawRoundedRect(QRectF(4, 9, 12, 8.5), 1.8, 1.8)
+    p.drawArc(QRectF(6.2, 2.5, 7.6, 9), 0, 180 * 16)
+    p.drawLine(QPointF(6.2, 7), QPointF(6.2, 9))
+    p.drawLine(QPointF(13.8, 7), QPointF(13.8, 9))
+    p.drawLine(QPointF(10, 12), QPointF(10, 14.4))
+
+
+def _games(p: QPainter) -> None:  # controller
+    p.drawRoundedRect(QRectF(1.8, 5, 16.4, 10.5), 5, 5)
+    p.drawLine(QPointF(6.8, 8.2), QPointF(6.8, 12.2))
+    p.drawLine(QPointF(4.8, 10.2), QPointF(8.8, 10.2))
+    p.setBrush(p.pen().color())
+    p.drawEllipse(QRectF(11.4, 10.6, 1.2, 1.2))
+    p.drawEllipse(QRectF(14, 8.4, 1.2, 1.2))
+
+
+# in the order of strings.SALA_SECTIONS
+PAGES = ((_overview, "#9fb4ff"), (_recent, "#6fdcc0"), (_next, "#ffc46b"), (_missing, "#cda4ff"), (_games, "#ff9d9d"))
+
+
+def _title_font(base: QFont, selected: bool) -> QFont:
+    font = QFont(base)
+    font.setPixelSize(14)
+    font.setWeight(QFont.DemiBold if selected else QFont.Normal)
+    return font
+
+
+class _Delegate(QStyledItemDelegate):
+    def sizeHint(self, _option, _index) -> QSize:  # noqa: N802
+        return QSize(0, ROW_H)
+
+    def paint(self, p: QPainter, option, index) -> None:
+        draw, name = PAGES[index.row()]
+        color = QColor(name)
+        selected = bool(option.state & QStyle.State_Selected)
+        hover = bool(option.state & QStyle.State_MouseOver)
+        box = option.rect.adjusted(8, 2, -8, -2)
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        if selected or hover:
+            tint = QColor(color) if selected else QColor(255, 255, 255)
+            tint.setAlpha(38 if selected else 14)
+            p.setBrush(tint)
+            p.drawRoundedRect(box, 8, 8)
+        if selected:
+            p.setBrush(color)
+            p.drawRoundedRect(QRect(box.left(), box.top() + 9, 3, box.height() - 18), 1.5, 1.5)
+        p.save()
+        p.translate(box.left() + 12, box.center().y() - ICON / 2 + 0.5)
+        p.setOpacity(1.0 if selected or hover else 0.75)
+        p.setPen(QPen(color, 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(Qt.NoBrush)
+        draw(p)
+        p.restore()
+        font = _title_font(option.font, selected)
+        p.setFont(font)
+        p.setPen(QColor(238, 240, 246, 255 if selected or hover else 190))
+        text = QRect(box.left() + 42, box.top(), box.width() - 46, box.height())
+        p.drawText(text, Qt.AlignLeft | Qt.AlignVCenter,
+                   QFontMetrics(font).elidedText(index.data(Qt.DisplayRole), Qt.ElideRight, text.width()))
+        p.restore()
+
+
+class Sidebar(QListWidget):
+    def __init__(self, titles: list[str]) -> None:
+        super().__init__()
+        for title in titles:
+            item = QListWidgetItem(title)
+            item.setToolTip(title)  # a large system font may cut the longest one
+            self.addItem(item)
+        widest = max(QFontMetrics(_title_font(self.font(), True)).horizontalAdvance(t) for t in titles)
+        self.setFixedWidth(max(MIN_W, min(widest + 68, MAX_W)))
+        self.setMouseTracking(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setFocusPolicy(Qt.NoFocus)
+        self.setItemDelegate(_Delegate(self))
+        self.setStyleSheet("QListWidget { background: rgba(255,255,255,0.04); padding-top: 12px; border: none;"
+                           " outline: none; }")

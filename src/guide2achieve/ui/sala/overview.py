@@ -284,7 +284,7 @@ class _ContinueCard(_Card):
 class _ReachCard(_Card):
     """A platinum within reach and why it is there."""
 
-    MIN_W = 215
+    MIN_W = 205
 
     def appid(self) -> int:
         return self.item.game.appid

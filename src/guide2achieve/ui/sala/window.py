@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QEvent, Qt, Signal
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout,
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout,
     QWidget,
 )
 
@@ -28,6 +28,7 @@ from guide2achieve.ui.sala.missing_view import MissingView
 from guide2achieve.ui.sala.next_view import NextView
 from guide2achieve.ui.sala.overview import OverviewView
 from guide2achieve.ui.sala.recent_view import RecentView
+from guide2achieve.ui.sala.sidebar import Sidebar
 
 SYNC_EVERY_S = 6 * 3600
 CARD_W = 620
@@ -122,17 +123,7 @@ class SalaWindow(QMainWindow):
         root.setObjectName("root")
         outer = QHBoxLayout(root)
         outer.setContentsMargins(0, 0, 0, 0)
-        self._sidebar = QListWidget()
-        self._sidebar.addItems(strings.SALA_SECTIONS)
-        self._sidebar.setFixedWidth(250)
-        self._sidebar.setStyleSheet(
-            "QListWidget { background: rgba(255,255,255,0.04); padding-top: 12px; border: none; outline: none; }"
-            "QListWidget::item { padding: 12px 16px; font-size: 14px; color: rgba(238,240,246,0.75);"
-            " border-left: 3px solid transparent; }"
-            "QListWidget::item:hover { background: rgba(255,255,255,0.05); }"
-            "QListWidget::item:selected { background: rgba(159,180,255,0.14); color: #eef0f6;"
-            " border-left: 3px solid #9fb4ff; }")
-        self._sidebar.setFocusPolicy(Qt.NoFocus)  # sem o retângulo de foco dentro do item
+        self._sidebar = Sidebar(strings.SALA_SECTIONS)
         outer.addWidget(self._sidebar)
         right = QVBoxLayout()
         right.setContentsMargins(0, 0, 0, 0)
