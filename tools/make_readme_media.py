@@ -83,6 +83,7 @@ def game_scene() -> QImage:
     return img
 
 
+NOW = int(time.time())
 GAMES = [  # (appid, name, colors, achievements, unlocked)
     (1001, "Lanterns of Vael", ("#2a3f7a", "#e0a95c"), 48, 48),
     (1002, "Orbital Courier", ("#0f3b4a", "#58d1c9"), 30, 27),
@@ -94,6 +95,11 @@ GAMES = [  # (appid, name, colors, achievements, unlocked)
 WORDS = ["Ember", "Tide", "Hollow", "Glass", "Iron", "Moss", "Star", "Ash", "Frost", "Echo", "Lantern", "Orbit"]
 ROLES = ["Warden", "Runner", "Keeper", "Seeker", "Breaker", "Walker", "Smith", "Courier", "Dreamer", "Hunter"]
 GLYPHS = ["circle", "triangle", "diamond", "star", "hex"]
+
+
+def _unlock_time(appid: int, i: int) -> int:
+    """Unlocks spread over the last three weeks, so "recent" looks alive whenever the images are made."""
+    return NOW - 40 * 60 - (i * 7 + appid * 5) % 60 * 9 * 3600
 
 
 def _pct(appid: int, i: int) -> float:
@@ -266,7 +272,7 @@ def panel_shot(app: QApplication, cache: Path, lib) -> QImage:
                                    i % 11 == 5, f"{api}.png", f"{api}_g.png"))
         pcts[api] = pct
         if got:
-            unlocks[(stat, bit)] = 1_790_000_000 + i * 3600
+            unlocks[(stat, bit)] = _unlock_time(appid, i)
     panel = PanelWindow(IconCache(cache))
     panel.show_data(PanelData(appid, "Orbital Courier", build_rows(defs, unlocks, pcts, "english"), True))
     panel.show_passive()
@@ -292,7 +298,7 @@ class _Api:
     def owned_games(self):
         from guide2achieve.services.steam_api import OwnedGame
 
-        return [OwnedGame(a, n, 600 + a % 7 * 900, 1_790_000_000 + a) for a, n, *_ in GAMES]
+        return [OwnedGame(a, n, 600 + a % 7 * 900, NOW - a % 7 * 40 * 86400) for a, n, *_ in GAMES]
 
     def schema(self, appid):
         from guide2achieve.services.steam_api import SchemaAchievement
@@ -301,7 +307,7 @@ class _Api:
                 for api, name, _pct, _got in self.lib[appid]]
 
     def player_achievements(self, appid):
-        return {api: 1_790_000_000 + i * 3600 for i, (api, _n, _p, got) in enumerate(self.lib[appid]) if got}
+        return {api: _unlock_time(appid, i) for i, (api, _n, _p, got) in enumerate(self.lib[appid]) if got}
 
 
 class _Rarity:
@@ -330,7 +336,7 @@ def sala_shot(app: QApplication, cache: Path, lib) -> QImage:
     w = SalaWindow(ctx)
     w.open()
     w.showNormal()  # the app opens maximized; a fixed size keeps the screenshots consistent
-    w.resize(1280, 800)
+    w.resize(1600, 1000)  # wide enough for every overview section
     _wait(app, lambda: w._worker is not None and not w._worker.is_running() and w.banner_text() == "")
     _settle(app, 1.5)
     overview = w.grab().toImage()
