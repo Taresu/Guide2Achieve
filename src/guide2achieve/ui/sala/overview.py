@@ -5,9 +5,9 @@ from __future__ import annotations
 import time
 from datetime import datetime
 
-from PySide6.QtCore import QRect, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtCore import QRect, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
+from PySide6.QtWidgets import QWidget
 
 from guide2achieve import strings
 from guide2achieve.core.collection import (
@@ -17,29 +17,14 @@ from guide2achieve.core.collection import (
 from guide2achieve.core.panel_model import format_ago
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.services.library_db import AchRow, GameRow
-from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
-from guide2achieve.ui.sala.common import LINK, STYLE, CoverIcons, shown_description, shown_name
-from guide2achieve.ui.sala.hints import UP_DOWN, Hint, confirm
-from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
+from guide2achieve.ui.sala.cards import ACCENT, COVER_RATIO, MUTED, TEXT, Card, CardPage, Section, font
+from guide2achieve.ui.sala.common import shown_description, shown_name
 from guide2achieve.ui.text_paint import rarity_color
-from guide2achieve.ui.tier_bar import TIER_COLORS
 from guide2achieve.ui.trophies import trophy_pixmap
 
 CARDS = 6  # per section: fills whole rows with 1, 2, 3 or 6 columns
 RECENT_DAYS = 30
-GAP = 12
-COVER_RATIO = 215 / 460
-TEXT = QColor(238, 240, 246)
-MUTED = QColor(255, 255, 255, 160)
-ACCENT = QColor("#9fb4ff")
-
-
-def _font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
-    f = QFont()
-    f.setPixelSize(px)
-    f.setWeight(weight)
-    return f
 
 
 def missing_text(n: int) -> str:
@@ -146,88 +131,7 @@ class _Header(QWidget):
         p.end()
 
 
-class _Card(QWidget):
-    """A clickable card: one click (or Confirm) opens its game."""
-
-    clicked = Signal(int)
-
-    def __init__(self, view: "OverviewView") -> None:
-        super().__init__()
-        self._v = view
-        self.item = None
-        self.selected = False
-        self.setCursor(Qt.PointingHandCursor)
-        self.setAttribute(Qt.WA_Hover, True)
-
-    def set_item(self, item) -> None:
-        self.item = item
-        self.setAccessibleName(" · ".join(x for x in self.texts() if x))
-        self.update()
-
-    def appid(self) -> int:
-        return self.item.appid
-
-    def texts(self) -> list[str]:
-        """What the card says, in reading order."""
-        raise NotImplementedError
-
-    def height_for(self, width: int) -> int:
-        raise NotImplementedError
-
-    def mouseReleaseEvent(self, e) -> None:  # noqa: N802
-        if e.button() == Qt.LeftButton and self.rect().contains(e.position().toPoint()):
-            self.clicked.emit(self.appid())
-
-    def paintEvent(self, _e) -> None:  # noqa: N802
-        if self.item is None:
-            return
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.setRenderHint(QPainter.SmoothPixmapTransform)
-        p.setPen(QPen(ACCENT, 2) if self.selected else Qt.NoPen)
-        p.setBrush(QColor(255, 255, 255, 30 if self.underMouse() else 15))
-        p.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 10, 10)
-        self._draw(p)
-        p.end()
-
-    @staticmethod
-    def _text(p: QPainter, r: QRect, text: str, font: QFont, color: QColor, align=Qt.AlignLeft) -> None:
-        p.setFont(font)
-        p.setPen(color)
-        p.drawText(r, align | Qt.AlignVCenter, QFontMetrics(font).elidedText(text, Qt.ElideRight, r.width()))
-
-    @staticmethod
-    def _bar(p: QPainter, r: QRect, fraction: float) -> None:
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(255, 255, 255, 34))
-        p.drawRoundedRect(r, 3, 3)
-        if fraction > 0:
-            p.setBrush(ACCENT)
-            p.drawRoundedRect(QRect(r.left(), r.top(), max(r.height(), int(r.width() * fraction)), r.height()), 3, 3)
-
-    def _cover(self, p: QPainter, r: QRect, appid: int) -> None:
-        path = QPainterPath()
-        path.addRoundedRect(QRectF(r), 6, 6)
-        pm = self._v.covers.get(appid, "cover")
-        if pm is None or pm.isNull():
-            p.fillPath(path, QColor(27, 47, 110))
-            return
-        p.save()
-        p.setClipPath(path)
-        p.drawPixmap(r, pm)
-        p.restore()
-
-    def _icon(self, p: QPainter, r: QRect, a: AchRow) -> None:
-        pm = self._v.icons.get(a.appid, a.icon if a.unlocked_at is not None else a.icon_gray)
-        if pm is not None and not pm.isNull():
-            p.drawPixmap(r, pm)
-            return
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(TIER_COLORS[a.tier][2]))
-        p.drawRoundedRect(r, 5, 5)
-
-
-class _ContinueCard(_Card):
+class _ContinueCard(Card):
     """The game played last, with the most common achievements still missing."""
 
     WIDE = 900
@@ -260,27 +164,27 @@ class _ContinueCard(_Card):
         self._cover(p, cover, g.appid)
         x = cover.right() + 20
         info_w = (int(w * 0.56) if wide else w - 16) - x
-        self._text(p, QRect(x, 14, info_w, 28), g.name, _font(20, QFont.Bold), TEXT)
-        self._text(p, QRect(x, 48, info_w, 24), missing_text(g.total - g.unlocked), _font(16, QFont.DemiBold), ACCENT)
+        self._text(p, QRect(x, 14, info_w, 28), g.name, font(20, QFont.Bold), TEXT)
+        self._text(p, QRect(x, 48, info_w, 24), missing_text(g.total - g.unlocked), font(16, QFont.DemiBold), ACCENT)
         self._bar(p, QRect(x, 82, info_w, 6), g.percent / 100)
-        self._text(p, QRect(x, 94, info_w, 20), _count_text(g), _font(12), MUTED)
+        self._text(p, QRect(x, 94, info_w, 20), _count_text(g), font(12), MUTED)
         lx, ly = (x + info_w + 28, 12) if wide else (16, ch + 24)
         lw = w - lx - 16
         if not c.easiest:
             return
-        self._text(p, QRect(lx, ly, lw, 20), strings.OV_NEXT_UP, _font(12, QFont.DemiBold), MUTED)
+        self._text(p, QRect(lx, ly, lw, 20), strings.OV_NEXT_UP, font(12, QFont.DemiBold), MUTED)
         for i, a in enumerate(c.easiest):
             y = ly + 26 + i * self.ROW
             self._icon(p, QRect(lx, y + 2, 36, 36), a)
             name, desc, pct = self._ach_texts(a)
             tw = lw - 46 - 64
-            self._text(p, QRect(lx + 46, y, tw, 20), name, _font(13, QFont.DemiBold), TEXT)
-            self._text(p, QRect(lx + 46, y + 20, tw, 18), desc, _font(12), MUTED)
+            self._text(p, QRect(lx + 46, y, tw, 20), name, font(13, QFont.DemiBold), TEXT)
+            self._text(p, QRect(lx + 46, y + 20, tw, 18), desc, font(12), MUTED)
             if pct:
-                self._text(p, QRect(lx + lw - 60, y, 60, 40), pct, _font(12), rarity_color(a.percent), Qt.AlignRight)
+                self._text(p, QRect(lx + lw - 60, y, 60, 40), pct, font(12), rarity_color(a.percent), Qt.AlignRight)
 
 
-class _ReachCard(_Card):
+class _ReachCard(Card):
     """A platinum within reach and why it is there."""
 
     MIN_W = 205
@@ -302,15 +206,15 @@ class _ReachCard(_Card):
         cover = QRect(8, 8, w, int(w * COVER_RATIO))
         self._cover(p, cover, self.appid())
         y = cover.bottom() + 8
-        self._text(p, QRect(10, y, w - 4, 20), name, _font(13, QFont.DemiBold), TEXT)
-        self._text(p, QRect(10, y + 21, w - 4, 20), missing, _font(14, QFont.DemiBold), ACCENT)
-        self._text(p, QRect(10, y + 21, w - 4, 20), count, _font(11), MUTED, Qt.AlignRight)
+        self._text(p, QRect(10, y, w - 4, 20), name, font(13, QFont.DemiBold), TEXT)
+        self._text(p, QRect(10, y + 21, w - 4, 20), missing, font(14, QFont.DemiBold), ACCENT)
+        self._text(p, QRect(10, y + 21, w - 4, 20), count, font(11), MUTED, Qt.AlignRight)
         self._bar(p, QRect(10, y + 46, w - 4, 5), self.item.game.percent / 100)
-        self._text(p, QRect(10, y + 57, w - 4, 18), hardest, _font(12), MUTED)
-        self._text(p, QRect(10, y + 75, w - 4, 18), played, _font(12), MUTED)
+        self._text(p, QRect(10, y + 57, w - 4, 18), hardest, font(12), MUTED)
+        self._text(p, QRect(10, y + 75, w - 4, 18), played, font(12), MUTED)
 
 
-class _AchCard(_Card):
+class _AchCard(Card):
     """An unlocked achievement; `recent` cards say how long ago, the others how rare it is."""
 
     MIN_W = 290
@@ -332,136 +236,30 @@ class _AchCard(_Card):
         name, game, side = self.texts()
         self._icon(p, QRect(8, 8, 44, 44), a)
         color = MUTED if self._recent or a.percent is None else rarity_color(a.percent)
-        font = _font(12)
-        sw = QFontMetrics(font).horizontalAdvance(side) + 4
+        small = font(12)
+        sw = QFontMetrics(small).horizontalAdvance(side) + 4
         w = self.width() - 62 - 12
-        self._text(p, QRect(62, 10, w, 20), name, _font(13, QFont.DemiBold), TEXT)
-        self._text(p, QRect(62, 31, w - sw - 8, 18), game, font, MUTED)
-        self._text(p, QRect(62 + w - sw, 31, sw, 18), side, font, color, Qt.AlignRight)
+        self._text(p, QRect(62, 10, w, 20), name, font(13, QFont.DemiBold), TEXT)
+        self._text(p, QRect(62, 31, w - sw - 8, 18), game, small, MUTED)
+        self._text(p, QRect(62 + w - sw, 31, sw, 18), side, small, color, Qt.AlignRight)
 
 
-class _Section(QWidget):
-    """Title, optional "See all" and a grid whose columns follow the width; hidden while empty."""
-
-    def __init__(self, title: str, make, view: "OverviewView", key: str = "") -> None:
-        super().__init__()
-        self._make = make
-        self._view = view
-        self._cards: list[_Card] = []
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(6)
-        head = QHBoxLayout()
-        label = QLabel(f"<b>{title}</b>")
-        label.setTextFormat(Qt.RichText)
-        head.addWidget(label)
-        head.addStretch(1)
-        self.link = QLabel(f'<a href="{key}" style="{LINK}">{strings.OV_SEE_ALL} →</a>' if key else "")
-        self.link.setTextFormat(Qt.RichText)
-        self.link.linkActivated.connect(view.see_all.emit)
-        head.addWidget(self.link)
-        lay.addLayout(head)
-        self._grid = QWidget()
-        lay.addWidget(self._grid)
-        self.hide()
-
-    def set_items(self, items: list) -> None:
-        while len(self._cards) < len(items):
-            card = self._make()
-            card.setParent(self._grid)
-            card.clicked.connect(self._view.open_game.emit)
-            card.show()
-            self._cards.append(card)
-        while len(self._cards) > len(items):
-            card = self._cards.pop()
-            card.hide()
-            card.deleteLater()
-        for card, item in zip(self._cards, items):
-            card.set_item(item)
-        self.setVisible(bool(items))
-        self.arrange()
-
-    def cards(self) -> list[_Card]:
-        return self._cards
-
-    def columns(self) -> int:
-        min_w = getattr(self._cards[0], "MIN_W", 0) if self._cards else 0
-        if not min_w:
-            return 1
-        return next((n for n in (6, 3, 2) if (self.width() + GAP) // n - GAP >= min_w), 1)
-
-    def rows(self) -> list[list[_Card]]:
-        n = self.columns()
-        return [self._cards[i:i + n] for i in range(0, len(self._cards), n)]
-
-    def arrange(self) -> None:
-        if not self._cards:
-            return
-        n = self.columns()
-        w = (self.width() + GAP) // n - GAP
-        h = self._cards[0].height_for(w)
-        for i, card in enumerate(self._cards):
-            card.setGeometry((i % n) * (w + GAP), (i // n) * (h + GAP), w, h)
-        self._grid.setFixedHeight(len(self.rows()) * (h + GAP) - GAP)
-
-    def resizeEvent(self, e) -> None:  # noqa: N802
-        super().resizeEvent(e)
-        self.arrange()
-
-
-class OverviewView(QWidget):
-    see_all = Signal(str)
-    open_game = Signal(int)
-
+class OverviewView(CardPage):
     def __init__(self, icons, covers, avatars=None) -> None:
-        super().__init__()
-        self.setObjectName("overview")
-        self.setStyleSheet(STYLE + "QScrollArea, #ovbody { background: transparent; border: none; }" + SCROLLBAR_STYLE)
-        self.icons = IconLoader(icons, 48)
-        self.covers = IconLoader(CoverIcons(covers), 460)
+        super().__init__(icons, covers)
         self.reveal_all = False
         self._avatars = IconLoader(avatars, 160) if avatars is not None else None
         self._avatar_url = ""
         self._header = _Header()
         self._header_text = ""
-        self._selected: _Card | None = None
-        body = QWidget()
-        body.setObjectName("ovbody")
-        lay = QVBoxLayout(body)
-        lay.setContentsMargins(24, 16, 24, 16)
-        lay.setSpacing(18)
-        lay.addWidget(self._header)
-        self._sections: dict[str, _Section] = {
-            "continue": _Section(strings.OV_CONTINUE, lambda: _ContinueCard(self), self),
-            "reach": _Section(strings.OV_REACH, lambda: _ReachCard(self), self, "reach"),
-            "recent": _Section(strings.OV_RECENT, lambda: _AchCard(self, True), self, "recent"),
-            "rarest": _Section(strings.OV_RAREST, lambda: _AchCard(self, False), self, "rarest"),
-        }
-        for s in self._sections.values():
-            lay.addWidget(s)
-        lay.addStretch(1)
-        self._scroll = QScrollArea()
-        self._scroll.setWidgetResizable(True)
-        self._scroll.setFrameShape(QFrame.NoFrame)
-        self._scroll.setFocusPolicy(Qt.NoFocus)  # the arrows move between cards
-        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self._scroll.setWidget(body)
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.addWidget(self._scroll)
-        self.icons.ready.connect(self._repaint_cards)
-        self.covers.ready.connect(self._repaint_cards)
+        self._build(self._header, {
+            "continue": Section(strings.OV_CONTINUE, lambda: _ContinueCard(self), self),
+            "reach": Section(strings.OV_REACH, lambda: _ReachCard(self), self, "reach"),
+            "recent": Section(strings.OV_RECENT, lambda: _AchCard(self, True), self, "recent"),
+            "rarest": Section(strings.OV_RAREST, lambda: _AchCard(self, False), self, "rarest"),
+        })
         if self._avatars is not None:
             self._avatars.ready.connect(self._refresh_avatar)
-        self._clock = QTimer(self)  # keeps "5 min ago" true while the page stays open
-        self._clock.setInterval(30_000)
-        self._clock.timeout.connect(self._repaint_cards)
-        self._clock.start()
-
-    def _repaint_cards(self) -> None:
-        for s in self._sections.values():
-            for card in s.cards():
-                card.update()
 
     def _refresh_avatar(self) -> None:
         pm = self._avatars.get(0, self._avatar_url) if self._avatars and self._avatar_url else None
@@ -503,62 +301,3 @@ class OverviewView(QWidget):
         self.reveal_all = bool(on)
         for card in self._sections["continue"].cards():
             card.set_item(card.item)
-
-    # ---------- navigation ----------
-    def _rows(self) -> list[list[_Card]]:
-        return [row for s in self._sections.values() for row in s.rows()]
-
-    def selected_card(self) -> _Card | None:
-        return self._selected
-
-    def _select(self, card: _Card) -> None:
-        if self._selected is not None:
-            self._selected.selected = False
-            self._selected.update()
-        self._selected = card
-        card.selected = True
-        card.update()
-        self._scroll.ensureWidgetVisible(card, 0, 40)
-        if card in self._rows()[0]:
-            self._scroll.verticalScrollBar().setValue(0)  # the profile has no card: show it with the first row
-
-    def nav_enter(self) -> None:
-        rows = self._rows()
-        if rows and self._selected is None:
-            self._select(rows[0][0])
-
-    def nav_leave(self) -> None:
-        if self._selected is not None:
-            self._selected.selected = False
-            self._selected.update()
-            self._selected = None
-
-    def nav_hints(self) -> list[Hint]:
-        return [(UP_DOWN, strings.NAV_MOVE), confirm()]
-
-    def handle_nav(self, action: NavAction) -> bool:
-        """False: nothing to do here (the window then goes to the menu on ← or Back)."""
-        rows = self._rows()
-        if not rows or action is NavAction.BACK:
-            return False
-        if action is NavAction.CONFIRM:
-            if self._selected is not None:
-                self.open_game.emit(self._selected.appid())
-            return True
-        if action not in (NavAction.LEFT, NavAction.RIGHT, NavAction.UP, NavAction.DOWN):
-            return True
-        if self._selected is None:
-            self._select(rows[0][0])
-            return True
-        y = next(i for i, row in enumerate(rows) if self._selected in row)
-        x = rows[y].index(self._selected)
-        if action in (NavAction.LEFT, NavAction.RIGHT):
-            if x == 0 and action is NavAction.LEFT:
-                return False
-            x += -1 if action is NavAction.LEFT else 1
-            self._select(rows[y][max(0, min(x, len(rows[y]) - 1))])
-            return True
-        target = rows[max(0, min(y + (-1 if action is NavAction.UP else 1), len(rows) - 1))]
-        center = self._selected.geometry().center().x()
-        self._select(min(target, key=lambda c: abs(c.geometry().center().x() - center)))
-        return True
