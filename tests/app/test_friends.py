@@ -1,6 +1,7 @@
 import pytest
 
-from guide2achieve.app.friends import FriendsFeed, FriendsWorker, popular_games
+from guide2achieve.app.feed_worker import FeedWorker
+from guide2achieve.app.friends import FriendsFeed, popular_games
 from guide2achieve.services.steam_api import Player, RecentGame, SteamApiError
 
 
@@ -98,7 +99,7 @@ def test_session_time_is_honest_about_what_was_seen(feed):
 
 def test_worker_reports_failures_and_stops(feed, qtbot):
     f, api, _clock = feed
-    w = FriendsWorker()
+    w = FeedWorker()
     with qtbot.waitSignal(w.updated, timeout=3000, check_params_cb=lambda d: not d.loading):
         w.start(f)
     w.stop()

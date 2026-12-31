@@ -52,9 +52,18 @@ def _friends(p: QPainter) -> None:  # two people
     p.drawArc(QRectF(9.5, 12, 9, 10), 0, 75 * 16)
 
 
+def _compare(p: QPainter) -> None:  # scales
+    p.drawLine(QPointF(10, 2.8), QPointF(10, 17))
+    p.drawLine(QPointF(6.5, 17.2), QPointF(13.5, 17.2))
+    p.drawLine(QPointF(3.8, 5.2), QPointF(16.2, 5.2))
+    for x in (4.2, 15.8):
+        p.drawPolyline(QPolygonF([QPointF(x - 2.6, 11), QPointF(x, 5.4), QPointF(x + 2.6, 11)]))
+        p.drawArc(QRectF(x - 2.6, 8.4, 5.2, 5.2), 180 * 16, 180 * 16)
+
+
 # in the order of strings.SALA_SECTIONS
 PAGES = ((_overview, "#9fb4ff"), (_recent, "#6fdcc0"), (_next, "#ffc46b"), (_missing, "#cda4ff"), (_games, "#ff9d9d"),
-         (_friends, "#a6e37a"))
+         (_friends, "#a6e37a"), (_compare, "#7fd4ff"))
 
 
 def _title_font(base: QFont, selected: bool) -> QFont:

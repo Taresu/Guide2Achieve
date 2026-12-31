@@ -50,6 +50,10 @@ class Card(QWidget):
     def appid(self) -> int:
         return self.item.appid
 
+    def key(self) -> str:
+        """Identifies the item, for keep_selection()."""
+        return str(self.appid())
+
     def activate(self) -> None:
         self.clicked.emit(self.appid())
 
@@ -91,12 +95,14 @@ class Card(QWidget):
             p.setBrush(ACCENT)
             p.drawRoundedRect(QRect(r.left(), r.top(), max(r.height(), int(r.width() * fraction)), r.height()), 3, 3)
 
-    def _cover(self, p: QPainter, r: QRect, appid: int) -> None:
+    def _cover(self, p: QPainter, r: QRect, appid: int, name: str = "") -> None:
+        """The game's cover; `name` stands in for it when Steam has none."""
         path = QPainterPath()
         path.addRoundedRect(QRectF(r), 6, 6)
         pm = self._v.covers.get(appid, "cover")
         if pm is None or pm.isNull():
             p.fillPath(path, QColor(27, 47, 110))
+            self._text(p, r.adjusted(10, 0, -10, 0), name, font(14, QFont.DemiBold), MUTED, Qt.AlignHCenter)
             return
         p.save()
         p.setClipPath(path)
@@ -125,18 +131,26 @@ class Section(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
         head = QHBoxLayout()
-        label = QLabel(f"<b>{title}</b>")
-        label.setTextFormat(Qt.RichText)
-        head.addWidget(label)
+        self._key = key
+        self.label = QLabel(title)
+        self.label.setTextFormat(Qt.PlainText)  # it may carry another player's name
+        self.label.setStyleSheet("font-weight: 600;")
+        self.label.setVisible(bool(title))
+        head.addWidget(self.label)
         head.addStretch(1)
-        self.link = QLabel(f'<a href="{key}" style="{LINK}">{strings.OV_SEE_ALL} →</a>' if key else "")
+        self.link = QLabel()
         self.link.setTextFormat(Qt.RichText)
+        self.set_title(title, f"{strings.OV_SEE_ALL} →")
         self.link.linkActivated.connect(view.see_all.emit)
         head.addWidget(self.link)
         lay.addLayout(head)
         self._grid = QWidget()
         lay.addWidget(self._grid)
         self.hide()
+
+    def set_title(self, title: str, link: str) -> None:
+        self.label.setText(title)
+        self.link.setText(f'<a href="{self._key}" style="{LINK}">{link}</a>' if self._key else "")
 
     def set_items(self, items: list) -> None:
         while len(self._cards) < len(items):
@@ -246,6 +260,15 @@ class CardPage(QWidget):
         self._scroll.ensureWidgetVisible(card, 0, 40)
         if card in self._rows()[0]:
             self._scroll.verticalScrollBar().setValue(0)  # the profile has no card: show it with the first row
+
+    def keep_selection(self, key: str) -> None:
+        """After the cards changed: the highlight stays on the same item, not on the same place."""
+        self.nav_leave()
+        card = next((c for row in self._rows() for c in row if c.key() == key), None)
+        if card is not None:
+            self._selected = card
+            card.selected = True
+            card.update()
 
     def nav_enter(self) -> None:
         rows = self._rows()

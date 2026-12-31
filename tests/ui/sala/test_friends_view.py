@@ -49,19 +49,21 @@ def test_shows_who_plays_for_how_long_and_both_progresses(view):
     view.grab()
 
 
-def test_open_profile_library_or_store(qtbot, view):
-    qtbot.mouseClick(view.section("playing").cards()[0], Qt.LeftButton)
+def test_opens_compare_library_or_store(qtbot, view):
+    with qtbot.waitSignal(view.compare) as s:
+        qtbot.mouseClick(view.section("playing").cards()[0], Qt.LeftButton)
+    assert s.args == ["1"]
     with qtbot.waitSignal(view.open_game) as s:
         qtbot.mouseClick(view.section("popular").cards()[0], Qt.LeftButton)
     assert s.args == [10]
     qtbot.mouseClick(view.section("popular").cards()[1], Qt.LeftButton)
-    assert view.opened == ["https://steamcommunity.com/profiles/1", "https://store.steampowered.com/app/20"]
+    assert view.opened == ["https://store.steampowered.com/app/20"]
 
 
 def test_highlight_follows_the_friend_when_the_list_changes(view):
     for _ in range(2):
         view.handle_nav(NavAction.DOWN)
-    assert view.selected_card().key() == "2" and view.nav_hints()[1][1] == strings.NAV_PROFILE
+    assert view.selected_card().key() == "2" and view.nav_hints()[1][1] == strings.NAV_COMPARE
     d = data()
     ana, bia, caio = d.friends
     view.set_data(FriendsData((ana, Friend("0", "Zoe", "", True, 0), bia, caio), False))
@@ -72,6 +74,8 @@ def test_highlight_follows_the_friend_when_the_list_changes(view):
 
 def test_reads_steam_only_while_visible(qtbot, monkeypatch):
     class Feed:
+        live = True
+
         def poll_due(self):
             return False
 

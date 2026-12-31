@@ -5,12 +5,13 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
-from PySide6.QtCore import QRect, QRectF, Qt, QUrl
+from PySide6.QtCore import QRect, QRectF, Qt, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QFont, QFontMetrics, QPainter, QPainterPath
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from guide2achieve import strings
-from guide2achieve.app.friends import Friend, FriendGame, FriendsData, FriendsFeed, FriendsWorker, PopularGame, popular_games
+from guide2achieve.app.feed_worker import FeedWorker
+from guide2achieve.app.friends import Friend, FriendGame, FriendsData, FriendsFeed, PopularGame, popular_games
 from guide2achieve.core.panel_model import format_ago
 from guide2achieve.core.tiers import Tier
 from guide2achieve.services.library_db import GameRow
@@ -22,7 +23,6 @@ from guide2achieve.ui.trophies import trophy_pixmap
 POPULAR = 6
 GAMES_SHOWN = 3
 GREEN = QColor("#a6e37a")
-PROFILE_URL = "https://steamcommunity.com/profiles/{steamid}"
 STORE_URL = "https://store.steampowered.com/app/{appid}"
 _MESSAGES = {"friends_private": "FR_LIST_PRIVATE", "invalid_key": "FR_KEY_INVALID"}
 
@@ -47,16 +47,16 @@ def session_text(f: Friend, now: float) -> str:
 
 
 class _FriendCard(Card):
-    """Base of the cards about one friend: opens their Steam profile."""
+    """Base of the cards about one friend: compares achievements with them."""
 
     def key(self) -> str:
         return self.item.steamid
 
     def action(self) -> str:
-        return strings.NAV_PROFILE
+        return strings.NAV_COMPARE
 
     def activate(self) -> None:
-        self._v.open_url(PROFILE_URL.format(steamid=self.item.steamid))
+        self._v.compare.emit(self.item.steamid)
 
     def _avatar(self, p: QPainter, r: QRect) -> None:
         f: Friend = self.item
@@ -114,8 +114,9 @@ class _PlayingCard(_FriendCard):
         self._text(p, QRect(58, 10, w - 58 - sw - 24, 36), name, font(14, QFont.DemiBold), TEXT)
         self._text(p, QRect(w - sw - 12, 10, sw, 36), session, small, GREEN, Qt.AlignRight)
         cover = QRect(12, 56, int(74 / COVER_RATIO), 74)
-        self._cover(p, cover, g.appid)
-        if self._v.covers.get(g.appid, "cover") is None:  # some games have no cover
+        icon = self._v.icons.get(g.appid, g.icon)
+        self._cover(p, cover, g.appid, "" if icon else g.name)
+        if icon and self._v.covers.get(g.appid, "cover") is None:  # some games have no cover
             self._game_icon(p, QRect(cover.center().x() - 16, cover.center().y() - 16, 32, 32), g)
         x = cover.right() + 14
         cw = w - x - 14
@@ -225,7 +226,7 @@ class _PopularCard(Card):
         name, who, mine = self.texts()
         w = self.width() - 16
         cover = QRect(8, 8, w, int(w * COVER_RATIO))
-        self._cover(p, cover, self.item.appid)
+        self._cover(p, cover, self.item.appid, name)
         y = cover.bottom() + 6
         self._text(p, QRect(10, y, w - 4, 20), name, font(13, QFont.DemiBold), TEXT)
         self._text(p, QRect(10, y + 21, w - 4, 18), who, font(12), ACCENT)
@@ -233,6 +234,8 @@ class _PopularCard(Card):
 
 
 class FriendsView(CardPage):
+    compare = Signal(str)  # steamid
+
     def __init__(self, icons, covers, avatars, feed: Callable[[], FriendsFeed | None],
                  open_url: Callable[[str], None] | None = None) -> None:
         super().__init__(icons, covers)
@@ -261,7 +264,7 @@ class FriendsView(CardPage):
         })
         if self._avatars is not None:
             self._avatars.ready.connect(self._repaint_cards)
-        self._worker = FriendsWorker()
+        self._worker = FeedWorker()
         self._worker.updated.connect(self.set_data)
         self._worker.failed.connect(self._on_failed)
 
@@ -327,16 +330,8 @@ class FriendsView(CardPage):
         self._sections["online"].set_items(online)
         self._sections["popular"].set_items(popular_games(data.friends, POPULAR))
         self._sections["offline"].set_items(data.offline())
-        if selected is not None:  # the highlight stays on the same friend or game, not on the same place
-            self._keep_selection(selected)
-
-    def _keep_selection(self, key: str) -> None:
-        self.nav_leave()
-        card = next((c for row in self._rows() for c in row if c.key() == key), None)
-        if card is not None:
-            self._selected = card
-            card.selected = True
-            card.update()
+        if selected is not None:
+            self.keep_selection(selected)
 
     def nav_hints(self) -> list[Hint]:
-        return [(UP_DOWN, strings.NAV_MOVE), confirm(self._selected.action() if self._selected else strings.NAV_PROFILE)]
+        return [(UP_DOWN, strings.NAV_MOVE), confirm(self._selected.action() if self._selected else strings.NAV_COMPARE)]

@@ -105,7 +105,7 @@ def test_ctrl_tab_also_leaves_an_open_game(qtbot, room):
 def test_no_command_is_cut_in_the_smallest_window(qtbot, room):
     room.resize(room.minimumSize())
     bar = room._hints
-    for page in (room.overview, room.recent, room.next, room.missing, room.games, room.friends):
+    for page in (room.overview, room.recent, room.next, room.missing, room.games, room.friends, room.compare):
         for in_menu in (False, True):
             room._show_page(page)
             room._set_in_menu(in_menu)

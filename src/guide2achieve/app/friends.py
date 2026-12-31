@@ -2,21 +2,17 @@
 
 from __future__ import annotations
 
-import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
-from PySide6.QtCore import QObject, Signal
-
+from guide2achieve.app.feed_worker import POLL_S
 from guide2achieve.services.ratelimit import RateLimiter, call_with_retry
 from guide2achieve.services.steam_api import Player, RecentGame, SteamApiError
 
-POLL_S = 60          # who is online and playing
 LIST_S = 30 * 60     # the friends list and each friend's recent games
 PROGRESS_S = 10 * 60  # achievements in the game being played
 GAMES_PER_FRIEND = 3
-EMIT_S = 0.7
 _HIDDEN_KINDS = ("profile_private", "invalid_key", "no_stats")  # per friend: a 401/403 is that friend's privacy
 
 
@@ -85,6 +81,8 @@ def popular_games(friends: tuple[Friend, ...], limit: int) -> list[PopularGame]:
 
 
 class FriendsFeed:
+    live = True  # keeps being read while the page is open
+
     def __init__(self, api, limiter: RateLimiter | None = None, clock: Callable[[], float] = time.time,
                  sleep: Callable[[float], None] = time.sleep) -> None:
         self._api = api
@@ -196,62 +194,3 @@ class FriendsFeed:
                               tuple(self._game(p, g.appid, g.name, g.minutes, g.icon) for g in games),
                               recent is not None, recent is not None and recent[1] is None))
         return FriendsData(tuple(out), loading)
-
-
-class FriendsWorker(QObject):
-    """Runs a feed in the background between start() and stop()."""
-
-    updated = Signal(object)  # FriendsData
-    failed = Signal(str)      # SteamApiError kind
-
-    def __init__(self) -> None:
-        super().__init__()
-        self._stop: threading.Event | None = None
-        self._busy = threading.Lock()  # a stopped run may still be waiting for Steam: the next one waits for it
-
-    def is_running(self) -> bool:
-        return self._stop is not None
-
-    def start(self, feed: FriendsFeed) -> None:
-        self.stop()
-        self._stop = threading.Event()
-        threading.Thread(target=self._run, args=(feed, self._stop), daemon=True, name="g2a-friends").start()
-
-    def stop(self) -> None:
-        if self._stop is not None:
-            self._stop.set()
-            self._stop = None
-
-    def _emit(self, stop: threading.Event, signal, value) -> None:
-        if stop.is_set():
-            return
-        try:
-            signal.emit(value)
-        except RuntimeError:  # the page was destroyed meanwhile
-            stop.set()
-
-    def _run(self, feed: FriendsFeed, stop: threading.Event) -> None:
-        with self._busy:
-            while not stop.is_set():
-                try:
-                    if feed.poll_due():
-                        feed.poll()
-                    self._emit(stop, self.updated, feed.snapshot(loading=True))
-                    self._details(feed, stop)
-                    self._emit(stop, self.updated, feed.snapshot())
-                except SteamApiError as e:
-                    self._emit(stop, self.failed, e.kind)
-                except Exception:  # never takes the app down
-                    self._emit(stop, self.failed, "server")
-                stop.wait(POLL_S)
-
-    def _details(self, feed: FriendsFeed, stop: threading.Event) -> None:
-        shown = time.monotonic()
-        for _ in feed.details():
-            if stop.is_set():
-                return
-            if feed.poll_due():  # a long first load does not freeze who is online
-                feed.poll()
-            if time.monotonic() - shown >= EMIT_S:
-                shown = time.monotonic()
-                self._emit(stop, self.updated, feed.snapshot(loading=True))

@@ -114,3 +114,11 @@ def test_private_friends_list_is_not_an_invalid_key():
     with pytest.raises(SteamApiError) as e:
         SteamApi("K", 1, get=get).friend_ids()
     assert e.value.kind == "friends_private"
+
+
+def test_resolve_custom_profile_address():
+    api = SteamApi("K", 1, get=lambda u: b'{"response":{"steamid":"7","success":1}}')
+    assert api.resolve_vanity("ana") == "7"
+    with pytest.raises(SteamApiError) as e:
+        SteamApi("K", 1, get=lambda u: b'{"response":{"success":42,"message":"No match"}}').resolve_vanity("x")
+    assert e.value.kind == "not_found"

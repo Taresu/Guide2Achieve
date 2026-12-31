@@ -11,7 +11,8 @@ from urllib.parse import urlencode
 from guide2achieve.services.http import HttpError, http_get
 
 BASE = "https://api.steampowered.com"
-Kind = Literal["invalid_key", "profile_private", "no_stats", "rate_limited", "server", "network", "friends_private"]
+Kind = Literal["invalid_key", "profile_private", "no_stats", "rate_limited", "server", "network", "friends_private",
+               "not_found", "self"]
 
 
 @dataclass(frozen=True)
@@ -111,8 +112,9 @@ class SteamApi:
         except ValueError:
             raise SteamApiError("server", None, "invalid response") from None
 
-    def owned_games(self) -> list[OwnedGame]:
-        resp = self._call("IPlayerService/GetOwnedGames/v1/", steamid=self.steamid,
+    def owned_games(self, steamid: str | None = None) -> list[OwnedGame]:
+        """Of the account, or of another user."""
+        resp = self._call("IPlayerService/GetOwnedGames/v1/", steamid=steamid or self.steamid,
                           include_appinfo=1, include_played_free_games=1).get("response", {})
         if "games" not in resp:
             raise SteamApiError("profile_private", None, "game list unavailable")
@@ -146,6 +148,13 @@ class SteamApi:
                               int(p.get("personastate", 0)) > 0, int(p.get("lastlogoff", 0)),
                               gameid if gameid < 2 ** 31 else 0, str(p.get("gameextrainfo", ""))))
         return out
+
+    def resolve_vanity(self, name: str) -> str:
+        """SteamID of a custom profile address (steamcommunity.com/id/<name>)."""
+        found = self._call("ISteamUser/ResolveVanityURL/v1/", vanityurl=name).get("response", {})
+        if found.get("success") != 1:
+            raise SteamApiError("not_found", None, "no such profile")
+        return str(found["steamid"])
 
     def recently_played(self, steamid: str) -> list[RecentGame] | None:
         """Games of the last 2 weeks; None when that user's game details are not visible."""

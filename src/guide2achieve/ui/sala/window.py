@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 from guide2achieve import strings
 from guide2achieve.app.library_progress import attach_progress
 from guide2achieve.app.api_key import delete_key, load_key, save_key
+from guide2achieve.app.compare import CompareFeed
 from guide2achieve.app.friends import FriendsFeed
 from guide2achieve.app.library_sync import LibrarySync, SyncWorker
 from guide2achieve.services.library_db import LibraryDb, db_path
@@ -25,6 +26,7 @@ from guide2achieve.services.steam_api import SteamApi, SteamApiError
 from guide2achieve.steam.account import SteamUser
 from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.sala.common import BG, STYLE
+from guide2achieve.ui.sala.compare_view import CompareView
 from guide2achieve.ui.sala.friends_view import FriendsView
 from guide2achieve.ui.sala.games_view import GamesView
 from guide2achieve.ui.sala.hints import PAGES, UP_DOWN, HintBar
@@ -174,7 +176,8 @@ class SalaWindow(QMainWindow):
         self.missing = MissingView(ctx.icons)
         self.games = GamesView(ctx.icons, ctx.covers, seen=ctx.seen)
         self.friends = FriendsView(ctx.icons, ctx.covers, ctx.avatars, self._friends_feed)
-        for page in (self.overview, self.recent, self.next, self.missing, self.games, self.friends):
+        self.compare = CompareView(ctx.icons, ctx.covers, ctx.avatars, self._compare_feed)
+        for page in (self.overview, self.recent, self.next, self.missing, self.games, self.friends, self.compare):
             self._pages.addWidget(page)
         self._outer_stack.addWidget(self._key_page)
         self._outer_stack.addWidget(self._pages)
@@ -190,11 +193,15 @@ class SalaWindow(QMainWindow):
         self._outer_stack.currentChanged.connect(lambda _i: self._focus_page())
         self._sidebar.setCurrentRow(0)
         self.overview.see_all.connect(self._see_all)
-        for v in (self.overview, self.recent, self.next, self.missing, self.friends):
+        for v in (self.overview, self.recent, self.next, self.missing, self.friends, self.compare):
             v.open_game.connect(self.open_game)
+        self.friends.compare.connect(self._compare_with)
+        self.compare.pick_friend.connect(lambda: self._show_page(self.friends))
+        self.compare.view_changed.connect(self._focus_page)
         self.next.hide_game.connect(lambda appid: self.db.set_hidden_next(self.db.hidden_next() | {appid}))
         reveal = bool(getattr(ctx.settings, "reveal_hidden", False))
         self.overview.set_reveal_all(reveal)
+        self.compare.set_reveal_all(reveal)
         for v in (self.next, self.missing):
             v.set_reveal_all(reveal)
             v.reveal_all_changed.connect(self._set_reveal_secrets)
@@ -232,6 +239,8 @@ class SalaWindow(QMainWindow):
         self.missing.set_rows(achs)
         self.games.set_data(games, achs)
         self.friends.set_library(games)
+        self.compare.set_library(self.db.get_meta("persona") or self.ctx.user.persona,
+                                 self.db.get_meta("avatar") or "", games, achs)
 
     def game_count(self) -> int:
         return len(self.db.games())
@@ -402,11 +411,24 @@ class SalaWindow(QMainWindow):
             self._feed = (key, FriendsFeed(api, self._limiter))
         return self._feed[1]
 
+    def _compare_feed(self, target: tuple[str, str]) -> CompareFeed | None:
+        """`target` as in app/compare.py; None without a key."""
+        key = load_key(self.ctx.key_path)
+        if key is None:
+            return None
+        api = self.ctx.api_factory(key, self.ctx.user.steamid64, self.ctx.lang)
+        return CompareFeed(api, target, str(self.ctx.user.steamid64), self.db.achievements(), self.ctx.rarity,
+                           self._limiter)
+
+    def _compare_with(self, steamid: str) -> None:
+        self._show_page(self.compare)
+        self.compare.compare(("id", steamid))
+
     def _set_reveal_secrets(self, on: bool) -> None:
         """The choice to show hidden achievements is shared by both lists and kept between sessions."""
         self.ctx.settings.reveal_hidden = on
         self.ctx.save()
-        for v in (self.overview, self.next, self.missing):
+        for v in (self.overview, self.next, self.missing, self.compare):
             v.set_reveal_all(on)
 
     def _see_all(self, which: str) -> None:
@@ -473,7 +495,8 @@ class SalaWindow(QMainWindow):
         if self._in_menu:
             hints = [(UP_DOWN, strings.NAV_CHOOSE_PAGE), ((NavAction.CONFIRM,), strings.NAV_ENTER)]
         else:
-            game = self._pages.currentWidget() is self.games and self.games.showing_game()
+            page = self._pages.currentWidget()
+            game = page in (self.games, self.compare) and page.showing_game()
             hints = [*self._pages.currentWidget().nav_hints(),
                      ((NavAction.BACK,), strings.NAV_BACK if game else strings.NAV_MENU), (PAGES, strings.NAV_PAGES)]
         self._hints.set_hints(hints, self._pad)
@@ -523,6 +546,7 @@ class SalaWindow(QMainWindow):
         if self._worker is not None:
             self._worker.cancel()
         self.friends.stop()
+        self.compare.stop()
         self.ctx.settings.sala_geometry = bytes(self.saveGeometry().toBase64()).decode()
         self.ctx.save()
         self.set_active(False)
