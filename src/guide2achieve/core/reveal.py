@@ -125,5 +125,18 @@ def border_light(tier: Tier, t: float) -> float:
     if t >= b.burst:
         k = (1 - ramp(t, b.burst, b.burst + 0.75)) ** 1.4
     else:
-        k = max(0.45 * ramp(t, b.hit - 0.12, b.hit) * (1 - ramp(t, b.hit, b.hit + 0.8)) ** 1.6, 0.6 * _tension(tier, t))
+        alive = 0.24 * ramp(t, b.hit, b.hit + 0.5)
+        k = max(alive, 0.45 * ramp(t, b.hit - 0.12, b.hit) * (1 - ramp(t, b.hit, b.hit + 0.8)) ** 1.6, 0.6 * _tension(tier, t))
     return BORDER[tier] * k
+
+
+def push(tier: Tier, t: float) -> float:
+    """Kick that throws the layers of the border outward, the near ones farther."""
+    b = BEATS[tier]
+    at, force = (b.burst, 1.0) if t >= b.burst else (b.hit, 0.4)
+    return POWER[tier] * force * (1 - ramp(t, at, at + 0.7)) ** 3 if t >= at else 0.0
+
+
+def sway(t: float) -> tuple[float, float]:
+    """Slow drift of the camera, -1..1 on each axis."""
+    return math.sin(t * 1.5), math.sin(t * 1.1 + 0.8)

@@ -2,7 +2,7 @@ from dataclasses import astuple
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS, Beats, arrival, blast, border_light, charge, fire, toast_state
+from guide2achieve.core.reveal import BEATS, Beats, arrival, blast, border_light, charge, fire, push, toast_state
 from guide2achieve.core.tiers import Tier
 
 TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
@@ -96,3 +96,16 @@ def test_card_stays_whole_while_it_charges_then_bursts(tier):
 def test_higher_tiers_charge_harder():
     peaks = [charge(t, BEATS[t].burst - 0.001) for t in TIERS]
     assert peaks[0] < peaks[1] < peaks[2]
+
+
+@pytest.mark.parametrize("tier", TIERS)
+def test_push_kicks_on_both_impacts_and_settles(tier):
+    b = BEATS[tier]
+    assert push(tier, b.hit - 0.01) == 0
+    assert 0 < push(tier, b.hit) < push(tier, b.burst)
+    assert push(tier, b.charge) == 0
+
+
+def test_border_stays_alive_while_the_card_is_up():
+    b = BEATS[Tier.GOLD]
+    assert 0.1 < border_light(Tier.GOLD, (b.hit + b.charge) / 2) < 0.4

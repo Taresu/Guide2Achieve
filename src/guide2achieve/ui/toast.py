@@ -8,7 +8,7 @@ from PySide6.QtCore import QPoint, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
-from guide2achieve.core.reveal import BEATS, POWER, SIZE, arrival, blast, border_light, charge, fire, ramp, toast_state
+from guide2achieve.core.reveal import BEATS, POWER, SIZE, arrival, blast, border_light, charge, fire, push, ramp, sway, toast_state
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.effects import paint_blast, paint_ember, paint_fire, paint_flash, paint_glow, paint_pixmap, paint_sparks, paint_turned, sheen
 from guide2achieve.ui.overlay_base import Overlay, font
@@ -60,7 +60,7 @@ class TrophyToast(Overlay):
 
     def seek(self, t: float) -> None:
         super().seek(t)
-        self.border.set_strength(border_light(self.n.tier, t))
+        self.border.seek(border_light(self.n.tier, t), t, push(self.n.tier, t))
 
     def _done(self) -> None:
         self.border.close()
@@ -99,12 +99,14 @@ class TrophyToast(Overlay):
             if tense > 0:
                 p.setBrush(QColor(light.red(), light.green(), light.blue(), round(110 * tense)))
                 p.drawRoundedRect(box, 12, 12)
+        dx, dy = sway(self.t)  # the emblem floats in front of the card, the text in between
+        emblem.translate(2.6 * dx * s.box, 1.8 * dy * s.box)
         self._paint_entrance(p, emblem, light)
         grow = EMBLEM * (0.09 * s.impact + (come.scale - 1) / 2)
         self._paint_emblem(p, emblem.adjusted(-grow, -grow, grow, grow), s.trophy, s.icon, come.turn)
         if s.text > 0:
             p.setClipRect(box)
-            title, detail = self.text_rects()
+            title, detail = (r.translated(1.2 * dx, 0.7 * dy) for r in self.text_rects())
             p.setPen(QColor(244, 245, 250, round(255 * s.text)))
             p.setFont(self._title_font)
             p.drawText(title, Qt.AlignLeft | Qt.AlignVCenter, self._title)

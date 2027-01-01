@@ -157,7 +157,7 @@ def paint_blast(p: QPainter, card: QRectF, color: QColor, k: float, power: float
 
 
 @lru_cache(maxsize=16)
-def _flame(rgb: int, size: int = 64) -> QPixmap:
+def soft_light(rgb: int, size: int = 64) -> QPixmap:
     """One soft tongue of fire; many of them, added up, make the flames."""
     pm = QPixmap(size, size)
     pm.fill(Qt.transparent)
@@ -188,7 +188,7 @@ def paint_fire(p: QPainter, base: QRectF, colors: tuple[QColor, QColor, QColor],
     """
     if k <= 0:
         return
-    sprites = [_flame(c.rgb()) for c in colors]
+    sprites = [soft_light(c.rgb()) for c in colors]
     span = 2 * (base.width() + base.height())
     count = round(span / 6.5)
     p.save()

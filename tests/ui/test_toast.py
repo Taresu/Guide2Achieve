@@ -5,7 +5,7 @@ from PySide6.QtGui import QColor, QPixmap
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.reveal import BEATS
 from guide2achieve.core.tiers import Tier
-from guide2achieve.ui.screen_border import ScreenBorder
+from guide2achieve.ui.screen_border import LAYERS, ScreenBorder, embers
 from guide2achieve.ui.toast import TrophyToast
 
 
@@ -130,3 +130,18 @@ def test_fire_moves_above_the_card(make, tier):
     flames = [pixels(w, t).copy(0, 0, w.width(), top - 8) for t in (2.0, 2.1)]
     assert flames[0] != flames[1]
     assert any(flames[0].pixelColor(x, y).alpha() > 30 for x in range(0, w.width(), 2) for y in range(flames[0].height()))
+
+
+def test_near_embers_move_more_than_far_ones():
+    screen = QRect(0, 0, 1600, 900)
+    def rise(layer):
+        before, after = embers(screen, layer, 2.0, 0.0), embers(screen, layer, 2.05, 0.0)
+        return max(abs(a.y() - b.y()) for (a, _), (b, _) in zip(before, after) if abs(a.y() - b.y()) < 50)
+    far, middle, near = (rise(layer) for layer in LAYERS)
+    assert far < middle < near
+
+
+def test_embers_fade_before_the_middle_of_the_screen():
+    screen = QRect(0, 0, 1600, 900)
+    inside = screen.adjusted(110, 110, -110, -110)
+    assert all(light == 0 for layer in LAYERS for at, light in embers(screen, layer, 3.3, 1.0) if inside.contains(at.toPoint()))
