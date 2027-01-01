@@ -71,10 +71,14 @@ class NotificationQueue(QObject):
         self._speed = speed
         self._items: deque[TrophyNotification] = deque()
         self.current: Overlay | None = None
+        self._pause = QTimer(self)  # a breath between two notifications
+        self._pause.setSingleShot(True)
+        self._pause.setInterval(150)
+        self._pause.timeout.connect(self._next)
 
     def enqueue(self, n: TrophyNotification) -> None:
         self._items.append(n)
-        if self.current is None:
+        if self.current is None and not self._pause.isActive():
             self._next()
 
     def pending(self) -> int:
@@ -99,7 +103,7 @@ class NotificationQueue(QObject):
 
     def _on_finished(self) -> None:
         self.current = None
-        QTimer.singleShot(150, self._next)
+        self._pause.start()
 
 
 def _demo(tiers: tuple[Tier, ...] = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)) -> None:  # manual check of look and sound

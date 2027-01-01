@@ -72,3 +72,18 @@ def test_queue_shakes_the_controller_on_impact(qtbot):
     q.enqueue(n())
     qtbot.waitUntil(lambda: q.current is None, timeout=2000)
     assert shaken == [Tier.GOLD]
+
+
+def test_trophy_arriving_in_the_pause_between_two_is_kept(qtbot):
+    q = NotificationQueue(None, speed=20)
+    q.enqueue(n())
+    first = q.current
+    with qtbot.waitSignal(first.finished, timeout=2000):
+        pass
+    q.enqueue(n())  # lands inside the pause after the first one
+    qtbot.waitUntil(lambda: q.current is not None, timeout=1000)
+    second, closed = q.current, []
+    second.finished.connect(lambda: closed.append(1))
+    qtbot.wait(180)  # longer than the pause, shorter than the notification
+    assert q.current is second and not closed
+    qtbot.waitUntil(lambda: bool(closed), timeout=2000)
