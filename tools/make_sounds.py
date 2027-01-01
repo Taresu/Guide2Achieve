@@ -26,8 +26,6 @@ SOUNDFONT = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 
 # General MIDI programs
 TUBULAR_BELLS, HARP, TIMPANI, STRINGS, BRASS, HORN = 14, 46, 47, 48, 61, 60
-DRUMS = -1
-KICK, CRASH = 36, 49
 
 Note = tuple[float, int, int, float]  # start, pitch, velocity, length
 
@@ -60,7 +58,6 @@ def bronze() -> list[Part]:
              + chord(b.hit, [55, 62, 67], 96, 1.3), (0, b.hit, 50)),
         Part(HORN, 104, 80, 70, chord(b.hit, [55, 62], 100, 1.2)),
         Part(HARP, 100, 44, 80, chord(b.hit, [67, 71, 74], 88, 1.5, 0.02)),
-        Part(TIMPANI, 112, 64, 45, [(b.hit, 43, 100, 1.2)]),
     ]
 
 
@@ -73,8 +70,6 @@ def silver() -> list[Part]:
         Part(HORN, 108, 80, 78, chord(half, [65, 69], 80, half) + chord(b.hit, [55, 62, 67], 108, 1.5)),
         Part(HARP, 100, 40, 88, run(b.hit - 0.45, 0.055, [60, 65, 69, 72, 77, 81, 84], 66, 3) + chord(b.hit, [79, 83, 86], 86, 1.8, 0.025)),
         Part(TUBULAR_BELLS, 84, 88, 100, [(b.hit, 79, 84, 2.0)]),
-        Part(TIMPANI, 118, 64, 50, [(b.hit, 43, 112, 1.5)]),
-        Part(DRUMS, 84, 64, 75, [(b.hit, KICK, 100, 0.5)]),
     ]
 
 
@@ -90,9 +85,7 @@ def gold() -> list[Part]:
         Part(HARP, 96, 40, 90, run(b.hit - 0.55, 0.06, [60, 65, 69, 72, 77, 81, 84, 89], 70, 3)
              + chord(b.hit, [79, 83, 86, 91], 84, 2.0, 0.03)),
         Part(TUBULAR_BELLS, 78, 90, 100, [(b.hit, 79, 88, 2.4), (b.hit, 67, 70, 2.4)]),
-        Part(TIMPANI, 122, 64, 52, [(half, 41, 70, 0.4), (b.hit - 0.3, 41, 76, 0.2), (b.hit - 0.2, 41, 84, 0.2), (b.hit - 0.1, 41, 94, 0.2),
-                                    (b.hit, 43, 120, 1.8)]),
-        Part(DRUMS, 92, 64, 85, [(b.hit, CRASH, 80, 2.0), (b.hit, KICK, 100, 0.5)]),
+        Part(TIMPANI, 122, 64, 52, [(half, 41, 70, 0.4), (b.hit - 0.3, 41, 76, 0.2), (b.hit - 0.2, 41, 84, 0.2), (b.hit - 0.1, 41, 94, 0.2)]),
     ]
 
 
@@ -112,9 +105,8 @@ def midi(parts: list[Part]) -> bytes:
     """A one-track MIDI file in which a tick is a millisecond."""
     events: list[tuple[int, int, bytes]] = []
     for i, part in enumerate(parts):
-        ch = 9 if part.program == DRUMS else i if i < 9 else i + 1
-        if part.program != DRUMS:
-            events.append((0, 0, bytes([0xC0 | ch, part.program])))
+        ch = i if i < 9 else i + 1  # channel 10 is for drum kits
+        events.append((0, 0, bytes([0xC0 | ch, part.program])))
         events += [(0, 1, bytes([0xB0 | ch, cc, v]))
                    for cc, v in ((7, part.volume), (10, part.pan), (91, part.reverb), (11, 127))]
         if part.swell:
@@ -144,7 +136,7 @@ def render(tier: Tier) -> None:
                        check=True, capture_output=True)
         ring = [chime(f, 0.0, 2.2, a, 2.6) for f, a in
                 ((392.0, 0.45), (587.33, 0.3), (783.99, 0.45), (987.77, 0.3), (1174.66, 0.3), (1567.98, 0.25))]
-        save(chime_wav, mix(*ring, boom(98.0, 2.2, 1.3, 4.5), level=0.95 * edge))
+        save(chime_wav, mix(*ring, boom(98.0, 2.2, 0.9, 6.0), level=0.95 * edge))
         report = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(raw), "-af", "ebur128", "-f", "null", "-"],
                                 check=True, capture_output=True, text=True).stderr
         gain = loudness - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
