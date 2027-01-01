@@ -2,20 +2,22 @@
 
 from __future__ import annotations
 
+import math
+
 from PySide6.QtCore import QPoint, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
-from guide2achieve.core.reveal import BEATS, SIZE, arrival, edge_light, ramp, toast_state
+from guide2achieve.core.reveal import BEATS, SIZE, arrival, blast, charge, edge_light, ramp, toast_state
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.edge_light import EdgeLight
-from guide2achieve.ui.effects import paint_ember, paint_flash, paint_glow, paint_pixmap, paint_sheen, paint_sparks, paint_turned
+from guide2achieve.ui.effects import paint_blast, paint_ember, paint_flash, paint_glow, paint_pixmap, paint_sheen, paint_sparks, paint_turned
 from guide2achieve.ui.overlay_base import Overlay, font
 from guide2achieve.ui.trophies import trophy_pixmap
 
 GLOW = 24  # room for the light around the card; also its distance to the edges of the screen
 BOX_H = 72
-ROOM_BELOW = 60  # for the sparks of a big trophy; above and to the right is the edge of the screen
+ROOM_LEFT, ROOM_BELOW = 110, 110  # for the sparks; above and to the right is the edge of the screen
 BOX_MIN, BOX_MAX = 240, 440
 EMBLEM = 56
 PAD = (BOX_H - EMBLEM) // 2
@@ -27,8 +29,10 @@ LIGHT = {Tier.BRONZE: QColor("#e08a45"), Tier.SILVER: QColor("#cfd8e6"), Tier.GO
 
 class TrophyToast(Overlay):
     def __init__(self, n: TrophyNotification, speed: float = 1.0) -> None:
-        super().__init__(n, BOX_MAX + 2 * GLOW, BOX_H + 2 * GLOW + ROOM_BELOW, speed)
-        self.length, self.hit = BEATS[n.tier].end, BEATS[n.tier].hit
+        super().__init__(n, BOX_MAX + 2 * GLOW + ROOM_LEFT, BOX_H + 2 * GLOW + ROOM_BELOW, speed)
+        beat = BEATS[n.tier]
+        self.length = beat.end
+        self.moments = ((beat.hit, "hit"),) + (((beat.close, "finale"),) if beat.burst is not None else ())
         self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier is Tier.GOLD else None
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
         self._title_font, self._detail_font = font(15, QFont.DemiBold), font(11)
@@ -72,13 +76,24 @@ class TrophyToast(Overlay):
         emblem = QRectF(box.left() + PAD, box.top() + PAD, EMBLEM, EMBLEM)
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        p.save()
+        tense = charge(self.n.tier, self.t)
+        if tense > 0:  # trembles harder and swells as it fills with energy
+            shake = 3.2 * tense
+            p.translate(shake * math.sin(self.t * 83), shake * 0.8 * math.sin(self.t * 97 + 1))
+            p.translate(box.center())
+            p.scale(1 + 0.05 * tense, 1 + 0.05 * tense)
+            p.translate(-box.center())
         solid = min(1.0, s.box * 5)  # alone, the trophy floats with no card behind it
-        paint_glow(p, box, light, s.glow * solid * (1 + 0.9 * s.impact))
+        paint_glow(p, box, light, s.glow * solid * (1 + 0.9 * s.impact + 1.3 * tense))
         paint_flash(p, emblem.center(), EMBLEM, light, 0.35 * s.glow * (1 - solid))
         if solid > 0:
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(20, 21, 26, round(242 * solid)))
             p.drawRoundedRect(box, 12, 12)
+            if tense > 0:
+                p.setBrush(QColor(light.red(), light.green(), light.blue(), round(110 * tense)))
+                p.drawRoundedRect(box, 12, 12)
         self._paint_entrance(p, emblem, light)
         come = arrival(self.n.tier, self.t)
         grow = EMBLEM * (0.09 * s.impact + (come.scale - 1) / 2)
@@ -95,6 +110,9 @@ class TrophyToast(Overlay):
             p.setPen(tint)
             p.setFont(self._detail_font)
             p.drawText(detail, Qt.AlignLeft | Qt.AlignVCenter, self._detail)
+        p.restore()
+        full = QRectF(self.width() - GLOW - self._box_w, GLOW, self._box_w, BOX_H)
+        paint_blast(p, full, light, blast(self.n.tier, self.t))
         p.end()
 
     def _paint_emblem(self, p: QPainter, rect: QRectF, trophy: float, icon: float, turn: float) -> None:

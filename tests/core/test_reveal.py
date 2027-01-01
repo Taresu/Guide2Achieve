@@ -2,7 +2,7 @@ from dataclasses import astuple
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS, Beats, arrival, edge_light, toast_state
+from guide2achieve.core.reveal import BEATS, Beats, arrival, blast, charge, edge_light, toast_state
 from guide2achieve.core.tiers import Tier
 
 TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
@@ -11,7 +11,7 @@ TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
 def test_beats_match_the_design():
     assert BEATS[Tier.BRONZE] == Beats(0.5, 0.8, 3.8, 4.5)
     assert BEATS[Tier.SILVER] == Beats(0.6, 0.9, 4.1, 4.8)
-    assert BEATS[Tier.GOLD] == Beats(0.8, 1.1, 4.6, 5.3)
+    assert BEATS[Tier.GOLD] == Beats(0.8, 1.1, 4.0, 6.1, burst=5.0)
 
 
 @pytest.mark.parametrize("tier", TIERS)
@@ -24,7 +24,7 @@ def test_reveal_order(tier):
     assert toast_state(tier, b.hit).text == 0
     held = toast_state(tier, b.close)
     assert (held.box, held.text, held.icon, held.trophy) == (1, 1, 1, 0)
-    last = toast_state(tier, b.close + 0.4)  # box shut, trophy back for the last shine
+    last = toast_state(tier, (b.burst or b.close) + 0.4)  # box gone, trophy back for the last shine
     assert last.box == 0 and last.trophy == 1 and last.icon == 0
     assert toast_state(tier, b.end).trophy == 0
 
@@ -61,6 +61,20 @@ def test_gold_arrives_big_turning_and_lands_on_the_card():
 
 def test_edge_light_is_short_and_only_for_gold():
     hit = BEATS[Tier.GOLD].hit
-    assert edge_light(Tier.GOLD, hit) == 1
+    assert edge_light(Tier.GOLD, hit) == 0.55  # the burst at the end is the big one
     assert edge_light(Tier.GOLD, hit - 0.2) == 0 and edge_light(Tier.GOLD, hit + 0.8) == 0
+    assert edge_light(Tier.GOLD, BEATS[Tier.GOLD].burst) == 1
     assert edge_light(Tier.BRONZE, BEATS[Tier.BRONZE].hit) == 0
+
+
+def test_gold_card_stays_whole_while_it_charges_then_bursts():
+    b = BEATS[Tier.GOLD]
+    levels = [charge(Tier.GOLD, b.close + i / 10) for i in range(10)]
+    assert levels[0] == 0 and levels == sorted(levels) and levels[-1] > 0.7
+    just_before = toast_state(Tier.GOLD, b.burst - 0.01)
+    assert (just_before.box, just_before.text, just_before.icon) == (1, 1, 1)
+    after = toast_state(Tier.GOLD, b.burst)
+    assert (after.box, after.text, after.icon, after.trophy) == (0, 0, 0, 1)
+    assert charge(Tier.GOLD, b.burst) == 0
+    assert blast(Tier.GOLD, b.burst - 0.01) == 0 and 0 < blast(Tier.GOLD, b.burst + 0.1) < 1
+    assert blast(Tier.BRONZE, 4.0) == charge(Tier.BRONZE, 4.0) == 0

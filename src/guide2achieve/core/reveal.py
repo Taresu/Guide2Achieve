@@ -17,6 +17,7 @@ SHUT = 0.35         # the box closes
 TROPHY_OUT = 0.2    # the trophy fades away after its last shine
 IMPACT = 0.45       # the jolt of light on the second hit
 FORCE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.75, Tier.GOLD: 1.0}  # a rarer trophy lands harder
+BLAST = 0.8         # the explosion of the card
 BREATH = 1.8        # seconds per breath of the glow
 
 
@@ -24,14 +25,15 @@ BREATH = 1.8        # seconds per breath of the glow
 class Beats:
     open: float   # the box starts to open
     hit: float    # the box is open: second hit of the sound
-    close: float  # the box starts to close
+    close: float  # the box starts to close, or to charge when it bursts
     end: float
+    burst: float | None = None  # the card explodes instead of closing
 
 
 BEATS = {
     Tier.BRONZE: Beats(0.5, 0.8, 3.8, 4.5),
     Tier.SILVER: Beats(0.6, 0.9, 4.1, 4.8),
-    Tier.GOLD: Beats(0.8, 1.1, 4.6, 5.3),
+    Tier.GOLD: Beats(0.8, 1.1, 4.0, 6.1, burst=5.0),
 }
 
 
@@ -73,16 +75,33 @@ def ease_in(x: float) -> float:
 
 def toast_state(tier: Tier, t: float) -> ToastState:
     b = BEATS[tier]
-    shut = b.close + SHUT
+    if b.burst is None:
+        gone = b.close + SHUT
+        closing, leaving, hushing = ramp(t, b.close, gone), ramp(t, b.close, gone), ramp(t, b.close, b.close + TEXT_OUT)
+    else:  # whole until the very moment it bursts
+        gone = b.burst
+        closing = leaving = hushing = 1.0 if t >= b.burst else 0.0
     visible = ramp(t, 0, TROPHY_IN) * (1 - ramp(t, b.end - TROPHY_OUT, b.end))
-    icon = ramp(t, b.open, b.hit) * (1 - ramp(t, b.close, shut))
-    box = ease_out(ramp(t, b.open, b.hit)) * (1 - ease_in(ramp(t, b.close, shut)))
-    text = ramp(t, b.hit, b.hit + TEXT_IN) * (1 - ramp(t, b.close, b.close + TEXT_OUT))
-    shine = math.sin(math.pi * ramp(t, shut, b.end))
+    icon = ramp(t, b.open, b.hit) * (1 - leaving)
+    box = ease_out(ramp(t, b.open, b.hit)) * (1 - ease_in(closing))
+    text = ramp(t, b.hit, b.hit + TEXT_IN) * (1 - hushing)
+    shine = math.sin(math.pi * ramp(t, gone, b.end))
     breath = 0.7 + 0.2 * math.sin(2 * math.pi * t / BREATH)
     glow = min(1.0, breath + 0.3 * shine) * visible
     impact = FORCE[tier] * (1 - ramp(t, b.hit, b.hit + IMPACT)) ** 2 if t >= b.hit else 0.0
     return ToastState(ramp(t, 0, b.open), visible * (1 - icon), icon, box, text, glow, impact)
+
+
+def charge(tier: Tier, t: float) -> float:
+    """Tension of the card before it bursts."""
+    b = BEATS[tier]
+    return ramp(t, b.close, b.burst) ** 1.6 if b.burst is not None and t < b.burst else 0.0
+
+
+def blast(tier: Tier, t: float) -> float:
+    """Progress of the explosion, 0 before and after it."""
+    b = BEATS[tier]
+    return ramp(t, b.burst - 0.001, b.burst + BLAST) % 1 if b.burst is not None and t >= b.burst else 0.0
 
 
 def arrival(tier: Tier, t: float) -> Arrival:
@@ -98,5 +117,7 @@ def edge_light(tier: Tier, t: float) -> float:
     """Light on the edge of the screen: swells into the impact and dies away."""
     if tier is not Tier.GOLD:
         return 0.0
-    hit = BEATS[tier].hit
-    return ramp(t, hit - 0.12, hit) * (1 - ramp(t, hit, hit + 0.75)) ** 1.6
+    b = BEATS[tier]
+    first = 0.55 * ramp(t, b.hit - 0.12, b.hit) * (1 - ramp(t, b.hit, b.hit + 0.75)) ** 1.6
+    last = (1 - ramp(t, b.burst, b.burst + 0.9)) ** 1.6 if t >= b.burst else 0.6 * charge(tier, t)
+    return max(first, last)

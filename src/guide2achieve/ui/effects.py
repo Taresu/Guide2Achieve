@@ -123,3 +123,34 @@ def paint_sheen(p: QPainter, rect: QRectF, pixmap: QPixmap, k: float) -> None:
     q.drawPixmap(0, 0, pixmap)
     q.end()
     paint_pixmap(p, rect, lit)
+
+
+def paint_blast(p: QPainter, card: QRectF, color: QColor, k: float, seed: int = 11, count: int = 90) -> None:
+    """The card explodes: a white flash, a ring of light and sparks from its whole outline."""
+    if not 0 < k < 1:
+        return
+    rng = random.Random(seed)
+    out = 1 - (1 - k) ** 3
+    p.save()
+    white = max(0.0, 1 - k / 0.22)
+    if white > 0:
+        grow = 10 * (1 - white)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(255, 250, 235, round(255 * white)))
+        p.drawRoundedRect(card.adjusted(-grow, -grow, grow, grow), 12 + grow, 12 + grow)
+    d = 62 * out
+    p.setBrush(Qt.NoBrush)
+    p.setPen(QPen(_with_alpha(color, 0.7 * (1 - k) ** 2), 1 + 5 * (1 - k)))
+    p.drawRoundedRect(card.adjusted(-d, -d, d, d), 12 + d, 12 + d)
+    c = card.center()
+    for _ in range(count):
+        start = QPointF(rng.uniform(card.left(), card.right()), rng.uniform(card.top(), card.bottom()))
+        away = QPointF((start.x() - c.x()) / (card.width() / 2), (start.y() - c.y()) / (card.height() / 2) * 1.2)
+        size = math.hypot(away.x(), away.y()) or 1
+        direction = away / size
+        far = rng.uniform(30, 125) * out
+        at = start + direction * far + QPointF(0, 34 * k * k)  # gravity
+        tone = QColor(255, 246, 214) if rng.random() < 0.35 else color
+        p.setPen(QPen(_with_alpha(tone, (1 - k) ** 1.1), rng.uniform(1.2, 3.0), Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(at - direction * 9 * (1 - k), at)
+    p.restore()

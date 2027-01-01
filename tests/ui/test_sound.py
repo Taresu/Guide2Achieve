@@ -27,7 +27,7 @@ def seconds(name):
     return len(data) / rate
 
 
-@pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER, Tier.GOLD))
+@pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER))
 def test_second_hit_lands_on_the_open_box(tier):
     hit = BEATS[tier].hit
     assert rms(tier.value, hit, hit + 0.05) > 2 * rms(tier.value, hit - 0.05, hit)
@@ -62,8 +62,15 @@ def test_volume_clamped(qtbot):
     assert sp.volume == 0.0
 
 
+def test_gold_bursts_with_the_card():
+    at = BEATS[Tier.GOLD].burst
+    assert rms("gold", at, at + 0.1) > 2 * rms("gold", at - 0.1, at)
+    assert rms("gold", at, at + 0.3) > rms("gold", BEATS[Tier.GOLD].hit, BEATS[Tier.GOLD].hit + 0.3)
+
+
 def test_higher_tiers_hit_harder():
-    hits = [rms(t.value, BEATS[t].hit, BEATS[t].hit + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
+    at = {t: BEATS[t].burst or BEATS[t].hit for t in BEATS}
+    hits = [rms(t.value, at[t], at[t] + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
     assert hits[0] < hits[1] < hits[2]
 
 
