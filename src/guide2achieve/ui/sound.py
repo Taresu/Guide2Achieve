@@ -21,7 +21,12 @@ class SoundPlayer(QObject):
         self.volume = 0.0
         self.muted = muted
         self._effects: dict[str, QSoundEffect] = {}
-        self._fades: dict[str, QVariantAnimation] = {}
+        self._fading: Kind | None = None
+        self._fade = QVariantAnimation(self)  # a single one, never deleted while in use
+        self._fade.setStartValue(1.0)
+        self._fade.setEndValue(0.0)
+        self._fade.valueChanged.connect(self._on_fade)
+        self._fade.finished.connect(self._end_fade)
         for kind in get_args(Kind):
             eff = QSoundEffect(self)
             eff.setSource(QUrl.fromLocalFile(str(sounds_dir / f"{kind}.wav")))
@@ -42,29 +47,25 @@ class SoundPlayer(QObject):
 
     def fade_out(self, kind: Kind, ms: int = 300) -> None:
         """Lowers a sound until it stops, and leaves its volume ready for the next time."""
-        eff = self._effects[kind]
-        fade = QVariantAnimation(self)
-        fade.setDuration(ms)
-        fade.setStartValue(1.0)
-        fade.setEndValue(0.0)
-        fade.valueChanged.connect(lambda k: eff.setVolume(self.volume * k))
-        fade.finished.connect(lambda: self._end_fade(kind))
-        self._end_fade(kind, stop=False)
-        self._fades[kind] = fade
-        fade.start()
+        self._end_fade()
+        self._fading = kind
+        self._fade.setDuration(ms)
+        self._fade.start()
 
-    def _end_fade(self, kind: Kind, stop: bool = True) -> None:
-        fade = self._fades.pop(kind, None)
-        if fade is None:
-            return
-        fade.stop()
-        fade.deleteLater()
-        if stop:
+    def _on_fade(self, k: float) -> None:
+        if self._fading is not None:
+            self._effects[self._fading].setVolume(self.volume * k)
+
+    def _end_fade(self) -> None:
+        kind, self._fading = self._fading, None
+        if kind is not None:
+            self._fade.stop()
             self._effects[kind].stop()
-        self._effects[kind].setVolume(self.volume)
+            self._effects[kind].setVolume(self.volume)
 
     def _play_effect(self, kind: Kind) -> None:
         eff = self._effects.get(kind)
         if eff is not None:
-            self._end_fade(kind)
+            if kind == self._fading:
+                self._end_fade()
             eff.play()  # no audio device: Qt silently ignores it

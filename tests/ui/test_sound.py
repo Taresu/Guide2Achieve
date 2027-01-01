@@ -3,6 +3,7 @@ import struct
 import wave
 
 import pytest
+from PySide6.QtCore import QVariantAnimation
 
 from guide2achieve.core.reveal import BEATS, PLATINUM_FLASH
 from guide2achieve.core.tiers import Tier
@@ -111,3 +112,24 @@ def test_fading_out_leaves_the_volume_ready_for_the_next_one(qtbot, monkeypatch)
     sp.fade_out("platinum", ms=60)
     qtbot.waitUntil(lambda: bool(stopped), timeout=1000)
     assert stopped == [0.0] and eff.volume() == pytest.approx(0.6)
+
+
+def test_fading_never_deletes_an_animation_in_use(qtbot):
+    """Deleting one as it ended crashed Qt now and then: a single one lives as long as the player."""
+    sp = SoundPlayer(assets_dir() / "sounds", volume=0.6)
+    fade = sp._fade
+    for _ in range(3):
+        sp.fade_out("platinum", ms=10)
+        qtbot.wait(40)
+    assert sp._fade is fade and sp.findChildren(QVariantAnimation) == [fade]
+
+
+def test_playing_again_during_the_fade_brings_the_volume_back(qtbot):
+    sp = SoundPlayer(assets_dir() / "sounds", volume=0.6)
+    sp.fade_out("platinum", ms=500)
+    qtbot.wait(60)
+    assert sp._effects["platinum"].volume() < 0.6
+    sp.play("platinum")
+    assert sp._effects["platinum"].volume() == pytest.approx(0.6)
+    qtbot.wait(60)
+    assert sp._effects["platinum"].volume() == pytest.approx(0.6)
