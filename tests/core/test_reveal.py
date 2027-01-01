@@ -2,7 +2,7 @@ from dataclasses import astuple
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS, Beats, arrival, edge_light, shake, toast_state
+from guide2achieve.core.reveal import BEATS, Beats, arrival, edge_light, toast_state
 from guide2achieve.core.tiers import Tier
 
 TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
@@ -73,32 +73,13 @@ def test_gold_arrives_big_turning_and_lands_on_the_card():
     assert arrival(Tier.GOLD, 0.05).turn > 180
 
 
-def test_side_flash_comes_once_as_the_gold_trophy_leaves():
-    b = BEATS[Tier.GOLD]
-    assert edge_light(Tier.GOLD, b.hit) == 0 and edge_light(Tier.GOLD, b.burst - 0.2) == 0
-    assert edge_light(Tier.GOLD, b.burst) == 1 and edge_light(Tier.GOLD, b.end) == 0
-    last = toast_state(Tier.GOLD, b.burst)
-    assert (last.box, last.trophy, last.impact) == (0, 1, 1)
-    bronze = BEATS[Tier.BRONZE].burst  # only gold ends with a burst
-    assert edge_light(Tier.BRONZE, bronze) == 0 and toast_state(Tier.BRONZE, bronze).impact == 0
+def test_edge_light_is_short_and_only_for_gold():
+    hit = BEATS[Tier.GOLD].hit
+    assert edge_light(Tier.GOLD, hit) == 1
+    assert edge_light(Tier.GOLD, hit - 0.2) == 0 and edge_light(Tier.GOLD, hit + 0.8) == 0
+    assert edge_light(Tier.BRONZE, BEATS[Tier.BRONZE].hit) == 0
 
 
 @pytest.mark.parametrize("tier", TIERS)
 def test_the_picture_stays_long_enough_to_click(tier):
     assert BEATS[tier].close - BEATS[tier].hit >= 5
-
-
-def test_gold_bursts_at_the_very_end_after_the_card_is_gone():
-    b = BEATS[Tier.GOLD]
-    assert b.burst - b.back >= 0.7  # the trophy is seen alone first
-    assert b.end - b.burst <= 0.8
-
-
-def test_gold_shakes_on_the_last_blow_and_settles_before_leaving():
-    b = BEATS[Tier.GOLD]
-    def reach(start, end):
-        return max(abs(v) for i in range(21) for v in shake(Tier.GOLD, start + (end - start) * i / 20))
-    assert shake(Tier.GOLD, b.burst - 0.01) == (0, 0) and shake(Tier.GOLD, b.hit) == (0, 0)
-    assert reach(b.burst, b.burst + 0.15) > 6 > 2 > reach(b.burst + 0.35, b.burst + 0.5)
-    assert shake(Tier.GOLD, b.end) == (0, 0)
-    assert shake(Tier.BRONZE, BEATS[Tier.BRONZE].burst + 0.1) == (0, 0)

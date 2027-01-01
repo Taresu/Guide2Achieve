@@ -2,7 +2,7 @@ import struct
 import threading
 
 from guide2achieve.core.tiers import Tier
-from guide2achieve.ui.rumble import PATTERNS, Rumble, ff_rumble
+from guide2achieve.ui.rumble import FORCE, Rumble, ff_rumble
 
 
 def test_effect_matches_the_kernel_struct():
@@ -16,30 +16,30 @@ def test_effect_matches_the_kernel_struct():
 def test_plays_on_every_controller_when_enabled():
     done, calls = threading.Event(), []
 
-    def drive(path, pattern):
-        calls.append((path, pattern))
+    def drive(path, force):
+        calls.append((path, force))
         if len(calls) == 2:
             done.set()
 
     r = Rumble(lambda: ["js0", "js1"], drive=drive)
-    r.play(Tier.GOLD, "burst")
+    r.play(Tier.GOLD)
     assert done.wait(2)
-    assert sorted(calls) == [("js0", PATTERNS[Tier.GOLD, "burst"]), ("js1", PATTERNS[Tier.GOLD, "burst"])]
+    assert sorted(calls) == [("js0", FORCE[Tier.GOLD]), ("js1", FORCE[Tier.GOLD])]
 
 
 def test_silent_when_off_or_for_bronze():
     calls = []
     r = Rumble(lambda: ["js0"], enabled=False, drive=lambda *a: calls.append(a))
-    assert r.play(Tier.GOLD, "burst") == []
+    assert r.play(Tier.GOLD) == []
     r.enabled = True
-    assert r.play(Tier.BRONZE, "burst") == []
+    assert r.play(Tier.BRONZE) == []
     assert calls == []
 
 
 def test_a_controller_that_fails_is_ignored():
-    def broken(path, pattern):
+    def broken(path, force):
         raise OSError("gone")
 
-    for t in Rumble(lambda: ["js0"], drive=broken).play(Tier.GOLD, "burst"):
+    for t in Rumble(lambda: ["js0"], drive=broken).play(Tier.GOLD):
         t.join(2)
         assert not t.is_alive()

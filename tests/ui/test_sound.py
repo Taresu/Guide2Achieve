@@ -85,16 +85,7 @@ def deep(name, start, end):
     return math.sqrt(sum(v * v for v in part) / len(part))
 
 
-def test_a_deep_beat_grows_with_the_tier():
-    at = {Tier.BRONZE: BEATS[Tier.BRONZE].hit, Tier.SILVER: BEATS[Tier.SILVER].hit, Tier.GOLD: BEATS[Tier.GOLD].burst}
-    beats = [deep(t.value, start, start + 0.3) for t, start in at.items()]
+def test_a_deep_beat_lands_with_the_card_and_grows_with_the_tier():
+    beats = [deep(t.value, BEATS[t].hit, BEATS[t].hit + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
     assert beats[0] * 1.3 < beats[1] and beats[1] * 1.3 < beats[2]
     assert beats[2] > 2850  # felt, not only heard
-
-
-def test_gold_has_a_single_drum_and_it_explodes_at_the_end():
-    b = BEATS[Tier.GOLD]
-    blow = deep("gold", b.burst, b.burst + 0.3)
-    assert blow > 4 * deep("gold", b.hit, b.hit + 0.3)  # no drum under the card
-    assert rms("gold", b.burst - 0.5, b.burst) < 0.05 * rms("gold", b.burst, b.burst + 0.3)  # nothing announces it
-    assert rms("gold", b.burst, b.burst + 0.3) > rms("gold", b.hit, b.hit + 0.3)  # the loudest moment

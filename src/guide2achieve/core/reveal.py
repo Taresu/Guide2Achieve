@@ -17,8 +17,6 @@ SHUT = 0.35         # the box closes
 TROPHY_OUT = 0.2    # the trophy fades away after its last shine
 IMPACT = 0.45       # the jolt of light on the second hit
 FORCE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.75, Tier.GOLD: 1.0}  # a rarer trophy lands harder
-FAREWELL = 0.7      # gold only: from the last blow to the end
-SHAKE = 0.5         # how long that blow shakes everything
 BREATH = 1.8        # seconds per breath of the glow
 
 
@@ -28,16 +26,6 @@ class Beats:
     hit: float    # the box is open: second hit of the sound
     close: float  # the box starts to close
     end: float
-
-    @property
-    def back(self) -> float:
-        """The box has shut and the trophy is whole again."""
-        return self.close + SHUT
-
-    @property
-    def burst(self) -> float:
-        """Gold only: the last blow, just before the trophy leaves."""
-        return self.end - FAREWELL
 
 
 BEATS = {
@@ -85,7 +73,7 @@ def ease_in(x: float) -> float:
 
 def toast_state(tier: Tier, t: float) -> ToastState:
     b = BEATS[tier]
-    shut = b.back
+    shut = b.close + SHUT
     visible = ramp(t, 0, TROPHY_IN) * (1 - ramp(t, b.end - TROPHY_OUT, b.end))
     icon = ramp(t, b.open, b.hit) * (1 - ramp(t, b.close, shut))
     box = ease_out(ramp(t, b.open, b.hit)) * (1 - ease_in(ramp(t, b.close, shut)))
@@ -93,8 +81,7 @@ def toast_state(tier: Tier, t: float) -> ToastState:
     shine = math.sin(math.pi * ramp(t, shut, b.end))
     breath = 0.7 + 0.2 * math.sin(2 * math.pi * t / BREATH)
     glow = min(1.0, breath + 0.3 * shine) * visible
-    at = b.burst if tier is Tier.GOLD and t >= b.burst else b.hit
-    impact = FORCE[tier] * (1 - ramp(t, at, at + IMPACT)) ** 2 if t >= at else 0.0
+    impact = FORCE[tier] * (1 - ramp(t, b.hit, b.hit + IMPACT)) ** 2 if t >= b.hit else 0.0
     return ToastState(ramp(t, 0, b.open), visible * (1 - icon), icon, box, text, glow, impact)
 
 
@@ -108,17 +95,8 @@ def arrival(tier: Tier, t: float) -> Arrival:
 
 
 def edge_light(tier: Tier, t: float) -> float:
-    """Light on the edge of the screen: bursts once, as the gold trophy leaves."""
+    """Light on the edge of the screen: swells into the impact and dies away."""
     if tier is not Tier.GOLD:
         return 0.0
-    at = BEATS[tier].burst
-    return ramp(t, at - 0.06, at) * (1 - ramp(t, at, at + FAREWELL)) ** 1.6
-
-
-def shake(tier: Tier, t: float) -> tuple[float, float]:
-    """Pixels everything jumps on gold's last blow: hard at first, still again in SHAKE seconds."""
-    since = t - BEATS[tier].burst
-    if tier is not Tier.GOLD or not 0 <= since < SHAKE:
-        return 0.0, 0.0
-    reach = 18 * (1 - since / SHAKE) ** 2
-    return reach * math.cos(since * 88), 0.8 * reach * math.sin(since * 113 + 0.6)
+    hit = BEATS[tier].hit
+    return ramp(t, hit - 0.12, hit) * (1 - ramp(t, hit, hit + 0.75)) ** 1.6

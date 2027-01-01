@@ -77,13 +77,13 @@ def test_silver_sheen_stays_on_the_metal(make, monkeypatch):
     assert changed and all(plain.pixelColor(x, y).alpha() > 0 for x, y in changed)
 
 
-def test_each_moment_is_announced_once_even_after_a_stall(make, monkeypatch):
-    w, heard, b = make(), [], BEATS[Tier.GOLD]
-    w.moment.connect(heard.append)
-    for t in (b.open, b.hit + 0.1, b.hit + 0.2, b.burst - 0.5, b.burst):
+def test_impact_is_announced_once_even_after_a_stall(make, monkeypatch):
+    w, hits = make(), []
+    w.impact.connect(lambda: hits.append(w.t))
+    for t in (0.5, 1.0, 2.0, 2.1):
         monkeypatch.setattr(w, "elapsed", lambda t=t: t)
         w._tick()
-    assert heard == ["burst"]
+    assert len(hits) == 1
 
 
 def test_edge_light_closes_with_the_toast(qtbot, make):
@@ -142,21 +142,3 @@ def test_click_is_announced_and_closes_the_notification(qtbot, make):
 
 def test_without_clicks_there_is_no_area(make):
     assert make().click_area is None
-
-
-def test_everything_moves_with_the_shake(make, monkeypatch):
-    w, t = make(), BEATS[Tier.GOLD].burst + 0.3
-    monkeypatch.setattr("guide2achieve.ui.toast.shake", lambda tier, t: (0, 0))
-    still = pixels(w, t)
-    monkeypatch.setattr("guide2achieve.ui.toast.shake", lambda tier, t: (-8, 4))
-    assert pixels(w, t) != still
-
-
-def test_the_side_light_shakes_without_leaving_the_edge_dark(make):
-    light = make().light
-    light.set_strength(1.0)
-    still = light.grab().toImage()
-    light.set_strength(1.0, (-18, 14))
-    moved = light.grab().toImage()
-    assert moved != still
-    assert moved.pixelColor(moved.width() - 1, 0).alpha() > 0 or moved.pixelColor(moved.width() - 1, 0).lightness() > 0

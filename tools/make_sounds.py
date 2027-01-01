@@ -1,7 +1,6 @@
 """Makes Guide2Achieve's sounds from original scores played by recorded instruments.
 
 Every trophy has the same theme: two chords of expectation, then the home chord when the card opens.
-Bronze and Silver land on a deep beat; Gold keeps its only drum for the blow with which the trophy leaves.
 The notes sit on the beats of core/reveal.py.
 Needs fluidsynth, ffmpeg and the FluidR3 soundfont (`apt install fluidsynth fluid-soundfont-gm ffmpeg`).
 Usage: uv run python tools/make_sounds.py
@@ -26,9 +25,9 @@ OUT = Path(__file__).resolve().parent.parent / "src" / "guide2achieve" / "assets
 SOUNDFONT = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 
 # General MIDI programs
-TUBULAR_BELLS, HARP, TIMPANI, STRINGS, BRASS, HORN, TAIKO = 14, 46, 47, 48, 61, 60, 116
+TUBULAR_BELLS, HARP, TIMPANI, STRINGS, BRASS, HORN = 14, 46, 47, 48, 61, 60
 DRUMS = -1
-KICK, CRASH, CRASH_2 = 36, 49, 57
+KICK, CRASH = 36, 49
 
 Note = tuple[float, int, int, float]  # start, pitch, velocity, length
 
@@ -49,6 +48,7 @@ def chord(at: float, pitches: list[int], velocity: int, length: float, roll: flo
 
 def run(at: float, step: float, pitches: list[int], velocity: int, grow: int) -> list[Note]:
     return [(at + i * step, n, velocity + grow * i, 0.5) for i, n in enumerate(pitches)]
+
 
 
 # E flat, F, G: the home chord arrives with the card.
@@ -90,24 +90,15 @@ def gold() -> list[Part]:
         Part(HARP, 96, 40, 90, run(b.hit - 0.55, 0.06, [60, 65, 69, 72, 77, 81, 84, 89], 70, 3)
              + chord(b.hit, [79, 83, 86, 91], 84, 2.0, 0.03)),
         Part(TUBULAR_BELLS, 78, 90, 100, [(b.hit, 79, 88, 2.4), (b.hit, 67, 70, 2.4)]),
-    ]
-
-
-def gold_blow() -> list[Part]:
-    """One explosion, on its own track so that nothing holds it back."""
-    at = BEATS[Tier.GOLD].burst
-    return [
-        Part(TAIKO, 127, 64, 70, [(at, 43, 127, 2.0), (at, 48, 120, 2.0)]),
-        Part(TIMPANI, 120, 64, 70, [(at, 43, 127, 2.0)]),
-        Part(DRUMS, 120, 64, 70, [(at, KICK, 127, 0.5), (at, CRASH, 104, 2.5), (at, CRASH_2, 84, 2.5)]),
+        Part(TIMPANI, 122, 64, 52, [(half, 41, 70, 0.4), (b.hit - 0.3, 41, 76, 0.2), (b.hit - 0.2, 41, 84, 0.2), (b.hit - 0.1, 41, 94, 0.2),
+                                    (b.hit, 43, 120, 1.8)]),
+        Part(DRUMS, 92, 64, 85, [(b.hit, CRASH, 80, 2.0), (b.hit, KICK, 100, 0.5)]),
     ]
 
 
 # score, loudness of the orchestra (LUFS), level of the chime and the deep beat under the landing
 TROPHIES = {Tier.BRONZE: (bronze, -23.5, 0.42), Tier.SILVER: (silver, -21.0, 0.68), Tier.GOLD: (gold, -18.5, 1.0)}
-LENGTH = {Tier.BRONZE: 2.2, Tier.SILVER: 2.8,
-          Tier.GOLD: BEATS[Tier.GOLD].burst - BEATS[Tier.GOLD].hit + 2.4}  # seconds after the card opens
-BLOW_PEAK = 0.8
+LENGTH = {Tier.BRONZE: 2.2, Tier.SILVER: 2.8, Tier.GOLD: 3.6}  # seconds after the card opens
 
 
 def _varlen(n: int) -> bytes:
@@ -141,51 +132,29 @@ def midi(parts: list[Part]) -> bytes:
     return b"MThd" + struct.pack(">IHHH", 6, 0, 1, 500) + b"MTrk" + struct.pack(">I", len(track)) + track
 
 
-def perform(parts: list[Part], out: Path) -> None:
-    mid = out.with_suffix(".mid")
-    mid.write_bytes(midi(parts))
-    subprocess.run(["fluidsynth", "-ni", "-g", "0.5", "-r", str(RATE), "-o", "synth.reverb.room-size=0.75",
-                    "-o", "synth.reverb.level=0.7", "-o", "synth.reverb.width=60", "-F", str(out), SOUNDFONT, str(mid)],
-                   check=True, capture_output=True)
-
-
-def peak(path: Path) -> float:
-    with wave.open(str(path)) as w:
-        data = struct.unpack(f"<{w.getnframes() * w.getnchannels()}h", w.readframes(w.getnframes()))
-    return max(abs(v) for v in data) / 32767
-
-
 def render(tier: Tier) -> None:
     score, loudness, edge = TROPHIES[tier]
     hit = BEATS[tier].hit
     total = hit + LENGTH[tier]
     with tempfile.TemporaryDirectory() as tmp:
-        raw, chime_wav, beat_wav, blow = (Path(tmp, f"{name}.wav") for name in ("raw", "chime", "beat", "blow"))
-        perform(score(), raw)
+        mid, raw, chime_wav = Path(tmp, "score.mid"), Path(tmp, "raw.wav"), Path(tmp, "chime.wav")
+        mid.write_bytes(midi(score()))
+        subprocess.run(["fluidsynth", "-ni", "-g", "0.5", "-r", str(RATE), "-o", "synth.reverb.room-size=0.75",
+                        "-o", "synth.reverb.level=0.7", "-o", "synth.reverb.width=60", "-F", str(raw), SOUNDFONT, str(mid)],
+                       check=True, capture_output=True)
         ring = [chime(f, 0.0, 2.2, a, 2.6) for f, a in
                 ((392.0, 0.45), (587.33, 0.3), (783.99, 0.45), (987.77, 0.3), (1174.66, 0.3), (1567.98, 0.25))]
-        beat = boom(98.0, 2.2, 1.3, 4.5)
-        if tier is Tier.GOLD:
-            perform(gold_blow(), blow)
-            save(chime_wav, mix(*ring, level=0.6 * edge))
-            save(beat_wav, mix(beat, level=0.8))
-        else:
-            save(chime_wav, mix(*ring, beat, level=0.95 * edge))
+        save(chime_wav, mix(*ring, boom(98.0, 2.2, 1.3, 4.5), level=0.95 * edge))
         report = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(raw), "-af", "ebur128", "-f", "null", "-"],
                                 check=True, capture_output=True, text=True).stderr
         gain = loudness - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
-        tracks = [(chime_wav, hit, 1.0)]  # file, when, volume
-        if tier is Tier.GOLD:
-            tracks += [(beat_wav, BEATS[tier].burst, 1.0), (blow, 0.0, BLOW_PEAK / peak(blow))]
-        graph = ("".join(f"[{i}:a]aformat=channel_layouts=stereo,volume={volume},adelay={round(at * 1000)}:all=1,"
-                         f"apad=whole_dur={total}[t{i}];" for i, (_path, at, volume) in enumerate(tracks, 1)) +
+        ms = round(hit * 1000)
+        graph = (f"[1:a]aformat=channel_layouts=stereo,adelay={ms}|{ms},apad=whole_dur={total}[ring];"
                  f"[0:a]volume={gain}dB,apad=whole_dur={total}[band];"
-                 "[band]" + "".join(f"[t{i}]" for i in range(1, len(tracks) + 1)) +
-                 f"amix=inputs={len(tracks) + 1}:normalize=0:duration=first,"
+                 "[band][ring]amix=inputs=2:normalize=0:duration=first,"
                  "alimiter=limit=0.89:attack=2:release=80:level=false,"
                  f"afade=t=out:st={total - 1}:d=1")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw),
-                        *(arg for path, _at, _volume in tracks for arg in ("-i", str(path))), "-t", str(total),
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-i", str(chime_wav), "-t", str(total),
                         "-filter_complex", graph, "-ar", str(RATE), "-c:a", "pcm_s16le", "-bitexact",
                         str(OUT / f"{tier.value}.wav")], check=True)
 
