@@ -17,7 +17,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -131,11 +130,13 @@ def check_testing(branch: str, current_sha: str, get: HttpGet = http_get) -> tup
 # ---- installing ----
 def find_uv(env: dict | None = None) -> str | None:
     env = os.environ if env is None else env
-    found = shutil.which("uv")
-    if found:
-        return found
-    home = Path(env.get("USERPROFILE") or env.get("HOME") or Path.home())
     exe = "uv.exe" if sys.platform == "win32" else "uv"
+    # not shutil.which: on Windows it looks in the current folder first, which may hold any file
+    for folder in env.get("PATH", "").split(os.pathsep):
+        found = Path(folder.strip('"')) / exe
+        if found.is_absolute() and found.is_file() and os.access(found, os.X_OK):
+            return str(found)
+    home = Path(env.get("USERPROFILE") or env.get("HOME") or Path.home())
     for folder in (home / ".local" / "bin", home / ".cargo" / "bin"):
         if (folder / exe).is_file():
             return str(folder / exe)
@@ -148,6 +149,8 @@ def install_args(uv: str, update: Update) -> list[str]:
 
 # Runs with the base interpreter, outside the app's environment: on Windows the files of a running
 # environment are locked, so the app quits first and this script reinstalls and starts it again.
+# Python adds the current folder to the import path with -c and -m: -I and -P turn that off, so a
+# file there (the app may have been opened from any folder) never runs as if it were a module.
 HELPER = r"""
 import json, os, subprocess, sys, time
 a = json.loads(sys.argv[1])
@@ -201,7 +204,7 @@ if err:
 env = dict(os.environ)
 env[a["restart_env"]] = "1"
 kw = {"creationflags": 0x00000008 | 0x00000200} if win else {"start_new_session": True}
-subprocess.Popen([python, "-m", a["package"]], env=env, stdin=subprocess.DEVNULL,
+subprocess.Popen([python, "-P", "-m", a["package"]], env=env, stdin=subprocess.DEVNULL,
                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
 """
 
@@ -236,7 +239,7 @@ def start_update(update: Update, error_file: Path, popen: Callable = subprocess.
                           "package": PACKAGE, "fallback": fallback, "error_file": str(error_file),
                           "restart_env": RESTART_ENV})
     try:
-        popen([helper_python(platform), "-c", HELPER, payload], stdin=subprocess.DEVNULL,
+        popen([helper_python(platform), "-I", "-c", HELPER, payload], cwd=Path.home(), stdin=subprocess.DEVNULL,
               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
     except OSError as e:
         return str(e)

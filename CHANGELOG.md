@@ -2,6 +2,10 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
+## Unreleased
+
+- Security: updating or restarting the app no longer loads Python files, or `uv`, from the folder the app was opened in.
+
 ## 0.3.3 — pre-release
 
 - Fixed: **My games** opens on the list of games instead of the last game you looked at.
