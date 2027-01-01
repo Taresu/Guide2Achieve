@@ -1,5 +1,6 @@
 import logging
 
+import pytest
 from PySide6.QtCore import Qt
 
 from guide2achieve.core.presenter import TrophyNotification
@@ -87,3 +88,43 @@ def test_trophy_arriving_in_the_pause_between_two_is_kept(qtbot):
     qtbot.wait(180)  # longer than the pause, shorter than the notification
     assert q.current is second and not closed
     qtbot.waitUntil(lambda: bool(closed), timeout=2000)
+
+
+def about(appid, key):
+    return TrophyNotification("trophy", "T", "", "Gold", Tier.GOLD, None, appid, key)
+
+
+def test_click_asks_for_the_achievement(qtbot):
+    q, asked = NotificationQueue(None), []
+    q.opened.connect(lambda appid, key: asked.append((appid, key)))
+    q.enqueue(about(10, "A"))
+    q.current.clicked.emit()
+    assert asked == [(10, "A")]
+
+
+def test_clicks_can_be_turned_off_and_need_an_achievement(qtbot):
+    q = NotificationQueue(None)
+    q.enqueue(n())  # a test without a picture: nothing to open
+    assert q.current.click_area is None
+    off = NotificationQueue(None)
+    off.clickable = False
+    off.enqueue(about(10, "A"))
+    assert off.current.click_area is None
+
+
+def test_shortcut_takes_the_trophy_on_screen_once(qtbot):
+    q = NotificationQueue(None)
+    assert q.take_recent() is None
+    q.enqueue(about(10, "A"))
+    assert q.take_recent() == (10, "A")
+    assert q.current is None  # its details are open: the card leaves
+    assert q.take_recent() is None
+
+
+@pytest.mark.parametrize("seconds, found", ((9.0, (10, "A")), (11.0, None)))  # later it opens the panel as usual
+def test_shortcut_still_finds_a_trophy_that_just_left(qtbot, monkeypatch, seconds, found):
+    q = NotificationQueue(None, speed=50)
+    q.enqueue(about(10, "A"))
+    qtbot.waitUntil(lambda: q.current is None, timeout=2000)
+    monkeypatch.setattr(q, "_since_last", lambda: seconds)
+    assert q.take_recent() == found

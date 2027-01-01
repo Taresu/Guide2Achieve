@@ -19,6 +19,8 @@ class TrophyNotification:
     detail: str
     tier: Tier
     icon_path: Path | None
+    appid: int = 0  # 0: nothing to open
+    key: str = ""   # the achievement: its API name or the file name of its picture
 
 
 def _rarity_detail(pct: float | None) -> str:
@@ -33,7 +35,7 @@ def build_trophy(ev: UnlockEvent, percentages: dict[str, float], lang: str,
     pct = percentages.get(ev.api_name)
     title = ev.achievement.name(lang) if ev.achievement else ev.api_name
     return TrophyNotification("trophy", title, "",
-                              _rarity_detail(pct), tier_for(pct), icon_path)
+                              _rarity_detail(pct), tier_for(pct), icon_path, ev.appid, ev.api_name)
 
 
 def build_platinum(ev: PlatinumEvent, game_name: str,
@@ -42,7 +44,7 @@ def build_platinum(ev: PlatinumEvent, game_name: str,
     if percentages:
         parts.append(strings.PLATINUM_RARITY.format(pct=format_percent(min(percentages.values()))))
     return TrophyNotification("platinum", strings.PLATINUM_TITLE, game_name,
-                              strings.DETAIL_SEP.join(parts), Tier.PLATINUM, None)
+                              strings.DETAIL_SEP.join(parts), Tier.PLATINUM, None, ev.appid)
 
 
 _DEMO_PERCENT = {Tier.BRONZE: 62.0, Tier.SILVER: 12.4, Tier.GOLD: 0.8}
@@ -53,5 +55,7 @@ def demo_notification(tier: Tier, icon_path: Path | None = None) -> TrophyNotifi
     if tier is Tier.PLATINUM:
         return TrophyNotification("platinum", strings.PLATINUM_TITLE, strings.DEMO_PLATINUM_GAME,
                                   strings.DEMO_PLATINUM_DETAIL, tier, None)
+    game = icon_path.parent.name if icon_path else ""  # pictures are kept in one folder per game
+    appid, key = (int(game), icon_path.name) if game.isdecimal() else (0, "")
     return TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, "", _rarity_detail(_DEMO_PERCENT[tier]), tier,
-                              icon_path)
+                              icon_path, appid, key)

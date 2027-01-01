@@ -235,3 +235,13 @@ def test_test_trophies_work_before_any_picture_was_downloaded(qtbot):
     queue = type("Q", (_Stub,), {"enqueue": lambda self, n: shown.append(n)})()
     Tray(Settings(), lambda: None, _Stub(), queue, _Stub(), pictures=lambda: []).test_actions[Tier.GOLD].trigger()
     assert shown[0].icon_path is None
+
+
+def test_click_option_is_saved_and_applied(qtbot):
+    settings, saved = Settings(), []
+    queue = type("Q", (_Stub,), {})()
+    tray = Tray(settings, lambda: saved.append(1), _Stub(), queue, _Stub())
+    act = next(a for a in tray._menu.actions() if a.text() == "Click a notification to see its details")
+    assert act.isChecked()
+    act.trigger()
+    assert settings.click_details is False and queue.clickable is False and saved == [1]

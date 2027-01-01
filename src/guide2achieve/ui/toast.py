@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRectF, Qt
+from PySide6.QtCore import QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.reveal import BEATS, SIZE, arrival, edge_light, ramp, toast_state
 from guide2achieve.core.tiers import Tier
+from guide2achieve.ui.click_area import ClickArea
 from guide2achieve.ui.edge_light import EdgeLight
 from guide2achieve.ui.effects import paint_ember, paint_flash, paint_glow, paint_pixmap, paint_sheen, paint_sparks, paint_turned
 from guide2achieve.ui.overlay_base import Overlay, font
@@ -27,10 +28,13 @@ LIGHT = {Tier.BRONZE: QColor("#e08a45"), Tier.SILVER: QColor("#cfd8e6"), Tier.GO
 
 
 class TrophyToast(Overlay):
+    clicked = Signal()
+
     def __init__(self, n: TrophyNotification, speed: float = 1.0) -> None:
         super().__init__(n, BOX_MAX + 2 * GLOW, BOX_H + 2 * GLOW + ROOM_BELOW, speed)
         self.length, self.hit = BEATS[n.tier].end, BEATS[n.tier].hit
         self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier is Tier.GOLD else None
+        self.click_area: ClickArea | None = None
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
         self._title_font, self._detail_font = font(15, QFont.DemiBold), font(11)
         title, detail = QFontMetrics(self._title_font), QFontMetrics(self._detail_font)
@@ -41,6 +45,14 @@ class TrophyToast(Overlay):
         self._title = title.elidedText(n.title, Qt.ElideRight, room - MARK - MARK_GAP)
         self._detail = detail.elidedText(n.detail, Qt.ElideRight, room)
         self._mark = trophy_pixmap(n.tier, MARK * 3)
+
+    def accept_clicks(self) -> None:
+        self.click_area = ClickArea()
+        self.click_area.clicked.connect(self._on_click)
+
+    def _on_click(self) -> None:
+        self.clicked.emit()
+        self._done()
 
     def target_pos(self) -> QPoint:
         g = self._geo()
@@ -54,12 +66,25 @@ class TrophyToast(Overlay):
         super().seek(t)
         if self.light is not None and self._clock.isValid():
             self.light.set_strength(edge_light(self.n.tier, t))
+        if self.click_area is not None and self._clock.isValid():
+            beat = BEATS[self.n.tier]
+            opened = beat.hit <= t < beat.close
+            if opened and not self.click_area.isVisible():
+                self.click_area.setGeometry(self.box_rect().toRect().translated(self.pos()))
+                self.click_area.show()
+                self.click_area.raise_()
+            elif not opened:
+                self.click_area.hide()
 
     def _done(self) -> None:
         if self.light is not None:
             self.light.close()
             self.light.deleteLater()
             self.light = None
+        if self.click_area is not None:
+            self.click_area.close()
+            self.click_area.deleteLater()
+            self.click_area = None
         super()._done()
 
     def box_rect(self) -> QRectF:

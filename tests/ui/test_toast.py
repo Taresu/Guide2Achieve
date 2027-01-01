@@ -109,3 +109,36 @@ def test_small_trophy_sits_beside_the_title(make, tier):
     img, ratio = pixels(w, BEATS[tier].hit + 1), w.devicePixelRatio()
     at = (mark.center() * ratio).toPoint()
     assert img.pixelColor(at).lightness() > 60  # metal, not the dark card
+
+
+def test_only_the_open_card_takes_clicks(qtbot, make, monkeypatch):
+    w, b = make(), BEATS[Tier.GOLD]
+    w.accept_clicks()
+    monkeypatch.setattr(w, "elapsed", lambda: 0.0)
+    w.start()
+    seen = []
+    for t in (b.open, b.hit, b.close - 0.1, b.close):
+        w.seek(t)
+        seen.append(w.click_area.isVisible())
+    assert seen == [False, True, True, False]
+    w.seek(b.hit)
+    card = w.box_rect().toRect().translated(w.pos())
+    assert w.click_area.geometry() == card  # not the light around it
+    assert not w.click_area.windowFlags() & Qt.WindowTransparentForInput
+    assert w.click_area.windowFlags() & Qt.WindowDoesNotAcceptFocus
+
+
+def test_click_is_announced_and_closes_the_notification(qtbot, make):
+    w, clicks = make(), []
+    w.accept_clicks()
+    w.clicked.connect(lambda: clicks.append(1))
+    w.start()
+    w.seek(BEATS[Tier.GOLD].hit)
+    area = w.click_area
+    with qtbot.waitSignal(w.finished, timeout=500):
+        qtbot.mouseClick(area, Qt.LeftButton)
+    assert clicks == [1] and not area.isVisible()
+
+
+def test_without_clicks_there_is_no_area(make):
+    assert make().click_area is None

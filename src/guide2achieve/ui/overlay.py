@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 
-from PySide6.QtCore import QObject, QPoint, QRectF, Qt, QTimer
+from PySide6.QtCore import QElapsedTimer, QObject, QPoint, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QRadialGradient
 
 from guide2achieve.core.presenter import TrophyNotification, demo_notification
@@ -63,7 +63,12 @@ class PlatinumBanner(Overlay):
         p.end()
 
 
+RECENT = 10.0  # seconds a trophy that left can still be opened by the panel's shortcut
+
+
 class NotificationQueue(QObject):
+    opened = Signal(int, str)  # a click: the game and the achievement
+
     def __init__(self, sound=None, speed: float = 1.0, rumble=None) -> None:
         super().__init__()
         self._rumble = rumble
@@ -71,6 +76,9 @@ class NotificationQueue(QObject):
         self._speed = speed
         self._items: deque[TrophyNotification] = deque()
         self.current: Overlay | None = None
+        self.clickable = True
+        self._last: TrophyNotification | None = None
+        self._last_clock = QElapsedTimer()
         self._pause = QTimer(self)  # a breath between two notifications
         self._pause.setSingleShot(True)
         self._pause.setInterval(150)
@@ -84,6 +92,21 @@ class NotificationQueue(QObject):
     def pending(self) -> int:
         return len(self._items)
 
+    def _since_last(self) -> float:
+        return self._last_clock.elapsed() / 1000
+
+    def take_recent(self) -> tuple[int, str] | None:
+        """The trophy on screen or that just left, once; its card leaves, as its details are about to open."""
+        if self.current is not None:
+            n = self.current.n
+            if not n.appid:
+                return None
+            self.current.dismiss()
+        else:
+            n = self._last if self._last is not None and self._since_last() <= RECENT else None
+        self._last = None
+        return (n.appid, n.key) if n is not None else None
+
     def _next(self) -> None:
         if not self._items:
             self.current = None
@@ -93,6 +116,9 @@ class NotificationQueue(QObject):
             w: Overlay = PlatinumBanner(n, self._speed)
         else:
             w = TrophyToast(n, self._speed)
+            if self.clickable and n.appid:
+                w.accept_clicks()
+                w.clicked.connect(lambda: self.opened.emit(n.appid, n.key))
         self.current = w
         w.finished.connect(self._on_finished)
         if self._rumble is not None:
@@ -102,6 +128,8 @@ class NotificationQueue(QObject):
         w.start()
 
     def _on_finished(self) -> None:
+        self._last = self.current.n if self.current is not None and self.current.n.appid else None
+        self._last_clock.start()
         self.current = None
         self._pause.start()
 

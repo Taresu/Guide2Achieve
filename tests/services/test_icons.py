@@ -50,3 +50,4 @@ def test_downloaded_lists_only_what_is_on_disk(tmp_path):
     assert cache.downloaded() == []
     path = cache.path_for(10, "a.jpg")
     assert cache.downloaded() == [path]
+    assert cache.downloaded(lambda appid: appid == 11) == []

@@ -840,3 +840,26 @@ def test_concealed_secret_row_is_drawn_differently(qtbot):
     diff = sum(concealed.pixelColor(x, y) != revealed.pixelColor(x, y)
                for x in range(rect.left(), rect.left() + 80) for y in range(rect.top(), rect.bottom()))
     assert diff > 200                                     # frame and ? over the icon
+
+
+def test_details_get_the_picture_when_it_arrives_later(qtbot, tmp_path):
+    from PySide6.QtGui import QColor, QPixmap
+
+    picture = QPixmap(48, 48)
+    picture.fill(QColor("#ff0000"))
+    picture.save(str(tmp_path / "g.png"))
+    w = make(qtbot)
+    row = next(i.row for i in w.items() if i.row and i.row.unlocked_at is not None)
+    w.show_achievement(row.api_name)  # no picture yet: the trophy holds its place
+    w._on_icon(row.icon, str(tmp_path / "g.png"))
+    shown = w._card.icon.pixmap().toImage()
+    assert shown.pixelColor(shown.width() // 2, shown.height() // 2).name() == "#ff0000"
+
+
+def test_achievement_is_found_by_name_or_by_either_picture(qtbot):
+    w = make(qtbot)
+    row = next(i.row for i in w.items() if i.row)
+    for key in (row.api_name, row.icon, row.icon_gray):
+        w.close_card()
+        w.show_achievement(key)
+        assert w.card_row.api_name == row.api_name

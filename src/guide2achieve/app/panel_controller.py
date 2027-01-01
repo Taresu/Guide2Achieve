@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import logging
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from guide2achieve import strings
 
+log = logging.getLogger(__name__)
 
 PAUSE_BUTTONS = {6, 7}  # Select/Back and Start: pause most games on their own
 
@@ -20,14 +22,18 @@ def combo_pauses_game(combo: list[int]) -> bool:
 
 
 class PanelController(QObject):
-    _loaded = Signal(object)
+    _loaded = Signal(object, object)  # the data, and the achievement to open
     _reloaded = Signal(object)
 
     def __init__(self, panel, loader: Callable[[], object], watcher, pauser=None,
                  focus_delay_ms: int = 180, running: Callable[[], bool] | None = None,
-                 blocked: Callable[[], bool] = lambda: False) -> None:
+                 blocked: Callable[[], bool] = lambda: False,
+                 load_app: Callable[[int], object] | None = None,
+                 recent: Callable[[], tuple[int, str] | None] = lambda: None) -> None:
         super().__init__()
         self._blocked = blocked  # e.g. Trophy Room focused — the panel shortcut does nothing
+        self._load_app = load_app
+        self._recent = recent  # the trophy just shown: the shortcuts open its details
         self._running = running
         self._paused_at = 0.0
         self._pauser = pauser
@@ -59,7 +65,7 @@ class PanelController(QObject):
         self._await_release = True
         self._loading = True
         self._skip_pause = False
-        self._pool.submit(self._load)
+        self._pool.submit(self._load, self._recent())
 
     def key_released(self) -> None:
         if self._close_on_release:
@@ -91,7 +97,15 @@ class PanelController(QObject):
         getter = getattr(self._pauser, "focus_delay_ms", None)
         return getter() if callable(getter) else self._focus_delay_ms
 
-    def toggle(self, skip_pause: bool = False) -> None:
+    def open_achievement(self, appid: int, key: str) -> None:
+        """Opens the panel on an achievement, or moves the open panel to it."""
+        if self._panel.isVisible() and not self._loading:
+            self._loading = True
+            self._pool.submit(self._load, (appid, key))
+        elif not self._panel.isVisible():
+            self.toggle(target=(appid, key))
+
+    def toggle(self, skip_pause: bool = False, recent: bool = False, target: tuple[int, str] | None = None) -> None:
         if self._panel.isVisible():
             self._panel.close_panel()
             return
@@ -107,7 +121,7 @@ class PanelController(QObject):
                 game_running = False
             if game_running:
                 self._pause_now()
-        self._pool.submit(self._load)
+        self._pool.submit(self._load, self._recent() if recent else target)
 
     def stats_changed(self, appid: int) -> None:
         """Steam rewrote a game's stats: refresh the open panel if it shows that game."""
@@ -121,14 +135,26 @@ class PanelController(QObject):
             data = None
         self._reloaded.emit(data)
 
-    def _load(self) -> None:
-        try:
-            data = self._loader()
-        except Exception:
-            data = None
-        self._loaded.emit(data)
+    def _load(self, target: tuple[int, str] | None = None) -> None:
+        data = None
+        if target is not None and self._load_app is not None:
+            try:
+                data = self._load_app(target[0])
+            except Exception:
+                log.warning("game not loaded: app=%s", target[0], exc_info=True)
+        if data is None:
+            try:
+                data = self._loader()
+            except Exception:
+                data = None
+        self._loaded.emit(data, target)
 
-    def _show(self, data) -> None:
+    def _show(self, data, target: tuple[int, str] | None = None) -> None:
+        self._present(data)
+        if target is not None and data is not None and data.appid == target[0]:
+            self._panel.show_achievement(target[1])
+
+    def _present(self, data) -> None:
         if data is None:
             self._panel.show_message(strings.PANEL_NO_GAME)
         else:

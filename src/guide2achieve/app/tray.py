@@ -66,6 +66,7 @@ class Tray:
         self._check(menu, strings.MENU_SOUND, settings.sound_enabled, self._toggle_sound)
         if rumble is not None:
             self._check(menu, strings.MENU_VIBRATION, settings.vibration_enabled, self._toggle_vibration)
+        self._check(menu, strings.MENU_CLICK_DETAILS, settings.click_details, self._toggle_click)
         menu.addSeparator()
         if open_sala is not None:
             menu.addAction(strings.MENU_SALA).triggered.connect(lambda: open_sala())
@@ -212,6 +213,11 @@ class Tray:
     def _toggle_pause(self, on: bool) -> None:
         self._settings.pause_game = on
         self._pauser.enabled = on
+        self._save()
+
+    def _toggle_click(self, on: bool) -> None:
+        self._settings.click_details = on
+        self._queue.clickable = on
         self._save()
 
     def _toggle_vibration(self, on: bool) -> None:

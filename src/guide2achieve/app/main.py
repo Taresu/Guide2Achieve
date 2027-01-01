@@ -130,6 +130,7 @@ def main() -> int:
     gamepad = GamepadWatcher(settings.pad_combo)
     rumble = Rumble(gamepad.active_devices, enabled=settings.vibration_enabled)
     queue = NotificationQueue(sound, rumble=rumble)
+    queue.clickable = settings.click_details
     controller = Controller(queue, RarityCache(cdir), IconCache(cdir), steam_language(),
                             enabled=settings.notifications_enabled,
                             name_for=lambda appid: game_name(root, appid))
@@ -149,7 +150,10 @@ def main() -> int:
         picked = pick_appid(sdir, user.account_id, newest_first)
         if picked is None:
             return None
-        return load_panel_data(root, sdir, user.account_id, picked[0], picked[1], rarity, lang,
+        return load_game(*picked)
+
+    def load_game(appid: int, is_running: bool):
+        return load_panel_data(root, sdir, user.account_id, appid, is_running, rarity, lang,
                                progress_map=progress_map, manual=manual)
 
     seen = SeenUnlocks(cdir / FILE_NAME)
@@ -162,8 +166,12 @@ def main() -> int:
         return w is not None and w.isVisible() and w.isActiveWindow()
 
     panel_ctl = PanelController(panel, load_current, gamepad, pauser=pauser,
-                                running=lambda: bool(running_games()), blocked=sala_active)
-    gamepad.combo_pressed.connect(lambda: panel_ctl.toggle(skip_pause=combo_pauses_game(settings.pad_combo)))
+                                running=lambda: bool(running_games()), blocked=sala_active,
+                                load_app=lambda appid: load_game(appid, appid in dict(running_games())),
+                                recent=queue.take_recent)
+    queue.opened.connect(panel_ctl.open_achievement)
+    gamepad.combo_pressed.connect(lambda: panel_ctl.toggle(skip_pause=combo_pauses_game(settings.pad_combo),
+                                                            recent=True))
     watcher.stats_changed.connect(panel_ctl.stats_changed)
 
     hotkey = GlobalHotkey(settings.panel_hotkey)
@@ -244,7 +252,7 @@ def main() -> int:
                 open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
                 restart=restart_app, open_sala=open_sala, open_key=open_key, updates=updates,
                 clear_local_data=clear_local_data, about=open_about, rumble=rumble,
-                pictures=IconCache(cdir).downloaded)
+                pictures=lambda: IconCache(cdir).downloaded(lambda appid: schema_path(sdir, appid).is_file()))
     record_startup_stage("creating_tray")
     tray.show()
     if should_announce_running(restarting=is_restart()):

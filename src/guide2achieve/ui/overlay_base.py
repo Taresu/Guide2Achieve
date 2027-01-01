@@ -99,6 +99,9 @@ class Overlay(QWidget):
         else:
             self.seek(t)
 
+    def dismiss(self) -> None:
+        self._done()
+
     def _done(self) -> None:
         if self._over:
             return

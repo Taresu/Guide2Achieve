@@ -43,3 +43,16 @@ def test_demo_covers_every_tier_with_a_matching_rarity():
     assert [(d.kind, d.tier) for d in demos] == [
         ("trophy", Tier.BRONZE), ("trophy", Tier.SILVER), ("trophy", Tier.GOLD), ("platinum", Tier.PLATINUM)]
     assert demos[2].detail == "Legendary · 0.8%"
+
+
+def test_notification_knows_its_achievement(defA):
+    n = build_trophy(UnlockEvent(10, defA, "A", 1), {}, "english", None)
+    assert (n.appid, n.key) == (10, "A")
+    p = build_platinum(PlatinumEvent(10, 3), "X", {})
+    assert (p.appid, p.key) == (10, "")
+
+
+def test_demo_points_to_the_achievement_of_its_picture():
+    n = demo_notification(Tier.GOLD, Path("/cache/icons/440/abc.jpg"))
+    assert (n.appid, n.key) == (440, "abc.jpg")
+    assert demo_notification(Tier.GOLD).appid == 0
