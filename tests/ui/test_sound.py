@@ -4,7 +4,7 @@ import wave
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS, ROLL
+from guide2achieve.core.reveal import BEATS
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.sound import SoundPlayer, assets_dir
 
@@ -85,27 +85,16 @@ def deep(name, start, end):
     return math.sqrt(sum(v * v for v in part) / len(part))
 
 
-def test_a_deep_beat_lands_with_the_card_and_grows_with_the_tier():
-    beats = [deep(t.value, BEATS[t].hit, BEATS[t].hit + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
+def test_a_deep_beat_grows_with_the_tier():
+    at = {Tier.BRONZE: BEATS[Tier.BRONZE].hit, Tier.SILVER: BEATS[Tier.SILVER].hit, Tier.GOLD: BEATS[Tier.GOLD].burst}
+    beats = [deep(t.value, start, start + 0.3) for t, start in at.items()]
     assert beats[0] * 1.3 < beats[1] and beats[1] * 1.3 < beats[2]
     assert beats[2] > 2850  # felt, not only heard
 
 
-def test_gold_ends_with_a_roll_that_grows_and_bursts_with_the_trophy():
-    back = BEATS[Tier.GOLD].burst
-    roll = [rms("gold", back - ROLL * (4 - i) / 4, back - ROLL * (3 - i) / 4) for i in range(4)]
-    assert roll == sorted(roll) and roll[-1] > 2 * roll[0]
-    assert roll[-1] > 0.5 * rms("gold", back, back + 0.3)  # heard over the game
-    assert rms("gold", back, back + 0.1) > 1.5 * rms("gold", back - 0.1, back)
-
-
-def test_the_snare_is_in_front_of_the_roll():
-    """A snare lives above 2 kHz; strings and timpani alone leave little there."""
-    back = BEATS[Tier.GOLD].burst
-    data, rate = samples("gold")
-    part = data[int((back - 0.4) * rate):int(back * rate)]
-    low, k, high = 0.0, 1 - math.exp(-2 * math.pi * 2000 / rate), 0.0
-    for v in part:
-        low += k * (v - low)
-        high += (v - low) ** 2
-    assert high > 0.3 * sum(v * v for v in part)
+def test_gold_has_a_single_drum_and_it_explodes_at_the_end():
+    b = BEATS[Tier.GOLD]
+    blow = deep("gold", b.burst, b.burst + 0.3)
+    assert blow > 4 * deep("gold", b.hit, b.hit + 0.3)  # no drum under the card
+    assert rms("gold", b.burst - 0.5, b.burst) < 0.05 * rms("gold", b.burst, b.burst + 0.3)  # nothing announces it
+    assert rms("gold", b.burst, b.burst + 0.3) > rms("gold", b.hit, b.hit + 0.3)  # the loudest moment

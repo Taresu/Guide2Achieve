@@ -72,7 +72,7 @@ def test_queue_shakes_the_controller_on_impact(qtbot):
     q = NotificationQueue(None, speed=50, rumble=rumble)
     q.enqueue(n())
     qtbot.waitUntil(lambda: q.current is None, timeout=2000)
-    assert shaken == [(Tier.GOLD, "hit"), (Tier.GOLD, "roll")]
+    assert shaken == [(Tier.GOLD, "burst")]
 
 
 def test_trophy_arriving_in_the_pause_between_two_is_kept(qtbot):

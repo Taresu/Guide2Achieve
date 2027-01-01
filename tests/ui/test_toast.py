@@ -83,7 +83,7 @@ def test_each_moment_is_announced_once_even_after_a_stall(make, monkeypatch):
     for t in (b.open, b.hit + 0.1, b.hit + 0.2, b.burst - 0.5, b.burst):
         monkeypatch.setattr(w, "elapsed", lambda t=t: t)
         w._tick()
-    assert heard == ["hit", "roll"]
+    assert heard == ["burst"]
 
 
 def test_edge_light_closes_with_the_toast(qtbot, make):
@@ -150,3 +150,13 @@ def test_everything_moves_with_the_shake(make, monkeypatch):
     still = pixels(w, t)
     monkeypatch.setattr("guide2achieve.ui.toast.shake", lambda tier, t: (-8, 4))
     assert pixels(w, t) != still
+
+
+def test_the_side_light_shakes_without_leaving_the_edge_dark(make):
+    light = make().light
+    light.set_strength(1.0)
+    still = light.grab().toImage()
+    light.set_strength(1.0, (-18, 14))
+    moved = light.grab().toImage()
+    assert moved != still
+    assert moved.pixelColor(moved.width() - 1, 0).alpha() > 0 or moved.pixelColor(moved.width() - 1, 0).lightness() > 0

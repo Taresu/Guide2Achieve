@@ -17,9 +17,8 @@ SHUT = 0.35         # the box closes
 TROPHY_OUT = 0.2    # the trophy fades away after its last shine
 IMPACT = 0.45       # the jolt of light on the second hit
 FORCE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.75, Tier.GOLD: 1.0}  # a rarer trophy lands harder
-ROLL = 1.5          # gold only: the drum roll that grows once the card is gone
-SHAKE = 0.6         # how long that burst shakes the trophy
-FAREWELL = 0.8      # from its burst to the end
+FAREWELL = 0.7      # gold only: from the last blow to the end
+SHAKE = 0.5         # how long that blow shakes everything
 BREATH = 1.8        # seconds per breath of the glow
 
 
@@ -44,7 +43,7 @@ class Beats:
 BEATS = {
     Tier.BRONZE: Beats(1.1, 1.4, 6.4, 8.2),
     Tier.SILVER: Beats(1.3, 1.6, 6.8, 8.7),
-    Tier.GOLD: Beats(1.7, 2.0, 7.5, 10.2),
+    Tier.GOLD: Beats(1.7, 2.0, 7.5, 9.5),
 }
 
 
@@ -109,11 +108,11 @@ def arrival(tier: Tier, t: float) -> Arrival:
 
 
 def edge_light(tier: Tier, t: float) -> float:
-    """Light on the edge of the screen: bursts when the card opens and as the trophy leaves."""
+    """Light on the edge of the screen: bursts once, as the gold trophy leaves."""
     if tier is not Tier.GOLD:
         return 0.0
-    b = BEATS[tier]
-    return max(ramp(t, at - 0.12, at) * (1 - ramp(t, at, at + 0.75)) ** 1.6 for at in (b.hit, b.burst))
+    at = BEATS[tier].burst
+    return ramp(t, at - 0.06, at) * (1 - ramp(t, at, at + FAREWELL)) ** 1.6
 
 
 def shake(tier: Tier, t: float) -> tuple[float, float]:
@@ -121,5 +120,5 @@ def shake(tier: Tier, t: float) -> tuple[float, float]:
     since = t - BEATS[tier].burst
     if tier is not Tier.GOLD or not 0 <= since < SHAKE:
         return 0.0, 0.0
-    reach = 11 * (1 - since / SHAKE) ** 2
+    reach = 18 * (1 - since / SHAKE) ** 2
     return reach * math.cos(since * 88), 0.8 * reach * math.sin(since * 113 + 0.6)

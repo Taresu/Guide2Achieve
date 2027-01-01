@@ -14,7 +14,6 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from guide2achieve.core.reveal import ROLL
 from guide2achieve.core.tiers import Tier
 
 log = logging.getLogger(__name__)
@@ -30,16 +29,8 @@ class Force:
     ms: int
 
 
-def _roll(steps: int = 8) -> tuple[Force, ...]:
-    """A tremble that grows with the drum roll, and a blow exactly on its burst."""
-    step = round(ROLL * 1000 / steps)
-    rise = (Force(0.05 + 0.4 * (i / steps) ** 2, 0.15 + 0.5 * i / steps, step) for i in range(1, steps + 1))
-    return (*rise, Force(1.0, 1.0, 420))
-
-
 PATTERNS: dict[tuple[Tier, str], tuple[Force, ...]] = {
-    (Tier.GOLD, "hit"): (Force(0.9, 0.6, 350),),
-    (Tier.GOLD, "roll"): _roll(),
+    (Tier.GOLD, "burst"): (Force(1.0, 1.0, 450),),
 }
 
 

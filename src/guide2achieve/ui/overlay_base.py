@@ -41,7 +41,7 @@ class Overlay(QWidget):
     """
 
     finished = Signal()
-    moment = Signal(str)  # "hit", "roll": each once, when the clock reaches it
+    moment = Signal(str)  # "burst": each once, when the clock reaches it
     moments: tuple[tuple[float, str], ...] = ()
     length: float | None = None  # seconds; None = stays until told to close
 

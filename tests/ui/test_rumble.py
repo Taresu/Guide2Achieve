@@ -1,9 +1,6 @@
 import struct
 import threading
 
-import pytest
-
-from guide2achieve.core.reveal import ROLL
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.rumble import PATTERNS, Rumble, ff_rumble
 
@@ -25,17 +22,17 @@ def test_plays_on_every_controller_when_enabled():
             done.set()
 
     r = Rumble(lambda: ["js0", "js1"], drive=drive)
-    r.play(Tier.GOLD, "hit")
+    r.play(Tier.GOLD, "burst")
     assert done.wait(2)
-    assert sorted(calls) == [("js0", PATTERNS[Tier.GOLD, "hit"]), ("js1", PATTERNS[Tier.GOLD, "hit"])]
+    assert sorted(calls) == [("js0", PATTERNS[Tier.GOLD, "burst"]), ("js1", PATTERNS[Tier.GOLD, "burst"])]
 
 
 def test_silent_when_off_or_for_bronze():
     calls = []
     r = Rumble(lambda: ["js0"], enabled=False, drive=lambda *a: calls.append(a))
-    assert r.play(Tier.GOLD, "hit") == []
+    assert r.play(Tier.GOLD, "burst") == []
     r.enabled = True
-    assert r.play(Tier.BRONZE, "hit") == []
+    assert r.play(Tier.BRONZE, "burst") == []
     assert calls == []
 
 
@@ -43,13 +40,6 @@ def test_a_controller_that_fails_is_ignored():
     def broken(path, pattern):
         raise OSError("gone")
 
-    for t in Rumble(lambda: ["js0"], drive=broken).play(Tier.GOLD, "hit"):
+    for t in Rumble(lambda: ["js0"], drive=broken).play(Tier.GOLD, "burst"):
         t.join(2)
         assert not t.is_alive()
-
-
-def test_finale_trembles_harder_and_harder_until_the_blow():
-    *rise, blow = PATTERNS[Tier.GOLD, "roll"]
-    assert [f.strong for f in rise] == sorted(f.strong for f in rise)
-    assert sum(f.ms for f in rise) == pytest.approx(ROLL * 1000, abs=8)
-    assert blow.strong == 1.0

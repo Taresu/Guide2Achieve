@@ -6,7 +6,7 @@ from PySide6.QtCore import QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
-from guide2achieve.core.reveal import BEATS, ROLL, SIZE, arrival, edge_light, ramp, shake, toast_state
+from guide2achieve.core.reveal import BEATS, SIZE, arrival, edge_light, ramp, shake, toast_state
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.click_area import ClickArea
 from guide2achieve.ui.edge_light import EdgeLight
@@ -34,7 +34,7 @@ class TrophyToast(Overlay):
         super().__init__(n, BOX_MAX + 2 * GLOW, BOX_H + 2 * GLOW + ROOM_BELOW, speed)
         beat = BEATS[n.tier]
         self.length = beat.end
-        self.moments = ((beat.hit, "hit"), (beat.burst - ROLL, "roll"))
+        self.moments = ((beat.burst, "burst"),)
         self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier is Tier.GOLD else None
         self.click_area: ClickArea | None = None
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
@@ -67,7 +67,7 @@ class TrophyToast(Overlay):
     def seek(self, t: float) -> None:
         super().seek(t)
         if self.light is not None and self._clock.isValid():
-            self.light.set_strength(edge_light(self.n.tier, t))
+            self.light.set_strength(edge_light(self.n.tier, t), shake(self.n.tier, t))
         if self.click_area is not None and self._clock.isValid():
             beat = BEATS[self.n.tier]
             opened = beat.hit <= t < beat.close
