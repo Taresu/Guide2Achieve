@@ -47,10 +47,11 @@ def _font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
     return f
 
 
-def game_scene() -> QImage:
-    """An original, generic dusk landscape standing in for a game."""
-    img = QImage(W, H, QImage.Format_ARGB32_Premultiplied)
+def game_scene(k: int = 1) -> QImage:
+    """An original, generic dusk landscape standing in for a game, `k` times as large."""
+    img = QImage(W * k, H * k, QImage.Format_ARGB32_Premultiplied)
     p = QPainter(img)
+    p.scale(k, k)
     p.setRenderHint(QPainter.Antialiasing)
     sky = QLinearGradient(0, 0, 0, H)
     sky.setColorAt(0, QColor("#141a33"))
@@ -405,9 +406,9 @@ def banner() -> QImage:
     return img
 
 
-def _virtual_screen(tmp: Path) -> None:
+def _virtual_screen(tmp: Path, width: int = 1600, height: int = 1000) -> None:
     config = tmp / "screen.json"
-    config.write_text(json.dumps({"screens": [{"name": "readme", "x": 0, "y": 0, "width": 1600, "height": 1000,
+    config.write_text(json.dumps({"screens": [{"name": "readme", "x": 0, "y": 0, "width": width, "height": height,
                                                "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}))
     os.environ["QT_QPA_PLATFORM"] = f"offscreen:configfile={config}"
 
