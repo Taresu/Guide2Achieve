@@ -1,11 +1,11 @@
 import pytest
 from PySide6.QtCore import QRect, Qt
-from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.reveal import BEATS
 from guide2achieve.core.tiers import Tier
-from guide2achieve.ui.screen_border import LAYERS, ScreenBorder, embers
+from guide2achieve.ui.screen_border import DEPTH, ScreenBorder, inset
 from guide2achieve.ui.toast import TrophyToast
 
 
@@ -132,16 +132,39 @@ def test_fire_moves_above_the_card(make, tier):
     assert any(flames[0].pixelColor(x, y).alpha() > 30 for x in range(0, w.width(), 2) for y in range(flames[0].height()))
 
 
-def test_near_embers_move_more_than_far_ones():
-    screen = QRect(0, 0, 1600, 900)
-    def rise(layer):
-        before, after = embers(screen, layer, 2.0, 0.0), embers(screen, layer, 2.05, 0.0)
-        return max(abs(a.y() - b.y()) for (a, _), (b, _) in zip(before, after) if abs(a.y() - b.y()) < 50)
-    far, middle, near = (rise(layer) for layer in LAYERS)
-    assert far < middle < near
+def frame_image(border, size):
+    img = QImage(size, QImage.Format_ARGB32_Premultiplied)
+    img.fill(Qt.transparent)
+    p = QPainter(img)
+    for s in border.strips:
+        s.render(p, s.pos(), renderFlags=s.RenderFlag.DrawChildren)
+    p.end()
+    return img
 
 
-def test_embers_fade_before_the_middle_of_the_screen():
-    screen = QRect(0, 0, 1600, 900)
-    inside = screen.adjusted(110, 110, -110, -110)
-    assert all(light == 0 for layer in LAYERS for at, light in embers(screen, layer, 3.3, 1.0) if inside.contains(at.toPoint()))
+def test_border_is_a_square_frame_with_sharp_corners(qtbot):
+    screen = QRect(0, 0, 800, 600)
+    border = ScreenBorder(screen, QColor("red"))
+    for s in border.strips:
+        qtbot.addWidget(s)
+    border.seek(1.0, 0.0, 0.0)
+    img = frame_image(border, screen.size())
+    light = lambda x, y: img.pixelColor(x, y).alpha()
+    assert min(light(1, 1), light(400, 1), light(798, 300), light(1, 598)) > 200  # solid up to the corners
+    assert light(8, 8) == pytest.approx(light(400, 8), abs=3)  # the sides meet, they don't pile up
+    assert light(400, 300) == 0
+
+
+def test_inner_frame_jumps_on_impact():
+    assert inset(1.0, 0.0) < inset(1.0, 0.4) < inset(1.0, 1.0) < DEPTH
+
+
+def test_border_moves_at_half_the_pace_of_the_card_but_always_goes_dark(qtbot):
+    border = ScreenBorder(QRect(0, 0, 800, 600), QColor("red"))
+    for s in border.strips:
+        qtbot.addWidget(s)
+    shown = []
+    for strength, t in ((0.5, 1.0), (0.6, 1.016), (0.7, 1.033), (0.0, 1.04)):
+        border.seek(strength, t, 0)
+        shown.append(border.strips[0].strength)
+    assert shown == [0.5, 0.5, 0.7, 0.0]

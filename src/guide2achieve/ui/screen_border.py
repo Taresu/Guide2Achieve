@@ -1,73 +1,27 @@
-"""Light all around the screen, in the trophy's color, with embers at three depths (parallax).
+"""Square frame of light around the screen, in the trophy's color.
 
-Four thin windows, one per side: nothing covers the middle of the game, and little is repainted.
+A solid line on the edge with a short glow, and a thin line floating inside it that drifts and jumps
+with the impacts. Four narrow windows, one per side: nothing covers the middle of the game.
 """
 
 from __future__ import annotations
 
-import random
-from dataclasses import dataclass
-from functools import lru_cache
-
 from PySide6.QtCore import QPointF, QRect, QRectF, Qt
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPixmap
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import QWidget
 
 from guide2achieve.core.reveal import sway
-from guide2achieve.ui.effects import soft_light
 from guide2achieve.ui.overlay_base import make_click_through
 
-DEPTH = 110
-FADE = ((0.0, 0.85), (0.06, 0.6), (0.25, 0.28), (0.6, 0.07), (1.0, 0.0))  # distance from the edge → light
+DEPTH = 64
+LINE = 4    # thickness of the line on the edge
+PACE = 0.03  # seconds between repaints: this light doesn't need every frame, the card does
+FADE = ((0.0, 0.55), (0.2, 0.3), (0.5, 0.1), (1.0, 0.0))  # distance from the edge → light
 
 
-@dataclass(frozen=True)
-class Layer:
-    depth: float   # 0 far .. 1 near: how much it follows the camera and the impacts
-    speed: float   # pixels per second, upward
-    size: float
-    light: float
-    spacing: int   # pixels of border per ember
-
-
-LAYERS = (Layer(0.2, 24, 6, 0.55, 42), Layer(0.5, 62, 13, 0.6, 70), Layer(1.0, 150, 30, 0.42, 130))
-
-
-@lru_cache(maxsize=16)
-def _places(width: int, height: int, layer: Layer) -> tuple[tuple[float, float, float], ...]:
-    """Fixed spots along the border (x, y) and a brightness for each ember."""
-    rng = random.Random(round(layer.speed) * 31 + width + height)
-    spots = []
-    for _ in range(round(2 * (width + height) / layer.spacing)):
-        inward, along = rng.uniform(0, DEPTH), rng.uniform(0, 2 * (width + height))
-        if along < 2 * height:
-            x, y = (inward if along < height else width - inward), along % height
-        else:
-            x, y = (along - 2 * height) % width, (inward if along - 2 * height < width else height - inward)
-        spots.append((x, y, rng.uniform(0.5, 1.0)))
-    return tuple(spots)
-
-
-def embers(screen: QRect, layer: Layer, t: float, push: float) -> list[tuple[QPointF, float]]:
-    """Where each ember of a layer is and how bright; dark away from the border."""
-    w, h = screen.width(), screen.height()
-    dx, dy = (v * reach * layer.depth for v, reach in zip(sway(t), (26, 16)))
-    zoom = 1 + 0.07 * push * layer.depth
-    rise, left, top_edge = t * layer.speed, screen.left(), screen.top()
-    out = []
-    for x0, y0, bright in _places(w, h, layer):
-        x, y = x0 + dx, y0 + dy
-        if min(x0, w - x0) < DEPTH:  # the sides: all the way up
-            y = (y - rise) % h
-        else:  # top and bottom: within the band, dark at both ends of it
-            top = y0 < h / 2
-            inside = ((y0 if top else h - y0) + (-rise if top else rise)) % DEPTH
-            bright *= min(1.0, inside / 18, (DEPTH - inside) / 18)
-            y = inside if top else h - inside
-        x, y = w / 2 + (x - w / 2) * zoom, h / 2 + (y - h / 2) * zoom
-        near = max(0.0, 1 - min(x, y, w - x, h - y) / DEPTH)
-        out.append((QPointF(left + x, top_edge + y), bright * near ** 0.8))
-    return out
+def inset(t: float, push: float) -> float:
+    """Distance from the edge of the screen to the inner line."""
+    return 15 + 2.5 * sway(t)[0] + 34 * push
 
 
 class _Strip(QWidget):
@@ -76,28 +30,31 @@ class _Strip(QWidget):
         make_click_through(self)
         self.setGeometry(area)
         self._area = area
-        self._dot = soft_light(color.lighter(125).rgb())
+        self._screen = QRectF(screen)
+        self._color = color
         self.strength = 0.0
-        self.embers: list[tuple[Layer, list[tuple[QPointF, float]]]] = []
-        self._image = self._render(area, screen, color)
+        self.inset = 0.0
+        self._glow = self._render()
 
-    def _render(self, area: QRect, screen: QRect, color: QColor) -> QPixmap:
-        pm = QPixmap(area.size())
+    def _render(self) -> QPixmap:
+        pm = QPixmap(self._area.size())
         pm.fill(Qt.transparent)
         p = QPainter(pm)
-        p.translate(-area.topLeft())
-        s = QRectF(screen)
-        sides = ((s.topLeft(), QPointF(0, 1), QRectF(s.left(), s.top(), s.width(), DEPTH)),
-                 (s.bottomLeft(), QPointF(0, -1), QRectF(s.left(), s.bottom() - DEPTH, s.width(), DEPTH)),
-                 (s.topLeft(), QPointF(1, 0), QRectF(s.left(), s.top(), DEPTH, s.height())),
-                 (s.topRight(), QPointF(-1, 0), QRectF(s.right() - DEPTH, s.top(), DEPTH, s.height())))
-        for edge, inward, band in sides:  # each window paints its part of the whole frame, so corners match
-            g = QLinearGradient(edge, edge + inward * DEPTH)
+        p.translate(-self._area.topLeft())
+        s = self._screen
+        inner = s.adjusted(DEPTH, DEPTH, -DEPTH, -DEPTH)
+        corners = (s.topLeft(), s.topRight(), s.bottomRight(), s.bottomLeft())
+        inside = (inner.topLeft(), inner.topRight(), inner.bottomRight(), inner.bottomLeft())
+        p.setPen(Qt.NoPen)
+        for i, inward in enumerate((QPointF(0, 1), QPointF(-1, 0), QPointF(0, -1), QPointF(1, 0))):
+            j = (i + 1) % 4
+            g = QLinearGradient(corners[i], corners[i] + inward * DEPTH)
             for stop, alpha in FADE:
-                c = QColor(color)
+                c = QColor(self._color)
                 c.setAlphaF(alpha)
                 g.setColorAt(stop, c)
-            p.fillRect(band, g)
+            p.setBrush(g)
+            p.drawPolygon(QPolygonF([corners[i], corners[j], inside[j], inside[i]]))  # mitred: square corners
         p.end()
         return pm
 
@@ -106,24 +63,21 @@ class _Strip(QWidget):
             return
         p = QPainter(self)
         p.setOpacity(self.strength)
-        p.drawPixmap(0, 0, self._image)
+        p.drawPixmap(0, 0, self._glow)
         p.translate(-self._area.topLeft())
-        p.setCompositionMode(QPainter.CompositionMode_Plus)
-        dot, source = self._dot, QRectF(self._dot.rect())
-        boost = min(1.0, 0.25 + 1.2 * self.strength)
-        for layer, lights in self.embers:
-            r = layer.size
-            seen = QRectF(self._area).adjusted(-r, -r, r, r)
-            for at, light in lights:
-                if seen.contains(at):
-                    p.setOpacity(boost * layer.light * light)
-                    p.drawPixmap(QRectF(at.x() - r, at.y() - r * 1.2, 2 * r, 2.4 * r), dot, source)
+        p.setPen(QPen(self._color, LINE, Qt.SolidLine, Qt.SquareCap, Qt.MiterJoin))
+        half = LINE / 2
+        p.drawRect(self._screen.adjusted(half, half, -half, -half))
+        p.setPen(QPen(self._color.lighter(125), 1.5, Qt.SolidLine, Qt.SquareCap, Qt.MiterJoin))
+        p.setOpacity(self.strength * 0.8)
+        d = self.inset
+        p.drawRect(self._screen.adjusted(d, d, -d, -d))
         p.end()
 
 
 class ScreenBorder:
     def __init__(self, screen: QRect, color: QColor) -> None:
-        self._screen = screen
+        self._last = -1.0
         x, y, w, h = screen.getRect()
         areas = (QRect(x, y, w, DEPTH), QRect(x, y + h - DEPTH, w, DEPTH),
                  QRect(x, y + DEPTH, DEPTH, h - 2 * DEPTH), QRect(x + w - DEPTH, y + DEPTH, DEPTH, h - 2 * DEPTH))
@@ -136,10 +90,11 @@ class ScreenBorder:
     def seek(self, strength: float, t: float, push: float) -> None:
         if strength <= 0 and all(s.strength <= 0 for s in self.strips):
             return
-        lit = [] if strength <= 0 else [(layer, [e for e in embers(self._screen, layer, t, push) if e[1] > 0.02])
-                                        for layer in LAYERS]
+        if strength > 0 and 0 <= t - self._last < PACE:
+            return
+        self._last = t
         for s in self.strips:
-            s.strength, s.embers = strength, lit
+            s.strength, s.inset = strength, inset(t, push)
             s.update()
 
     def close(self) -> None:
