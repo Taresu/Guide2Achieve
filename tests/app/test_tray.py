@@ -255,3 +255,9 @@ def test_test_platinum_uses_the_story_of_a_game(qtbot):
     tray = Tray(Settings(), lambda: None, _Stub(), queue, _Stub(), pictures=lambda: [], test_platinum=lambda: asked.append("story"))
     tray.test_actions[Tier.PLATINUM].trigger()
     assert asked == ["story"]
+
+
+def test_trophies_in_the_test_menu_are_no_taller_than_the_words(qtbot):
+    tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), pictures=lambda: [])
+    for act in tray.test_actions.values():
+        assert act.icon().pixmap(20, 20).height() == 16  # desktops ask for 20 or more; the trophy fills 3/4 of it

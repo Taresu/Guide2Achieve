@@ -26,6 +26,9 @@ def should_announce_running(platform: str = sys.platform, argv: list[str] | None
     return platform == "win32" and not restarting and not is_autostart_launch(argv)
 
 
+MENU_ICON = 16  # pixels: the desktop never draws it larger than this
+
+
 def trophy_icon() -> QIcon:
     return QIcon(trophy_pixmap(Tier.GOLD, 64))
 
@@ -85,7 +88,7 @@ class Tray:
         test_menu = menu.addMenu(strings.MENU_TEST)
         self.test_actions: dict[Tier, QAction] = {}
         for tier in Tier:
-            act = test_menu.addAction(QIcon(trophy_pixmap(tier, 32)), tier.label)
+            act = test_menu.addAction(QIcon(trophy_pixmap(tier, MENU_ICON)), tier.label)
             act.triggered.connect(lambda _on=False, t=tier: self._test(t))
             self.test_actions[tier] = act
         menu.addSeparator()
