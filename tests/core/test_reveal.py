@@ -2,7 +2,7 @@ from dataclasses import astuple
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS, Beats, arrival, blast, charge, edge_light, toast_state
+from guide2achieve.core.reveal import BEATS, Beats, arrival, blast, charge, edge_light, fire, toast_state
 from guide2achieve.core.tiers import Tier
 
 TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
@@ -50,13 +50,21 @@ def test_higher_tiers_have_a_stronger_impact():
     assert [toast_state(t, BEATS[t].hit).impact for t in TIERS] == [0.5, 0.75, 1.0]
 
 
-def test_gold_arrives_big_turning_and_lands_on_the_card():
-    b = BEATS[Tier.GOLD]
-    sizes = [arrival(Tier.GOLD, i / 100).scale for i in range(int(b.open * 100) + 1)]
-    assert 1.75 <= max(sizes) <= 1.85
-    landed = arrival(Tier.GOLD, b.open)
+@pytest.mark.parametrize("tier, size", ((Tier.BRONZE, 1.2), (Tier.SILVER, 1.4), (Tier.GOLD, 1.8)))
+def test_trophy_arrives_big_turning_and_lands_on_the_card(tier, size):
+    b = BEATS[tier]
+    assert max(arrival(tier, i / 100).scale for i in range(int(b.open * 100) + 1)) == pytest.approx(size, abs=0.05)
+    landed = arrival(tier, b.open)
     assert landed.scale == pytest.approx(1) and landed.turn == pytest.approx(0)
-    assert arrival(Tier.GOLD, 0.05).turn > 180
+    assert arrival(tier, 0.02).turn > 180
+
+
+def test_fire_grows_with_the_tier_and_with_the_charge():
+    calm = [fire(t, BEATS[t].hit + 1) for t in TIERS]
+    assert 0 < calm[0] < calm[1] < calm[2]
+    b = BEATS[Tier.GOLD]
+    assert fire(Tier.GOLD, b.burst - 0.01) > 2 * fire(Tier.GOLD, b.close)
+    assert all(fire(t, 0) == 0 and fire(t, BEATS[t].end) == 0 for t in TIERS)
 
 
 def test_edge_light_is_short_and_only_for_gold():

@@ -1,5 +1,6 @@
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.reveal import BEATS
@@ -14,6 +15,11 @@ def make(qtbot):
         qtbot.addWidget(w)
         return w
     return build
+
+
+def without_entrance(monkeypatch):
+    monkeypatch.setattr(TrophyToast, "_paint_entrance", lambda *a: None)
+    monkeypatch.setattr(TrophyToast, "_polished", lambda self, metal, k: QPixmap())
 
 
 def pixels(w, t):
@@ -62,16 +68,14 @@ def test_timer_stops_when_finished(qtbot, make):
 def test_each_tier_has_its_own_entrance(make, monkeypatch, tier):
     t = BEATS[tier].open / 2
     full = pixels(make(tier=tier), t)
-    for part in ("_paint_entrance", "_paint_polish"):
-        monkeypatch.setattr(TrophyToast, part, lambda *a: None)
+    without_entrance(monkeypatch)
     assert full != pixels(make(tier=tier), t)
 
 
 def test_silver_sheen_stays_on_the_metal(make, monkeypatch):
     t = BEATS[Tier.SILVER].open / 2
     full = pixels(make(tier=Tier.SILVER), t)
-    for part in ("_paint_entrance", "_paint_polish"):
-        monkeypatch.setattr(TrophyToast, part, lambda *a: None)
+    without_entrance(monkeypatch)
     plain = pixels(make(tier=Tier.SILVER), t)
     changed = [(x, y) for x in range(full.width()) for y in range(full.height()) if full.pixel(x, y) != plain.pixel(x, y)]
     assert changed and all(plain.pixelColor(x, y).alpha() > 0 for x, y in changed)
@@ -105,3 +109,13 @@ def test_edge_light_closes_with_the_toast(qtbot, make):
 
 def test_bronze_has_no_edge_light(make):
     assert make(tier=Tier.BRONZE).light is None
+
+
+@pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER, Tier.GOLD))
+def test_fire_moves_above_the_card(make, tier):
+    w = make(tier=tier)
+    w.seek(2.0)
+    top = int(w.box_rect().top())
+    flames = [pixels(w, t).copy(0, 0, w.width(), top - 8) for t in (2.0, 2.1)]
+    assert flames[0] != flames[1]
+    assert any(flames[0].pixelColor(x, y).alpha() > 30 for x in range(0, w.width(), 2) for y in range(flames[0].height()))

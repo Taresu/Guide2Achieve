@@ -18,6 +18,7 @@ TROPHY_OUT = 0.2    # the trophy fades away after its last shine
 IMPACT = 0.45       # the jolt of light on the second hit
 FORCE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.75, Tier.GOLD: 1.0}  # a rarer trophy lands harder
 BLAST = 0.8         # the explosion of the card
+BLAZE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.72, Tier.GOLD: 1.0}
 BREATH = 1.8        # seconds per breath of the glow
 
 
@@ -37,8 +38,8 @@ BEATS = {
 }
 
 
-SIZE = {Tier.GOLD: 1.8}   # how big the trophy arrives, next to its size on the card
-TURN = {Tier.GOLD: 450}   # degrees it turns until it faces the player
+SIZE = {Tier.BRONZE: 1.2, Tier.SILVER: 1.4, Tier.GOLD: 1.8}   # how big the trophy arrives, next to its size on the card
+TURN = {Tier.BRONZE: 270, Tier.SILVER: 450, Tier.GOLD: 450}   # degrees it turns until it faces the player
 
 
 @dataclass(frozen=True)
@@ -98,6 +99,14 @@ def charge(tier: Tier, t: float) -> float:
     return ramp(t, b.close, b.burst) ** 1.6 if b.burst is not None and t < b.burst else 0.0
 
 
+def fire(tier: Tier, t: float) -> float:
+    """Height of the flames: they flare up with the trophy, calm down on the card and rage as it charges."""
+    b = BEATS[tier]
+    gone = b.burst if b.burst is not None else b.close + SHUT
+    flare = ramp(t, 0, 0.2) * (1 - 0.6 * ramp(t, b.open, b.hit + 0.4))
+    return BLAZE[tier] * max(flare, charge(tier, t)) * (1 - ramp(t, gone, b.end))
+
+
 def blast(tier: Tier, t: float) -> float:
     """Progress of the explosion, 0 before and after it."""
     b = BEATS[tier]
@@ -106,11 +115,10 @@ def blast(tier: Tier, t: float) -> float:
 
 def arrival(tier: Tier, t: float) -> Arrival:
     """The trophy grows toward the player, turns and lands at its size on the card."""
-    opens, big = BEATS[tier].open, SIZE.get(tier, 1.0)
+    opens, big = BEATS[tier].open, SIZE[tier]
     grow, land = ramp(t, 0, opens * 0.4), ramp(t, opens * 0.6, opens)
-    scale = (0.5 + (big - 0.5) * ease_out(grow)) if big > 1 else 1.0
-    scale += (1 - big) * ease_in(land)
-    return Arrival(scale, TURN.get(tier, 0) * (1 - ease_out(ramp(t, 0, opens))))
+    scale = 0.5 + (big - 0.5) * ease_out(grow) + (1 - big) * ease_in(land)
+    return Arrival(scale, TURN[tier] * (1 - ease_out(ramp(t, 0, opens))))
 
 
 def edge_light(tier: Tier, t: float) -> float:

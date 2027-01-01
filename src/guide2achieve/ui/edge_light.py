@@ -29,7 +29,7 @@ class EdgeLight(QWidget):
             g.setColorAt(stop, c)
         p = QPainter(pm)
         p.setPen(Qt.NoPen)
-        p.translate(WIDTH, 60)  # level with the trophy
+        p.translate(WIDTH, 92)  # level with the trophy
         p.scale(WIDTH, self.height() * 0.8)
         p.setBrush(g)
         p.drawEllipse(QPointF(0, 0), 1, 1)
