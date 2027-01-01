@@ -274,6 +274,7 @@ def main() -> int:
     updates.start()
     app.aboutToQuit.connect(gamepad.stop)
     app.aboutToQuit.connect(hotkey.stop)
+    app.aboutToQuit.connect(queue.shutdown)
     app.aboutToQuit.connect(panel_ctl.shutdown)
     app.aboutToQuit.connect(controller.shutdown)
     app.aboutToQuit.connect(lock.unlock)

@@ -314,10 +314,11 @@ class PlatinumScene(Overlay):
         if self._ring > 0:
             p.setPen(QPen(LIGHT, 2.6, Qt.SolidLine, Qt.RoundCap))
             p.drawArc(ring, 90 * 16, round(-360 * 16 * self._ring))
-        x = ring.adjusted(6.5, 6.5, -6.5, -6.5)
-        p.setPen(QPen(QColor(255, 255, 255, 215), 1.6, Qt.SolidLine, Qt.RoundCap))
-        p.drawLine(x.topLeft(), x.bottomRight())
-        p.drawLine(x.topRight(), x.bottomLeft())
+        if self.click_area is not None:
+            x = ring.adjusted(6.5, 6.5, -6.5, -6.5)
+            p.setPen(QPen(QColor(255, 255, 255, 215), 1.6, Qt.SolidLine, Qt.RoundCap))
+            p.drawLine(x.topLeft(), x.bottomRight())
+            p.drawLine(x.topRight(), x.bottomLeft())
         p.setPen(QColor(255, 255, 255, 190))
         p.setFont(self._hint_font)
         p.drawText(r.adjusted(38, 0, -12, 0), Qt.AlignVCenter | Qt.AlignLeft, strings.PLATINUM_CLOSE_HINT)

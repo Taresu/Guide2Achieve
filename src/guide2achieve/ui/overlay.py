@@ -55,13 +55,18 @@ class NotificationQueue(QObject):
         """The trophy on screen or that just left, once; its card leaves, as its details are about to open."""
         if self.current is not None:
             n = self.current.n
-            if not n.appid:
+            if not n.appid or n.kind == "platinum":  # the Platinum leaves only when the player wants
                 return None
             self.current.dismiss()
         else:
             n = self._last if self._last is not None and self._since_last() <= RECENT else None
         self._last = None
         return (n.appid, n.key) if n is not None else None
+
+    def shutdown(self) -> None:
+        """The app is closing: no key may arrive at what is being destroyed."""
+        if isinstance(self.current, PlatinumScene):
+            self.current.holding.stop()
 
     def _next(self) -> None:
         if not self._items:

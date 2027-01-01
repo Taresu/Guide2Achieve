@@ -71,3 +71,9 @@ def test_playtime_includes_what_steam_did_not_save_yet(tmp_path):
 def test_broken_config_is_no_answer(tmp_path):
     config(tmp_path, playtime="abc")
     assert playtime_minutes(tmp_path, 5, 10) is None
+
+
+def test_an_impossible_date_in_the_log_is_skipped(tmp_path):
+    log(tmp_path, "[2026-13-45 99:99:99] AppID 10 adding PID 1 as a tracked process \"a\"",
+        "[2026-01-01 10:00:00] AppID 10 adding PID 2 as a tracked process \"a\"")
+    assert game_sessions(tmp_path, 10) == Sessions(ts("2026-01-01 10:00:00"), 1, ts("2026-01-01 10:00:00"))

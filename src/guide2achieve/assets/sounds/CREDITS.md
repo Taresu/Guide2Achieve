@@ -3,7 +3,7 @@
 The scores are original to Guide2Achieve and made by `tools/make_sounds.py`. Nothing is taken from
 console or store sounds.
 
-Bronze, silver and gold are played by the instruments of **FluidR3 GM**, by Frank Wen
+All of them, the Platinum's included, are played by the instruments of **FluidR3 GM**, by Frank Wen
 (© 2000-2002, 2008 Frank Wen, © 2008 Toby Smithe), released under the MIT license:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and

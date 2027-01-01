@@ -184,3 +184,20 @@ def test_four_waiting_are_merged(qtbot):
 
 def test_platinum_is_never_merged_and_comes_last(qtbot):
     assert shown_kinds(qtbot, 6, platinum=True) == ["trophy", "summary", "platinum"]
+
+
+def test_shortcut_leaves_the_platinum_on_screen(qtbot):
+    """It comes once per game and closes only when the player wants: the panel opens beside it."""
+    q = NotificationQueue(None, keyboard=False)
+    q.enqueue(TrophyNotification("platinum", "P", "Game", "", Tier.PLATINUM, None, 10))
+    assert q.take_recent() is None
+    assert q.current is not None and q.current.isVisible()
+
+
+def test_leaving_the_app_stops_listening_to_the_keys(qtbot):
+    q, stopped = NotificationQueue(None, keyboard=False), []
+    q.shutdown()  # nothing on screen
+    q.enqueue(n("platinum", Tier.PLATINUM))
+    q.current.holding.stop = lambda: stopped.append(1)
+    q.shutdown()
+    assert stopped == [1]

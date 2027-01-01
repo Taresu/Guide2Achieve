@@ -199,3 +199,9 @@ def test_motion_of_the_journey_runs_at_full_speed(scene):
     assert w._timer.interval() == 16
     w.seek(14.0)
     assert w._timer.interval() == 33
+
+
+def test_no_x_when_it_takes_no_clicks(scene):
+    with_x, without = scene(), scene()
+    with_x.accept_clicks()
+    assert image(with_x, 6.5) != image(without, 6.5)

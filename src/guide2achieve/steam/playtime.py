@@ -36,7 +36,10 @@ def game_sessions(root: Path, appid: int) -> Sessions | None:
             m = _LINE.match(line)
             if m is None:
                 continue
-            at = int(datetime.fromisoformat(m[1]).timestamp())
+            try:
+                at = int(datetime.fromisoformat(m[1]).timestamp())
+            except ValueError:
+                continue
             since = at if since is None else since
             if m[2].startswith("Client version"):  # Steam started again
                 live.clear()
