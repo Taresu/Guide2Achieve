@@ -1,10 +1,11 @@
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import QRect, Qt
+from PySide6.QtGui import QColor, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.reveal import BEATS
 from guide2achieve.core.tiers import Tier
+from guide2achieve.ui.screen_border import ScreenBorder
 from guide2achieve.ui.toast import TrophyToast
 
 
@@ -99,17 +100,26 @@ def test_burst_throws_sparks_outside_the_card(make, tier):
     assert any(img.pixelColor(x, y).alpha() > 60 for x in range(int(card.left())) for y in range(img.height()))
 
 
-def test_edge_light_closes_with_the_toast(qtbot, make):
+def test_border_closes_with_the_toast(qtbot, make):
     w = make(speed=20)
-    light = w.light
-    assert light is not None and light.windowFlags() & Qt.WindowTransparentForInput
+    strips = w.border.strips
     with qtbot.waitSignal(w.finished, timeout=2000):
         w.start()
-    assert not light.isVisible()
+        assert all(s.isVisible() for s in strips)
+    assert not any(s.isVisible() for s in strips)
 
 
-def test_bronze_has_no_edge_light(make):
-    assert make(tier=Tier.BRONZE).light is None
+def test_border_goes_around_the_screen_and_leaves_the_center(qtbot):
+    screen = QRect(100, 50, 1000, 700)
+    border = ScreenBorder(screen, QColor("red"))
+    for s in border.strips:
+        qtbot.addWidget(s)
+        assert s.windowFlags() & Qt.WindowTransparentForInput
+    areas = [s.geometry() for s in border.strips]
+    assert not any(a.intersects(b) for i, a in enumerate(areas) for b in areas[i + 1:])
+    assert all(any(a.contains(p) for a in areas) for p in
+               (screen.topLeft(), screen.topRight(), screen.bottomLeft(), screen.bottomRight()))
+    assert not any(a.intersects(screen.adjusted(120, 120, -120, -120)) for a in areas)
 
 
 @pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER, Tier.GOLD))

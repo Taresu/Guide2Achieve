@@ -17,7 +17,7 @@ IMPACT = 0.45       # the jolt of light on the second hit
 FORCE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.75, Tier.GOLD: 1.0}  # a rarer trophy lands harder
 BLAST = 0.8         # the explosion of the card
 POWER = {Tier.BRONZE: 0.4, Tier.SILVER: 0.7, Tier.GOLD: 1.0}  # of the explosion
-EDGE = {Tier.SILVER: 0.4, Tier.GOLD: 1.0}  # bronze leaves the edge of the screen alone
+BORDER = {Tier.BRONZE: 0.35, Tier.SILVER: 0.6, Tier.GOLD: 1.0}  # light around the screen
 BLAZE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.72, Tier.GOLD: 1.0}
 BREATH = 1.8        # seconds per breath of the glow
 
@@ -119,11 +119,11 @@ def arrival(tier: Tier, t: float) -> Arrival:
     return Arrival(scale, TURN[tier] * (1 - ease_out(ramp(t, 0, opens))))
 
 
-def edge_light(tier: Tier, t: float) -> float:
-    """Light on the edge of the screen: swells into the impact and dies away."""
-    if tier not in EDGE:
-        return 0.0
+def border_light(tier: Tier, t: float) -> float:
+    """Light around the screen: a pulse when the card opens, a rise while it charges, a blaze when it bursts."""
     b = BEATS[tier]
-    first = 0.55 * ramp(t, b.hit - 0.12, b.hit) * (1 - ramp(t, b.hit, b.hit + 0.75)) ** 1.6
-    last = (1 - ramp(t, b.burst, b.burst + 0.9)) ** 1.6 if t >= b.burst else 0.6 * _tension(tier, t)
-    return EDGE[tier] * max(first, last)
+    if t >= b.burst:
+        k = (1 - ramp(t, b.burst, b.burst + 0.75)) ** 1.4
+    else:
+        k = max(0.45 * ramp(t, b.hit - 0.12, b.hit) * (1 - ramp(t, b.hit, b.hit + 0.8)) ** 1.6, 0.6 * _tension(tier, t))
+    return BORDER[tier] * k

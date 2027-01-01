@@ -5,14 +5,14 @@ from __future__ import annotations
 import math
 
 from PySide6.QtCore import QPoint, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
-from guide2achieve.core.reveal import BEATS, EDGE, POWER, SIZE, arrival, blast, charge, edge_light, fire, ramp, toast_state
+from guide2achieve.core.reveal import BEATS, POWER, SIZE, arrival, blast, border_light, charge, fire, ramp, toast_state
 from guide2achieve.core.tiers import Tier
-from guide2achieve.ui.edge_light import EdgeLight
 from guide2achieve.ui.effects import paint_blast, paint_ember, paint_fire, paint_flash, paint_glow, paint_pixmap, paint_sparks, paint_turned, sheen
 from guide2achieve.ui.overlay_base import Overlay, font
+from guide2achieve.ui.screen_border import ScreenBorder
 from guide2achieve.ui.trophies import trophy_pixmap
 
 GLOW = 24  # room for the light around the card; also its distance to the edges of the screen
@@ -40,7 +40,7 @@ class TrophyToast(Overlay):
         beat = BEATS[n.tier]
         self.length = beat.end
         self.moments = ((beat.hit, "hit"), (beat.charge, "finale"))
-        self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier in EDGE else None
+        self.border = ScreenBorder(QGuiApplication.primaryScreen().geometry(), LIGHT[n.tier])
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
         self._title_font, self._detail_font = font(15, QFont.DemiBold), font(11)
         title, detail = QFontMetrics(self._title_font), QFontMetrics(self._detail_font)
@@ -55,19 +55,15 @@ class TrophyToast(Overlay):
         return QPoint(g.right() + 1 - self.width(), g.top())
 
     def start(self) -> None:
+        self.border.show()  # first, so the card stays above it
         super().start()
-        self.raise_()
 
     def seek(self, t: float) -> None:
         super().seek(t)
-        if self.light is not None and self._clock.isValid():
-            self.light.set_strength(edge_light(self.n.tier, t))
+        self.border.set_strength(border_light(self.n.tier, t))
 
     def _done(self) -> None:
-        if self.light is not None:
-            self.light.close()
-            self.light.deleteLater()
-            self.light = None
+        self.border.close()
         super()._done()
 
     def box_rect(self) -> QRectF:

@@ -2,7 +2,7 @@ from dataclasses import astuple
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS, Beats, arrival, blast, charge, edge_light, fire, toast_state
+from guide2achieve.core.reveal import BEATS, Beats, arrival, blast, border_light, charge, fire, toast_state
 from guide2achieve.core.tiers import Tier
 
 TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
@@ -67,13 +67,17 @@ def test_fire_grows_with_the_tier_and_with_the_charge():
     assert all(fire(t, 0) == 0 and fire(t, BEATS[t].end) == 0 for t in TIERS)
 
 
-def test_edge_light_is_short_and_grows_with_the_tier():
-    hit = BEATS[Tier.GOLD].hit
-    assert edge_light(Tier.GOLD, hit) == 0.55  # the burst at the end is the big one
-    assert edge_light(Tier.GOLD, hit - 0.2) == 0 and edge_light(Tier.GOLD, hit + 0.8) == 0
-    assert edge_light(Tier.GOLD, BEATS[Tier.GOLD].burst) == 1
-    assert edge_light(Tier.BRONZE, BEATS[Tier.BRONZE].burst) == 0
-    assert 0 < edge_light(Tier.SILVER, BEATS[Tier.SILVER].burst) < 0.5
+@pytest.mark.parametrize("tier", TIERS)
+def test_border_light_pulses_with_the_card_and_peaks_on_the_burst(tier):
+    b = BEATS[tier]
+    peak = border_light(tier, b.burst)
+    assert border_light(tier, b.hit - 0.2) == 0 and border_light(tier, b.end) == 0
+    assert 0 < border_light(tier, b.hit) < peak
+    assert border_light(tier, b.charge + 0.1) < border_light(tier, b.burst - 0.05) < peak
+
+
+def test_border_light_grows_with_the_tier():
+    assert [border_light(t, BEATS[t].burst) for t in TIERS] == [0.35, 0.6, 1.0]
 
 
 @pytest.mark.parametrize("tier", TIERS)
