@@ -13,7 +13,7 @@ uv run guide2achieve
 
 ## Development and tests
 
-Create a branch for your change. Keep achievement logic in `core/`, Steam integration in `steam/` or `services/`, and the interface in `ui/`. Follow the existing Python style and add tests for behavior changes.
+The repository has two branches: `main` holds what is released, and `experimental` is where everything is put together and tested first. Fork the repository, start from `experimental` and open your pull request against it. Keep achievement logic in `core/`, Steam integration in `steam/` or `services/`, and the interface in `ui/`. Follow the existing Python style and add tests for behavior changes.
 
 ```bash
 QT_QPA_PLATFORM=offscreen uv run pytest

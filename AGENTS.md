@@ -21,6 +21,15 @@ Follow existing Python conventions: four-space indentation, `snake_case` for mod
 
 Tests use pytest and pytest-qt. Name files `test_*.py` and test functions `test_*`; place them in the matching `tests/` subdirectory. Use the synthetic Steam data fixtures in `tests/conftest.py` instead of copying real Steam files. Add tests for behavior changes and run the full offscreen suite before submitting. No coverage threshold is configured.
 
+## Branches
+
+The repository has exactly two branches, locally and on GitHub:
+
+- `experimental` is the staging branch and always the most up to date. Every change (features, fixes, docs) is committed there first and tested there.
+- `main` holds only what is released. It moves forward from `experimental` when the maintainer approves a release, and nothing is committed straight to it.
+
+`experimental` must always contain everything in `main`: check that `git log experimental..main` prints nothing. Do not create other branches. If one is unavoidable (for example, a parallel worktree), keep it local, merge it into `experimental` and delete it when the work ends. Before deleting a branch, check that `git log experimental..BRANCH` prints nothing, so no work is lost.
+
 ## Commit & Pull Request Guidelines
 
 Commits use short Conventional Commit prefixes such as `fix:` and `feat:`, written in English (older commits are in Portuguese). Use atomic commits: each commit should contain one coherent, independently reviewable change. Follow Semantic Versioning for releases; document any breaking changes. Pull requests should describe the change and its motivation, list verification performed, link related issues when available, and include screenshots for visible UI changes.
