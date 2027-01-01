@@ -54,8 +54,9 @@ def run(at: float, step: float, pitches: list[int], velocity: int, grow: int) ->
 # E flat, F, G: the home chord arrives with the card.
 def bronze() -> list[Part]:
     b = BEATS[Tier.BRONZE]
+    half = b.hit / 2
     return [
-        Part(STRINGS, 96, 54, 75, chord(0, [51, 58, 63], 70, 0.38) + chord(0.4, [53, 60, 65], 76, 0.38)
+        Part(STRINGS, 96, 54, 75, chord(0, [51, 58, 63], 70, half) + chord(half, [53, 60, 65], 76, half)
              + chord(b.hit, [55, 62, 67], 96, 1.3), (0, b.hit, 50)),
         Part(HORN, 104, 80, 70, chord(b.hit, [55, 62], 100, 1.2)),
         Part(HARP, 100, 44, 80, chord(b.hit, [67, 71, 74], 88, 1.5, 0.02)),
@@ -65,11 +66,12 @@ def bronze() -> list[Part]:
 
 def silver() -> list[Part]:
     b = BEATS[Tier.SILVER]
+    half = b.hit / 2
     return [
-        Part(STRINGS, 102, 50, 82, chord(0, [51, 58, 63, 67], 76, 0.43) + chord(0.45, [53, 60, 65, 69], 84, 0.43)
+        Part(STRINGS, 102, 50, 82, chord(0, [51, 58, 63, 67], 76, half) + chord(half, [53, 60, 65, 69], 84, half)
              + chord(b.hit, [55, 62, 67, 71, 74], 106, 1.7), (0, b.hit, 45)),
-        Part(HORN, 108, 80, 78, chord(0.45, [65, 69], 80, 0.4) + chord(b.hit, [55, 62, 67], 108, 1.5)),
-        Part(HARP, 100, 40, 88, run(0.45, 0.055, [60, 65, 69, 72, 77, 81, 84], 66, 3) + chord(b.hit, [79, 83, 86], 86, 1.8, 0.025)),
+        Part(HORN, 108, 80, 78, chord(half, [65, 69], 80, half) + chord(b.hit, [55, 62, 67], 108, 1.5)),
+        Part(HARP, 100, 40, 88, run(b.hit - 0.45, 0.055, [60, 65, 69, 72, 77, 81, 84], 66, 3) + chord(b.hit, [79, 83, 86], 86, 1.8, 0.025)),
         Part(TUBULAR_BELLS, 84, 88, 100, [(b.hit, 79, 84, 2.0)]),
         Part(TIMPANI, 118, 64, 50, [(b.hit, 43, 112, 1.5)]),
         Part(DRUMS, 84, 64, 75, [(b.hit, KICK, 100, 0.5)]),
@@ -78,16 +80,17 @@ def silver() -> list[Part]:
 
 def gold() -> list[Part]:
     b = BEATS[Tier.GOLD]
+    half = b.hit / 2
     return [
-        Part(STRINGS, 105, 50, 85, chord(0, [51, 58, 63, 67], 82, 0.52) + chord(0.55, [53, 60, 65, 69], 92, 0.5)
+        Part(STRINGS, 105, 50, 85, chord(0, [51, 58, 63, 67], 82, half) + chord(half, [53, 60, 65, 69], 92, half)
              + chord(b.hit, [55, 62, 67, 71, 74, 79], 115, 1.9), (0, b.hit, 45)),
-        Part(HORN, 112, 80, 80, chord(0, [63, 67], 78, 0.5) + chord(0.55, [65, 69], 90, 0.5)
+        Part(HORN, 112, 80, 80, chord(0, [63, 67], 78, half) + chord(half, [65, 69], 90, half)
              + chord(b.hit, [55, 62, 67, 71], 116, 1.7)),
         Part(BRASS, 102, 64, 70, chord(b.hit, [67, 71, 74], 118, 1.2)),
-        Part(HARP, 96, 40, 90, run(0.55, 0.06, [60, 65, 69, 72, 77, 81, 84, 89], 70, 3)
+        Part(HARP, 96, 40, 90, run(b.hit - 0.55, 0.06, [60, 65, 69, 72, 77, 81, 84, 89], 70, 3)
              + chord(b.hit, [79, 83, 86, 91], 84, 2.0, 0.03)),
         Part(TUBULAR_BELLS, 78, 90, 100, [(b.hit, 79, 88, 2.4), (b.hit, 67, 70, 2.4)]),
-        Part(TIMPANI, 122, 64, 52, [(0.55, 41, 70, 0.4), (0.8, 41, 76, 0.2), (0.9, 41, 84, 0.2), (1.0, 41, 94, 0.2),
+        Part(TIMPANI, 122, 64, 52, [(half, 41, 70, 0.4), (b.hit - 0.3, 41, 76, 0.2), (b.hit - 0.2, 41, 84, 0.2), (b.hit - 0.1, 41, 94, 0.2),
                                     (b.hit, 43, 120, 1.8)]),
         Part(DRUMS, 92, 64, 85, [(b.hit, CRASH, 80, 2.0), (b.hit, KICK, 100, 0.5)]),
     ]

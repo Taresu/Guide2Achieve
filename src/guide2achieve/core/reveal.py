@@ -29,9 +29,9 @@ class Beats:
 
 
 BEATS = {
-    Tier.BRONZE: Beats(0.5, 0.8, 3.8, 5.1),
-    Tier.SILVER: Beats(0.6, 0.9, 4.1, 5.5),
-    Tier.GOLD: Beats(0.8, 1.1, 4.6, 6.1),
+    Tier.BRONZE: Beats(1.1, 1.4, 4.4, 6.2),
+    Tier.SILVER: Beats(1.3, 1.6, 4.8, 6.7),
+    Tier.GOLD: Beats(1.7, 2.0, 5.5, 7.5),
 }
 
 
@@ -86,12 +86,12 @@ def toast_state(tier: Tier, t: float) -> ToastState:
 
 
 def arrival(tier: Tier, t: float) -> Arrival:
-    """The trophy grows toward the player, turns and lands at its size on the card."""
+    """The trophy grows toward the player, turns, faces them for a moment and lands at its size on the card."""
     opens, big = BEATS[tier].open, SIZE.get(tier, 1.0)
-    grow, land = ramp(t, 0, opens * 0.4), ramp(t, opens * 0.6, opens)
+    grow, land = ramp(t, 0, opens * 0.35), ramp(t, opens * 0.82, opens)
     scale = (0.5 + (big - 0.5) * ease_out(grow)) if big > 1 else 1.0
     scale += (1 - big) * ease_in(land)
-    return Arrival(scale, TURN.get(tier, 0) * (1 - ease_out(ramp(t, 0, opens))))
+    return Arrival(scale, TURN.get(tier, 0) * (1 - ease_out(ramp(t, 0, opens * 0.6))))
 
 
 def edge_light(tier: Tier, t: float) -> float:

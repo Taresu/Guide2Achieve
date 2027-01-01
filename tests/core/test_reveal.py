@@ -9,9 +9,9 @@ TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
 
 
 def test_beats_match_the_design():
-    assert BEATS[Tier.BRONZE] == Beats(0.5, 0.8, 3.8, 5.1)
-    assert BEATS[Tier.SILVER] == Beats(0.6, 0.9, 4.1, 5.5)
-    assert BEATS[Tier.GOLD] == Beats(0.8, 1.1, 4.6, 6.1)
+    assert BEATS[Tier.BRONZE] == Beats(1.1, 1.4, 4.4, 6.2)
+    assert BEATS[Tier.SILVER] == Beats(1.3, 1.6, 4.8, 6.7)
+    assert BEATS[Tier.GOLD] == Beats(1.7, 2.0, 5.5, 7.5)
 
 
 @pytest.mark.parametrize("tier", TIERS)
@@ -33,7 +33,14 @@ def test_reveal_order(tier):
 def test_trophy_returns_long_enough_to_be_seen(tier):
     b = BEATS[tier]
     whole = [t / 100 for t in range(round(b.close * 100), round(b.end * 100)) if toast_state(tier, t / 100).trophy == 1]
-    assert whole[-1] - whole[0] > 0.7
+    assert whole[-1] - whole[0] > 1.1
+
+
+def test_gold_faces_the_player_big_and_still_before_the_card_opens():
+    opens = BEATS[Tier.GOLD].open
+    still = [t / 100 for t in range(round(opens * 100))
+             if abs(arrival(Tier.GOLD, t / 100).turn) < 3 and arrival(Tier.GOLD, t / 100).scale > 1.75]
+    assert still[-1] - still[0] > 0.4
 
 
 @pytest.mark.parametrize("tier", TIERS)
