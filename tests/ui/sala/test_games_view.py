@@ -36,3 +36,27 @@ def test_cover_cache_downloads_once(tmp_path):
     p2 = c.path_for(10)
     assert p1 == p2 and p1.read_bytes() == b"JPG" and len(calls) == 1
     assert calls[0] == "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/10/header.jpg"
+
+
+def test_closing_the_platinum_does_not_leave_the_game_page(qtbot):
+    """The same B / Esc that is held to close the scene reaches the Trophy Room too."""
+    playing = [True]
+    v = GamesView(FakeIcons(), FakeCovers(), busy=lambda: playing[0])
+    qtbot.addWidget(v)
+    v.set_data(*library())
+    v.open_game(3)
+    v.handle_nav(NavAction.BACK)
+    assert v.showing_game()
+    playing[0] = False
+    v.handle_nav(NavAction.BACK)
+    assert not v.showing_game()
+
+
+def test_finished_game_can_replay_its_platinum(qtbot):
+    asked = []
+    v = GamesView(FakeIcons(), FakeCovers(), replay=asked.append)
+    qtbot.addWidget(v)
+    v.set_data(*library())
+    v.open_game(3)
+    v.panel._replay_button.click()
+    assert (asked[0].appid, asked[0].game, len(asked[0].rows)) == (3, "Completo", 2)

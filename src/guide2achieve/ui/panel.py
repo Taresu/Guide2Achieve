@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 
 from guide2achieve import strings
 from guide2achieve.app.seen_unlocks import SeenUnlocks
+from guide2achieve.core.journey import is_complete
 from guide2achieve.core.panel_model import (
     RECENT, RECENT_LIMIT, Filter, Sort, ViewItem, format_ago, format_unlock_date, is_desc_visible, is_descending,
     matches_rarity, panel_stats, view_items,
@@ -60,6 +61,8 @@ def section_text(it: ViewItem) -> str:
     got, total = it.count or (0, 0)
     pct = got * 100 // total if total else 0
     arrow = "★" if it.tier is Tier.PLATINUM else ("▸" if it.collapsed else "▾")
+    if it.tier is Tier.PLATINUM:
+        return f"{arrow}  {it.tier.label}  ·  ▶ {strings.PLATINUM_REPLAY}"
     return f"{arrow}  {it.tier.label}  {got}/{total} ({pct}%)"
 
 
@@ -359,6 +362,7 @@ class PanelWindow(MarkClicks, QWidget):
     closed = Signal()
     reveal_all_changed = Signal(bool)
     back_requested = Signal()       # embedded mode: "back" (▶/Esc) asks the owner window to leave
+    replay_requested = Signal(object)  # the PanelData of a finished game
     open_sala_requested = Signal()  # footer "Trophy Room" button
     _icon_ready = Signal(str, str)
 
@@ -446,10 +450,14 @@ class PanelWindow(MarkClicks, QWidget):
         self._footer = QLabel(strings.PANEL_FOOTER + "\n" + strings.PANEL_FOOTER_2)
         self._footer.setFont(_font(11))
         self._sala_button = QPushButton(strings.OPEN_SALA)
-        self._sala_button.setFocusPolicy(Qt.NoFocus)
-        self._sala_button.setStyleSheet(
-            "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);"
-            " border-radius: 8px; padding: 6px 10px; font-size: 13px; }")
+        self._replay_button = QPushButton("▶  " + strings.PLATINUM_REPLAY)
+        self._replay_button.setVisible(False)
+        self._replay_button.clicked.connect(self._replay)
+        for b in (self._sala_button, self._replay_button):
+            b.setFocusPolicy(Qt.NoFocus)
+            b.setStyleSheet(
+                "QPushButton { color: #eef0f6; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);"
+                " border-radius: 8px; padding: 6px 10px; font-size: 13px; }")
         self._sala_button.clicked.connect(self.open_sala_requested.emit)
         self._sala_button.setVisible(False)
         head = QHBoxLayout()
@@ -471,7 +479,7 @@ class PanelWindow(MarkClicks, QWidget):
         rarity_help.setWordWrap(True)
         rarity_help.setFont(_font(11))
         rarity_help.setStyleSheet("color: #9aa4b8;")
-        for wdg in (self._progress_text, self._tier_bar, self._tabs,
+        for wdg in (self._progress_text, self._tier_bar, self._replay_button, self._tabs,
                     self._sort, self._rarity, rarity_help, self._search, self._list, self._sala_button, self._footer):
             lay.addWidget(wdg)
         if self.embedded:
@@ -588,6 +596,7 @@ class PanelWindow(MarkClicks, QWidget):
         self._progress_text.setText(progress)
         self._tier_bar.set_stats(stats)
         self._tier_bar.show()
+        self._replay_button.setVisible(is_complete(data.rows))
         self._sala_button.setVisible(not self.embedded and not data.is_running)  # the Trophy Room is for outside games
 
     def show_message(self, text: str) -> None:
@@ -597,6 +606,7 @@ class PanelWindow(MarkClicks, QWidget):
         for wdg in (self._progress_text, self._tabs, self._sort):
             wdg.setText("")
         self._tier_bar.hide()
+        self._replay_button.hide()
         self._sala_button.setVisible(not self.embedded)
         self._model.set_items([])
         self._index = 0
@@ -764,6 +774,8 @@ class PanelWindow(MarkClicks, QWidget):
             elif it.tier is not Tier.PLATINUM:
                 self.collapsed ^= {it.tier}
                 self._rebuild()
+            else:
+                self._replay()
         elif not is_desc_visible(it.row, self.revealed, self.reveal_all):
             api = it.row.api_name
             self.revealed.add(api)
@@ -771,6 +783,10 @@ class PanelWindow(MarkClicks, QWidget):
             QTimer.singleShot(self._reveal_ms, self, lambda: self._hide_again(api))  # dies with the window
         else:
             self.open_card(it.row)
+
+    def _replay(self) -> None:
+        if self._data is not None and is_complete(self._data.rows):
+            self.replay_requested.emit(self._data)
 
     def _on_click(self, index) -> None:
         if not index.isValid():

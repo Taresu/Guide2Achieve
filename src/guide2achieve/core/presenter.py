@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -24,6 +25,7 @@ class TrophyNotification:
     key: str = ""   # the achievement: its API name or the file name of its picture
     percent: float | None = None  # of players who have it
     journey: Journey | None = None  # on the Platinum: the story of the game
+    stay: float | None = None  # on the Platinum: seconds until it leaves alone; None waits for the player
 
 
 def _rarity_detail(pct: float | None) -> str:
@@ -42,12 +44,16 @@ def build_trophy(ev: UnlockEvent, percentages: dict[str, float], lang: str,
 
 
 def build_platinum(ev: PlatinumEvent, game_name: str,
-                   percentages: dict[str, float], journey: Journey | None = None) -> TrophyNotification:
+                   percentages: dict[str, float], journey: Journey | None = None, won_at: int | None = None,
+                   stay: float | None = None) -> TrophyNotification:
+    """`won_at`: when it was earned, for one shown again."""
     parts = [strings.PLATINUM_COUNT.format(n=ev.total)]
+    if won_at:
+        parts.insert(0, strings.PLATINUM_WON.format(date=datetime.fromtimestamp(won_at).strftime(strings.DATE_FORMAT)))
     if percentages:
         parts.append(strings.PLATINUM_RARITY.format(pct=format_percent(min(percentages.values()))))
     return TrophyNotification("platinum", strings.PLATINUM_TITLE, game_name,
-                              strings.DETAIL_SEP.join(parts), Tier.PLATINUM, None, ev.appid, journey=journey)
+                              strings.DETAIL_SEP.join(parts), Tier.PLATINUM, None, ev.appid, journey=journey, stay=stay)
 
 
 def build_summary(items: list[TrophyNotification]) -> TrophyNotification:

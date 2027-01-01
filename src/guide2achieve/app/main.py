@@ -24,6 +24,7 @@ from guide2achieve.app.restart import is_restart, restart_app
 from guide2achieve.app.settings import Settings, cache_dir, config_dir
 from guide2achieve.app.startup_trace import record_startup_stage
 from guide2achieve.app.update_manager import UpdateManager
+from guide2achieve.app.platinum_surprise import FILE_NAME as PLATINUMS_FILE, STAY, PlatinumSurprise, SeenPlatinums
 from guide2achieve.app.seen_unlocks import FILE_NAME, SeenUnlocks
 from guide2achieve.app.tray import Tray, no_update_note, should_announce_running, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
@@ -159,8 +160,11 @@ def main() -> int:
                                progress_map=progress_map, manual=manual)
 
     def story_of(appid: int):
+        return tell(load_game(appid, False))
+
+    def tell(game):
         """In the controller's thread: reads Steam's files and may download three pictures."""
-        game, sessions, icons = load_game(appid, False), game_sessions(root, appid), IconCache(cdir)
+        appid, sessions, icons = game.appid, game_sessions(root, game.appid), IconCache(cdir)
         minutes = playtime_minutes(root, user.account_id, appid, sessions.open_since if sessions else None)
         return game.game, build_journey(game.rows, minutes, sessions, lambda icon: icons.path_for(appid, icon))
 
@@ -168,8 +172,28 @@ def main() -> int:
         picked = pick_appid(sdir, user.account_id, [appid for appid, _start in reversed(running_games())])
         return picked[0] if picked is not None else None
 
+    def replay(game) -> None:
+        """Asked for by the player: with what is on screen, as the Trophy Room knows games this computer doesn't."""
+        if panel.isVisible():  # back to the game: the button that closes the Platinum would close the panel too
+            panel.close_panel()
+        controller.replay(game.appid, lambda: tell(game))
+
+    seen_platinums = SeenPlatinums(cdir / PLATINUMS_FILE)
+    queue.platinum_shown.connect(seen_platinums.mark)
+
+    def surprise_on() -> bool:
+        return settings.platinum_surprise and settings.notifications_enabled
+
+    def surprise(appid: int) -> None:
+        if surprise_on() and not seen_platinums.has(appid):
+            controller.replay(appid, lambda: story_of(appid), stay=STAY)
+
+    opened_games = PlatinumSurprise(running_games, wanted=lambda: surprise_on() and queue.current is None)
+    opened_games.due.connect(surprise)
+
     seen = SeenUnlocks(cdir / FILE_NAME)
     panel = PanelWindow(IconCache(cdir), manual=manual, seen=seen)
+    panel.replay_requested.connect(replay)
     pauser = GamePauser(settings.pause_key, enabled=settings.pause_game, hold_ms=settings.pause_hold_ms)
     sala_box: dict = {}  # SalaWindow is created only when first opened
 
@@ -215,7 +239,7 @@ def main() -> int:
             ctx = SalaContext(user=user, sdir=sdir, root=root, lang=lang, rarity=rarity, icons=IconCache(cdir),
                               covers=covers, gamepad=gamepad, settings=settings, save=save, key_path=key_path(),
                               avatars=AvatarCache(cdir), progress_map=progress_map, manual=manual, seen=seen,
-                              about=open_about)
+                              about=open_about, replay=replay, platinum_on=queue.has_platinum)
             sala_box["w"] = SalaWindow(ctx)
         return sala_box["w"]
 
@@ -272,9 +296,11 @@ def main() -> int:
         tray.announce_running()
     record_startup_stage("tray_shown" if QSystemTrayIcon.isSystemTrayAvailable() else "tray_shown_but_no_system_tray")
     updates.start()
+    opened_games.start()
     app.aboutToQuit.connect(gamepad.stop)
     app.aboutToQuit.connect(hotkey.stop)
     app.aboutToQuit.connect(queue.shutdown)
+    app.aboutToQuit.connect(opened_games.stop)
     app.aboutToQuit.connect(panel_ctl.shutdown)
     app.aboutToQuit.connect(controller.shutdown)
     app.aboutToQuit.connect(lock.unlock)

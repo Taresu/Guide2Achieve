@@ -66,6 +66,8 @@ class SalaContext:
     manual: object = None   # ManualProgress; None = no manual counts
     seen: object = None     # SeenUnlocks shared with the panel; None = memory only
     about: Callable[[], None] | None = None  # opens the About window
+    replay: Callable[[object], None] | None = None  # shows the Platinum of a PanelData
+    platinum_on: Callable[[], bool] = lambda: False  # a Platinum is on screen
 
 
 class _KeyCard(QFrame):
@@ -176,7 +178,7 @@ class SalaWindow(QMainWindow):
         self.recent = RecentView(ctx.icons)
         self.next = NextView(ctx.icons, ctx.covers)
         self.missing = MissingView(ctx.icons)
-        self.games = GamesView(ctx.icons, ctx.covers, seen=ctx.seen)
+        self.games = GamesView(ctx.icons, ctx.covers, seen=ctx.seen, replay=ctx.replay, busy=ctx.platinum_on)
         self.friends = FriendsView(ctx.icons, ctx.covers, ctx.avatars, self._friends_feed)
         self.compare = CompareView(ctx.icons, ctx.covers, ctx.avatars, self._compare_feed)
         for page in (self.overview, self.recent, self.next, self.missing, self.games, self.friends, self.compare):

@@ -2,6 +2,11 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
+## Unreleased
+
+- **Replay the Platinum** of a finished game, from the panel or the game's page in the Trophy Room, with the day it was earned.
+- A game finished before you had the app shows its Platinum once, about 30 seconds after you open it, and leaves by itself after 20. It can be turned off in the tray menu.
+
 ## 0.4.1 — pre-release
 
 - Security: updating or restarting the app no longer loads Python files, or `uv`, from the folder the app was opened in.

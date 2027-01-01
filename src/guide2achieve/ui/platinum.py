@@ -115,6 +115,8 @@ class PlatinumScene(Overlay):
         if self._left is not None:
             if self.t >= self._left + PLATINUM_CLOSE:
                 self._done()
+        elif self.n.stay is not None and self.t >= self.n.stay:  # the player didn't ask for this one
+            self.request_close()
         elif self.t >= self._fallback and not self._reachable():  # never stuck on the screen
             self.request_close()
 

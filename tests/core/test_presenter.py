@@ -80,3 +80,13 @@ def test_summary_opens_the_rarest_of_them():
     s = build_summary([trophy(Tier.BRONZE, 60.0, key="A"), trophy(Tier.GOLD, 2.0, 11, "B"), trophy(Tier.GOLD, 4.0, key="C"),
                        trophy(Tier.BRONZE, None, key="D")])
     assert (s.appid, s.key) == (11, "B")
+
+
+def test_replayed_platinum_tells_when_it_was_earned():
+    from guide2achieve.core.detector import PlatinumEvent
+    from guide2achieve.core.presenter import build_platinum
+
+    n = build_platinum(PlatinumEvent(10, 3), "Game", {}, won_at=1798818927, stay=20)
+    assert n.detail.startswith("Earned on ") and "3/3 achievements" in n.detail and n.stay == 20
+    live = build_platinum(PlatinumEvent(10, 3), "Game", {})
+    assert live.detail == "3/3 achievements" and live.stay is None

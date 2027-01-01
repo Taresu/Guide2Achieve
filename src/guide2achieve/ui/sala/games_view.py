@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QAbstractListModel, QModelIndex, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import (
@@ -102,8 +104,10 @@ class _Delegate(QStyledItemDelegate):
 class GamesView(QWidget):
     view_changed = Signal()  # a game was opened or closed
 
-    def __init__(self, icons, covers, seen=None) -> None:
+    def __init__(self, icons, covers, seen=None, replay=None, busy: Callable[[], bool] = lambda: False) -> None:
+        """`replay`: shows a finished game's Platinum; `busy`: one is on screen, and the keys that close it arrive here too."""
         super().__init__()
+        self._busy = busy
         self.setStyleSheet(STYLE)
         self.covers = IconLoader(CoverIcons(covers), COVER.width())
         self.sort: Sort = "percent"
@@ -144,7 +148,9 @@ class GamesView(QWidget):
         self._grid.clicked.connect(self._on_click)
         gl.addWidget(self._grid, 1)
         self.panel = PanelWindow(icons, embedded=True, seen=seen)
-        self.panel.back_requested.connect(self.show_grid)
+        self.panel.back_requested.connect(lambda: None if self._busy() else self.show_grid())
+        if replay is not None:
+            self.panel.replay_requested.connect(replay)
         self._stack.addWidget(grid_page)
         self._stack.addWidget(self.panel)
         self._stack.currentChanged.connect(lambda _i: self.view_changed.emit())

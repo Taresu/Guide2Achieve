@@ -863,3 +863,33 @@ def test_achievement_is_found_by_name_or_by_either_picture(qtbot):
         w.close_card()
         w.show_achievement(key)
         assert w.card_row.api_name == row.api_name
+
+
+def finished(**kw):
+    from dataclasses import replace
+
+    d = data()
+    return replace(d, rows=[replace(r, unlocked_at=5) for r in d.rows], **kw)
+
+
+def test_replay_button_only_on_finished_games(qtbot):
+    w = make(qtbot)
+    assert w._replay_button.isHidden()
+    w.show_data(finished())
+    assert not w._replay_button.isHidden()
+    w.update_data(data())  # new achievements arrived
+    assert w._replay_button.isHidden()
+    w.show_data(finished())
+    w.show_message("nothing")
+    assert w._replay_button.isHidden()
+
+
+def test_replay_by_the_button_or_the_platinum_row(qtbot):
+    w, asked = make(qtbot), []
+    w.replay_requested.connect(asked.append)
+    game = finished()
+    w.show_data(game)
+    w._replay_button.click()
+    w._index = next(i for i, it in enumerate(w.items()) if it.kind == "section" and it.tier.value == "platinum")
+    w.handle_nav(NavAction.CONFIRM)  # how a controller reaches it
+    assert asked == [game, game]

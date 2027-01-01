@@ -205,3 +205,30 @@ def test_no_x_when_it_takes_no_clicks(scene):
     with_x, without = scene(), scene()
     with_x.accept_clicks()
     assert image(with_x, 6.5) != image(without, 6.5)
+
+
+def test_surprise_leaves_alone_even_with_a_controller(qtbot):
+    from dataclasses import replace
+
+    w = PlatinumScene(replace(note(), stay=20.0), 50, Pad(["js0"]), keyboard=False)
+    qtbot.addWidget(w)
+    with qtbot.waitSignal(w.finished, timeout=3000):
+        w.start()
+    assert 20 < w.t < 28
+
+
+def test_queue_tells_which_platinum_was_shown(qtbot):
+    from dataclasses import replace
+
+    q, shown = NotificationQueue(speed=50, keyboard=False), []
+    q.platinum_shown.connect(shown.append)
+    assert not q.has_platinum()
+    q.enqueue(TrophyNotification("trophy", "T", "", "", Tier.BRONZE, None, 9, "A"))
+    q.enqueue(replace(note(), appid=10, stay=20.0))
+    assert shown == [] and q.has_platinum()  # waiting is not seen
+    qtbot.waitUntil(lambda: shown == [10], timeout=4000)
+    assert q.has_platinum()
+    qtbot.waitUntil(lambda: q.current is None and not q.has_platinum(), timeout=4000)
+    q.enqueue(replace(note(), stay=20.0))  # a test: of no game
+    assert shown == [10]
+    qtbot.waitUntil(lambda: q.current is None, timeout=4000)

@@ -26,6 +26,7 @@ class Settings:
     volume: float = 0.8
     vibration_enabled: bool = True
     click_details: bool = True  # clicking a notification opens the achievement
+    platinum_surprise: bool = True  # a game finished before the app shows its Platinum once, when opened
     first_run_done: bool = False
     privacy_notice_seen: bool = False
     autostart: bool = False

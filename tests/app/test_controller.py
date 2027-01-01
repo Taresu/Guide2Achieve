@@ -13,6 +13,9 @@ class FakeQueue:
     def enqueue(self, n):
         self.items.append(n)
 
+    def has_platinum(self):
+        return False
+
 
 class FakeRarity:
     def __init__(self, data):
@@ -110,3 +113,51 @@ def test_platinum_test_tells_the_story_of_a_real_game(qtbot):
     c.demo_platinum(lambda: None)  # no game yet: the plain sample
     qtbot.waitUntil(lambda: len(q.items) == 2, timeout=2000)
     assert q.items[1].kind == "platinum" and q.items[1].journey is None
+
+
+DONE = Journey(3, 60, 2, None, (), ("First", 1782355156), ("Last", 1798818927), total=3)
+
+
+def test_replay_shows_the_platinum_of_a_finished_game(qtbot):
+    q = FakeQueue()
+    c = Controller(q, FakeRarity({"A": 4.1}), FakeIcons(), "english", enabled=False)  # asked for: plays even with them off
+    c.replay(10, lambda: ("Cookie", DONE))
+    qtbot.waitUntil(lambda: len(q.items) == 1, timeout=2000)
+    n = q.items[0]
+    assert (n.kind, n.appid, n.headline, n.journey, n.stay) == ("platinum", 10, "Cookie", DONE, None)
+    assert n.detail.startswith("Earned on ") and "3/3" in n.detail
+
+
+def test_replay_without_dates_leaves_the_day_out(qtbot):
+    q = FakeQueue()
+    c = Controller(q, FakeRarity({}), FakeIcons(), "english")
+    c.replay(10, lambda: ("Cookie", Journey(3, None, None, None, (), None, None, total=3)), stay=20)
+    qtbot.waitUntil(lambda: len(q.items) == 1, timeout=2000)
+    assert q.items[0].detail == "3/3 achievements" and q.items[0].stay == 20
+
+
+def test_replay_of_an_unfinished_or_unreadable_game_shows_nothing(qtbot):
+    from dataclasses import replace
+
+    def broken():
+        raise OSError("gone")
+    q = FakeQueue()
+    c = Controller(q, FakeRarity({}), FakeIcons(), "english")
+    for source in (lambda: ("Cookie", replace(DONE, total=4)), lambda: ("Cookie", None), broken):
+        c.replay(10, source)
+        qtbot.wait(60)
+    assert q.items == []
+    c.replay(10, lambda: ("Cookie", DONE))  # and the next request still works
+    qtbot.waitUntil(lambda: len(q.items) == 1, timeout=2000)
+
+
+def test_replay_asked_twice_plays_once(qtbot):
+    q = FakeQueue()
+    q.has_platinum = lambda: bool(q.items)
+    c = Controller(q, FakeRarity({}), FakeIcons(), "english")
+    for _ in range(3):
+        c.replay(10, lambda: ("Cookie", DONE))
+    qtbot.waitUntil(lambda: bool(q.items), timeout=2000)
+    c.replay(10, lambda: ("Cookie", DONE))
+    qtbot.wait(100)
+    assert len(q.items) == 1

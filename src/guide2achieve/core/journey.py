@@ -29,6 +29,15 @@ class Journey:
     rarest: tuple[Rare, ...]
     first: tuple[str, int] | None
     last: tuple[str, int] | None
+    total: int = 0        # achievements the game has
+
+    @property
+    def complete(self) -> bool:
+        return 0 < self.total == self.unlocked
+
+
+def is_complete(rows: list[AchievementRow]) -> bool:
+    return bool(rows) and all(r.unlocked_at is not None for r in rows)
 
 
 def build_journey(rows: list[AchievementRow], minutes: int | None, sessions: Sessions | None,
@@ -45,4 +54,4 @@ def build_journey(rows: list[AchievementRow], minutes: int | None, sessions: Ses
     return Journey(len(won), minutes or None, days, sessions.count if covered else None,
                    tuple(Rare(r.name, r.percent, icon_for(r.icon)) for r in rarest),
                    (first.name, first.unlocked_at) if dated else None,
-                   (last.name, last.unlocked_at) if len(dated) > 1 else None)
+                   (last.name, last.unlocked_at) if len(dated) > 1 else None, len(rows))

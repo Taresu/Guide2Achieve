@@ -23,6 +23,7 @@ def _label(ev) -> str:
 
 class Controller(QObject):
     _ready = Signal(object)
+    _replay_ready = Signal(object)
 
     def __init__(self, queue, rarity, icons, lang: str, enabled: bool = True,
                  name_for: Callable[[int], str] = lambda appid: f"App {appid}",
@@ -38,6 +39,8 @@ class Controller(QObject):
         # a single worker: event order is preserved
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="g2a-fetch")
         self._ready.connect(self._queue.enqueue)
+        self._replaying = False
+        self._replay_ready.connect(self._on_replay)
 
     def set_enabled(self, b: bool) -> None:
         self.enabled = bool(b)
@@ -77,6 +80,30 @@ class Controller(QObject):
                 log.warning("no game for the test", exc_info=True)
             self._ready.emit(n)
         self._pool.submit(build)
+
+    def replay(self, appid: int, source: Callable[[], tuple[str, Journey | None]], stay: float | None = None) -> None:
+        """The Platinum of a game already finished; nothing if it isn't, or while another Platinum is shown."""
+        if self._replaying or self._queue.has_platinum():
+            return
+        self._replaying = True
+
+        def build() -> None:
+            n = None
+            try:
+                game, journey = source()
+                if journey is not None and journey.complete:
+                    last = journey.last or journey.first
+                    n = build_platinum(PlatinumEvent(appid, journey.total), game, self._percentages(appid), journey,
+                                       last[1] if last else None, stay)
+            except Exception:
+                log.warning("no Platinum to replay: app=%s", appid, exc_info=True)
+            self._replay_ready.emit(n)
+        self._pool.submit(build)
+
+    def _on_replay(self, n) -> None:
+        self._replaying = False
+        if n is not None:
+            self._queue.enqueue(n)
 
     def _build(self, ev) -> None:
         try:

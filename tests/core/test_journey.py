@@ -42,3 +42,15 @@ def test_what_is_unknown_is_left_out():
 def test_one_sitting_is_one_day_with_no_first_and_last_when_alone():
     j = build_journey(rows([TIMES[0]]), 30, None, lambda icon: None)
     assert j.days == 1 and j.first is not None and j.last is None
+
+
+def test_complete_only_with_every_achievement():
+    from guide2achieve.core.journey import build_journey, is_complete
+    from dataclasses import replace
+    from tests.helpers import rows3
+
+    won = [replace(r, unlocked_at=5) for r in rows3()]
+    assert is_complete(won) and build_journey(won, None, None, lambda i: None).complete
+    almost = [*won[:-1], replace(won[-1], unlocked_at=None)]
+    assert not is_complete(almost) and not build_journey(almost, None, None, lambda i: None).complete
+    assert not is_complete([])

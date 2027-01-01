@@ -261,3 +261,12 @@ def test_trophies_in_the_test_menu_are_no_taller_than_the_words(qtbot):
     tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), pictures=lambda: [])
     for act in tray.test_actions.values():
         assert act.icon().pixmap(20, 20).height() == 16  # desktops ask for 20 or more; the trophy fills 3/4 of it
+
+
+def test_platinum_surprise_option_is_saved(qtbot):
+    settings, saved = Settings(), []
+    tray = Tray(settings, lambda: saved.append(1), _Stub(), _Stub(), _Stub())
+    act = next(a for a in tray._menu.actions() if a.text() == "Show the Platinum when opening a finished game")
+    assert act.isChecked()
+    act.trigger()
+    assert settings.platinum_surprise is False and saved == [1]

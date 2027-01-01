@@ -122,6 +122,8 @@ Want to know more about a trophy that just popped? Click its card, or use the pa
 
 **The Platinum** waits for you: it tells the hours you played, the days from the first achievement to the last, your rarest achievements and how many times you opened the game, then stays until you hold **B / ○** or **Esc** for a second, or click its ✕. Without a controller or a keyboard the app can listen to, it closes by itself after 30 seconds. All of it comes from Steam's files on your computer. Steam keeps no count of openings, so that number comes from its local log and only appears when the log covers the whole journey.
 
+Finished a game before you had the app? Its Platinum shows once, about 30 seconds after you open the game, and leaves by itself after 20 (the tray menu can turn this off). To see it again whenever you want, use **Replay the Platinum** in the panel or on the game's page in the Trophy Room.
+
 Notifications use the Steam files already on your computer and don't need a Steam Web API key. The app also downloads public achievement percentages and icons from Steam. A key is optional: it lets the Trophy Room retrieve your profile, games and achievement progress through the Steam Web API, subject to your Steam privacy settings.
 
 **Updates:** installed with the command above (or from a zip through `uv`), the app checks GitHub and offers **Update to … and restart** in the tray menu. Under **Updates** you pick **Releases** or **Test builds** (the latest commit of a branch, checked every 15 minutes). An install from a branch zip follows that branch's test builds. A source checkout (`uv run`, `uv tool install --editable`) and the Windows portable build never update themselves.

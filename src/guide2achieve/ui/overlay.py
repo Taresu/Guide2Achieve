@@ -20,6 +20,7 @@ RECENT = 10.0  # seconds a trophy that left can still be opened by the panel's s
 
 class NotificationQueue(QObject):
     opened = Signal(int, str)  # a click: the game and the achievement
+    platinum_shown = Signal(int)  # the game
 
     def __init__(self, sound=None, speed: float = 1.0, rumble=None, gamepad=None, keyboard: bool = True) -> None:
         super().__init__()
@@ -47,6 +48,11 @@ class NotificationQueue(QObject):
 
     def pending(self) -> int:
         return len(self._items)
+
+    def has_platinum(self) -> bool:
+        """On screen or waiting."""
+        shown = [self.current.n] if self.current is not None else []
+        return any(n.kind == "platinum" for n in (*shown, *self._items))
 
     def _since_last(self) -> float:
         return self._last_clock.elapsed() / 1000
@@ -97,6 +103,8 @@ class NotificationQueue(QObject):
         if self._sound is not None:
             self._sound.play(n.tier.value)
         w.start()
+        if n.kind == "platinum" and n.appid:
+            self.platinum_shown.emit(n.appid)
 
     def _on_farewell(self) -> None:
         if self._sound is not None:
