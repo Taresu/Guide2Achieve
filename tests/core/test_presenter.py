@@ -8,18 +8,18 @@ from guide2achieve.core.tiers import Tier
 def test_trophy_silver_very_rare(defA):
     n = build_trophy(UnlockEvent(10, defA, "A", 1), {"A": 12.4}, "english", Path("/i.jpg"))
     assert (n.kind, n.headline, n.title) == ("trophy", "", "Elden Lord")
-    assert n.tier is Tier.SILVER and n.detail == "Silver · Very rare · 12.4%"
+    assert n.tier is Tier.SILVER and n.detail == "Very rare · 12.4%"
     assert n.icon_path == Path("/i.jpg")
 
 
 def test_trophy_gold_legendary(defA):
     n = build_trophy(UnlockEvent(10, defA, "A", 1), {"A": 0.8}, "english", None)
-    assert n.tier is Tier.GOLD and n.detail == "Gold · Legendary · 0.8%"
+    assert n.tier is Tier.GOLD and n.detail == "Legendary · 0.8%"
 
 
 def test_no_rarity_is_bronze_without_band(defA):
     n = build_trophy(UnlockEvent(10, defA, "A", 1), {}, "english", None)
-    assert n.tier is Tier.BRONZE and n.detail == "Bronze"
+    assert n.tier is Tier.BRONZE and n.detail == "Unknown rarity"  # the same words as the side panel
 
 
 def test_missing_schema_uses_api_name():
@@ -42,4 +42,4 @@ def test_demo_covers_every_tier_with_a_matching_rarity():
     demos = [demo_notification(t) for t in Tier]
     assert [(d.kind, d.tier) for d in demos] == [
         ("trophy", Tier.BRONZE), ("trophy", Tier.SILVER), ("trophy", Tier.GOLD), ("platinum", Tier.PLATINUM)]
-    assert demos[2].detail == "Gold · Legendary · 0.8%"
+    assert demos[2].detail == "Legendary · 0.8%"

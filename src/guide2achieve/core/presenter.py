@@ -22,8 +22,9 @@ class TrophyNotification:
 
 
 def _rarity_detail(pct: float | None) -> str:
+    """The same words as the side panel; the tier is already told by the trophy."""
     band = band_for(pct)
-    parts = [tier_for(pct).label, band.label if band else "", format_percent(pct) if pct is not None else ""]
+    parts = [band.label if band else strings.RARITY_UNKNOWN, format_percent(pct) if pct is not None else ""]
     return strings.DETAIL_SEP.join(p for p in parts if p)
 
 
