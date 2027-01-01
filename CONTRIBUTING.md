@@ -40,6 +40,6 @@ Versions follow [SemVer 2.0.0](https://semver.org/). While the version is `0.y.z
 
 ## License and assets
 
-Only contribute content you have the right to share under the applicable license. The code and the project's original icons use MIT.
+Only contribute content you have the right to share under the applicable license. The code, icons and sounds use the GNU GPL, version 3 only (`GPL-3.0-only`), and by sending a contribution you agree to license it the same way; you keep your copyright. The name and the logo follow [TRADEMARK.md](TRADEMARK.md).
 
 To report a security issue, follow the private process in [SECURITY.md](SECURITY.md).

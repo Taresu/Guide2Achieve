@@ -3,7 +3,8 @@ name = "guide2achieve"
 version = "0.4.1"
 description = "Trophy notifications, a game panel and a Trophy Room for your Steam achievements on Linux."
 readme = "README.md"
-license = "MIT"
+license = "GPL-3.0-only"
+license-files = ["LICENSE", "TRADEMARK.md"]
 requires-python = ">=3.13"
 dependencies = [
     "pynput>=1.7",

@@ -72,6 +72,8 @@ jobs:
           --collect-submodules guide2achieve
           --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32
           tools/windows_entry.py
+      - name: Add the license to the package
+        run: Copy-Item LICENSE, TRADEMARK.md dist/Guide2Achieve/
       - name: Smoke test packaged executable
         shell: pwsh
         run: |

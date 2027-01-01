@@ -6,7 +6,7 @@
   <a href="https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml"><img src="https://github.com/Taresu/Guide2Achieve/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
   <a href="https://github.com/Taresu/Guide2Achieve/releases"><img src="https://img.shields.io/github/v/release/Taresu/Guide2Achieve?include_prereleases&sort=semver&label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platform-Linux%20%28X11%29%20%C2%B7%20Windows%20%28experimental%29-5b6ee1" alt="Platform: Linux with X11, Windows (experimental)">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Taresu/Guide2Achieve" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Taresu/Guide2Achieve" alt="License: GPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -348,6 +348,10 @@ Thank you to everyone who tests Guide2Achieve and helps make it better! Testers 
 
 ## 📄 License
 
-[MIT](LICENSE). Code, trophy icons and sounds are original. Dependencies have their own licenses. Guide2Achieve is an independent project, not affiliated with Valve or Sony.
+Copyright © 2026 Thales Salata. Guide2Achieve is free software under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`): you can use, change and share it, and versions you distribute must stay open under the same license. It comes with no warranty.
+
+The name "Guide2Achieve" and its logo are not covered by that license: see [TRADEMARK.md](TRADEMARK.md). Versions up to 0.4.1 were released under MIT and stay that way.
+
+Code, trophy icons and sounds are original, with the [credits](src/guide2achieve/assets/sounds/CREDITS.md) of the instruments. Dependencies have their own licenses. Guide2Achieve is an independent project, not affiliated with Valve or Sony.
 
 <p align="center"><br><img src="docs/media/readme-trophy.png" width="380" alt="You earned a trophy: Lore Keeper. Read the whole README. Gold, ultra rare, 0.4%"></p>
