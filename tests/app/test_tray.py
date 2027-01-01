@@ -205,3 +205,33 @@ def test_vibration_toggle_updates_settings_and_rumble(qtbot):
     assert act.isChecked()
     act.trigger()
     assert s.vibration_enabled is False and rumble.enabled is False and saved
+
+
+def _picture(path, color):
+    from PySide6.QtGui import QColor, QImage
+
+    img = QImage(64, 64, QImage.Format_RGB32)
+    img.fill(QColor(color))
+    img.save(str(path))
+    return path
+
+
+def test_test_trophies_show_an_achievement_picture_in_color(qtbot, tmp_path):
+    from guide2achieve.core.tiers import Tier
+
+    shown = []
+    queue = type("Q", (_Stub,), {"enqueue": lambda self, n: shown.append(n)})()
+    locked, won = _picture(tmp_path / "gray.png", "#777777"), _picture(tmp_path / "color.png", "#c03020")
+    tray = Tray(Settings(), lambda: None, _Stub(), queue, _Stub(), pictures=lambda: [locked, won])
+    for tier in (Tier.BRONZE, Tier.PLATINUM):
+        tray.test_actions[tier].trigger()
+    assert [n.icon_path for n in shown] == [won, None]  # a platinum is the trophy itself
+
+
+def test_test_trophies_work_before_any_picture_was_downloaded(qtbot):
+    from guide2achieve.core.tiers import Tier
+
+    shown = []
+    queue = type("Q", (_Stub,), {"enqueue": lambda self, n: shown.append(n)})()
+    Tray(Settings(), lambda: None, _Stub(), queue, _Stub(), pictures=lambda: []).test_actions[Tier.GOLD].trigger()
+    assert shown[0].icon_path is None

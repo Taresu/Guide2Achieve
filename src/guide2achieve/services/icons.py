@@ -28,6 +28,9 @@ class IconCache:
             return None
         return path
 
+    def downloaded(self) -> list[Path]:
+        return sorted(self._dir.glob("*/*.*"))
+
 
 COVER_URL = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appid}/header.jpg"
 

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-import webbrowser
+import random
 import sys
+import webbrowser
+from pathlib import Path
 
-from PySide6.QtGui import QAction, QActionGroup, QCursor, QIcon
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QActionGroup, QCursor, QIcon, QImage
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from guide2achieve import strings
@@ -32,10 +35,21 @@ def no_update_note() -> str:
     return strings.UPDATE_PORTABLE if getattr(sys, "frozen", False) else strings.UPDATE_DEV
 
 
+def sample_picture(paths: list[Path], tries: int = 30) -> Path | None:
+    """A random achievement picture in color: the gray ones are of locked achievements."""
+    for path in random.sample(paths, min(tries, len(paths))):
+        dot = QImage(str(path)).scaled(8, 8, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+        if not dot.isNull() and max(dot.pixelColor(x, y).hsvSaturation() for x in range(8) for y in range(8)) > 60:
+            return path
+    return None
+
+
 class Tray:
     def __init__(self, settings: Settings, save, controller, queue, sound,
                  open_panel=None, record_combo=None, pauser=None, restart=None,
-                 open_sala=None, open_key=None, updates=None, clear_local_data=None, about=None, rumble=None) -> None:
+                 open_sala=None, open_key=None, updates=None, clear_local_data=None, about=None, rumble=None,
+                 pictures=lambda: []) -> None:
+        self._pictures = pictures
         self._rumble = rumble
         self._pauser = pauser
         self._settings = settings
@@ -69,7 +83,7 @@ class Tray:
         self.test_actions: dict[Tier, QAction] = {}
         for tier in Tier:
             act = test_menu.addAction(QIcon(trophy_pixmap(tier, 32)), tier.label)
-            act.triggered.connect(lambda _on=False, t=tier: self._queue.enqueue(demo_notification(t)))
+            act.triggered.connect(lambda _on=False, t=tier: self._test(t))
             self.test_actions[tier] = act
         menu.addSeparator()
         self._check(menu, strings.MENU_AUTOSTART, is_autostart(), self._toggle_autostart)
@@ -186,6 +200,9 @@ class Tray:
         self._save()
         if self._restart is not None:
             self._restart()
+
+    def _test(self, tier: Tier) -> None:
+        self._queue.enqueue(demo_notification(tier, sample_picture(self._pictures())))
 
     def _toggle_notifications(self, on: bool) -> None:
         self._settings.notifications_enabled = on

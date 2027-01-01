@@ -243,7 +243,8 @@ def main() -> int:
     tray = Tray(settings, save, controller, queue, sound,
                 open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
                 restart=restart_app, open_sala=open_sala, open_key=open_key, updates=updates,
-                clear_local_data=clear_local_data, about=open_about, rumble=rumble)
+                clear_local_data=clear_local_data, about=open_about, rumble=rumble,
+                pictures=IconCache(cdir).downloaded)
     record_startup_stage("creating_tray")
     tray.show()
     if should_announce_running(restarting=is_restart()):

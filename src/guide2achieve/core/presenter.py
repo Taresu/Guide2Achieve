@@ -47,9 +47,10 @@ def build_platinum(ev: PlatinumEvent, game_name: str,
 _DEMO_PERCENT = {Tier.BRONZE: 62.0, Tier.SILVER: 12.4, Tier.GOLD: 0.8}
 
 
-def demo_notification(tier: Tier) -> TrophyNotification:
+def demo_notification(tier: Tier, icon_path: Path | None = None) -> TrophyNotification:
     """A sample of each tier, to see and hear it from the tray."""
     if tier is Tier.PLATINUM:
         return TrophyNotification("platinum", strings.PLATINUM_TITLE, strings.DEMO_PLATINUM_GAME,
                                   strings.DEMO_PLATINUM_DETAIL, tier, None)
-    return TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, "", _rarity_detail(_DEMO_PERCENT[tier]), tier, None)
+    return TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, "", _rarity_detail(_DEMO_PERCENT[tier]), tier,
+                              icon_path)
