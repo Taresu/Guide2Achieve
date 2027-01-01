@@ -122,7 +122,7 @@ class NotificationQueue(QObject):
         self.current = w
         w.finished.connect(self._on_finished)
         if self._rumble is not None:
-            w.impact.connect(lambda: self._rumble.play(n.tier))
+            w.moment.connect(lambda name: self._rumble.play(n.tier, name))
         if self._sound is not None:
             self._sound.play(n.tier.value)
         w.start()

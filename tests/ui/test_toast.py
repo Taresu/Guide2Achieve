@@ -77,13 +77,13 @@ def test_silver_sheen_stays_on_the_metal(make, monkeypatch):
     assert changed and all(plain.pixelColor(x, y).alpha() > 0 for x, y in changed)
 
 
-def test_impact_is_announced_once_even_after_a_stall(make, monkeypatch):
-    w, hits = make(), []
-    w.impact.connect(lambda: hits.append(w.t))
-    for t in (0.5, 1.0, 2.0, 2.1):
+def test_each_moment_is_announced_once_even_after_a_stall(make, monkeypatch):
+    w, heard, b = make(), [], BEATS[Tier.GOLD]
+    w.moment.connect(heard.append)
+    for t in (b.open, b.hit + 0.1, b.hit + 0.2, b.back - 0.5, b.back):
         monkeypatch.setattr(w, "elapsed", lambda t=t: t)
         w._tick()
-    assert len(hits) == 1
+    assert heard == ["hit", "roll"]
 
 
 def test_edge_light_closes_with_the_toast(qtbot, make):

@@ -9,9 +9,9 @@ TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
 
 
 def test_beats_match_the_design():
-    assert BEATS[Tier.BRONZE] == Beats(1.1, 1.4, 4.4, 6.2)
-    assert BEATS[Tier.SILVER] == Beats(1.3, 1.6, 4.8, 6.7)
-    assert BEATS[Tier.GOLD] == Beats(1.7, 2.0, 5.5, 7.5)
+    assert BEATS[Tier.BRONZE] == Beats(1.1, 1.4, 6.4, 8.2)
+    assert BEATS[Tier.SILVER] == Beats(1.3, 1.6, 6.8, 8.7)
+    assert BEATS[Tier.GOLD] == Beats(1.7, 2.0, 7.5, 9.5)
 
 
 @pytest.mark.parametrize("tier", TIERS)
@@ -78,3 +78,17 @@ def test_edge_light_is_short_and_only_for_gold():
     assert edge_light(Tier.GOLD, hit) == 1
     assert edge_light(Tier.GOLD, hit - 0.2) == 0 and edge_light(Tier.GOLD, hit + 0.8) == 0
     assert edge_light(Tier.BRONZE, BEATS[Tier.BRONZE].hit) == 0
+
+
+def test_side_flash_bursts_again_when_the_gold_trophy_returns():
+    b = BEATS[Tier.GOLD]
+    assert edge_light(Tier.GOLD, b.close) == 0 and edge_light(Tier.GOLD, b.back) == 1
+    assert edge_light(Tier.GOLD, b.end) == 0
+    back = toast_state(Tier.GOLD, b.back)
+    assert (back.box, back.trophy, back.impact) == (0, 1, 1)
+    assert toast_state(Tier.BRONZE, BEATS[Tier.BRONZE].back).impact == 0  # only gold ends with a burst
+
+
+@pytest.mark.parametrize("tier", TIERS)
+def test_the_picture_stays_long_enough_to_click(tier):
+    assert BEATS[tier].close - BEATS[tier].hit >= 5

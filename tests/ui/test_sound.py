@@ -4,7 +4,7 @@ import wave
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS
+from guide2achieve.core.reveal import BEATS, ROLL
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.sound import SoundPlayer, assets_dir
 
@@ -89,3 +89,11 @@ def test_a_deep_beat_lands_with_the_card_and_grows_with_the_tier():
     beats = [deep(t.value, BEATS[t].hit, BEATS[t].hit + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
     assert beats[0] * 1.3 < beats[1] and beats[1] * 1.3 < beats[2]
     assert beats[2] > 2850  # felt, not only heard
+
+
+def test_gold_ends_with_a_roll_that_grows_and_bursts_with_the_trophy():
+    back = BEATS[Tier.GOLD].back
+    roll = [rms("gold", back - ROLL + i / 4, back - ROLL + (i + 1) / 4) for i in range(4)]
+    assert roll == sorted(roll) and roll[-1] > 2 * roll[0]
+    assert roll[-1] > 0.25 * rms("gold", back, back + 0.3)  # heard over the game
+    assert rms("gold", back, back + 0.1) > 2 * rms("gold", back - 0.1, back)

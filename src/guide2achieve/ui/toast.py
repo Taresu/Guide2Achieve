@@ -6,7 +6,7 @@ from PySide6.QtCore import QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
-from guide2achieve.core.reveal import BEATS, SIZE, arrival, edge_light, ramp, toast_state
+from guide2achieve.core.reveal import BEATS, ROLL, SIZE, arrival, edge_light, ramp, toast_state
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.click_area import ClickArea
 from guide2achieve.ui.edge_light import EdgeLight
@@ -32,7 +32,9 @@ class TrophyToast(Overlay):
 
     def __init__(self, n: TrophyNotification, speed: float = 1.0) -> None:
         super().__init__(n, BOX_MAX + 2 * GLOW, BOX_H + 2 * GLOW + ROOM_BELOW, speed)
-        self.length, self.hit = BEATS[n.tier].end, BEATS[n.tier].hit
+        beat = BEATS[n.tier]
+        self.length = beat.end
+        self.moments = ((beat.hit, "hit"), (beat.back - ROLL, "roll"))
         self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier is Tier.GOLD else None
         self.click_area: ClickArea | None = None
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()

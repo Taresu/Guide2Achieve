@@ -68,11 +68,11 @@ def test_queue_logs_shown_and_painted(qtbot, caplog):
 
 def test_queue_shakes_the_controller_on_impact(qtbot):
     shaken = []
-    rumble = type("R", (), {"play": lambda self, tier: shaken.append(tier)})()
+    rumble = type("R", (), {"play": lambda self, tier, moment: shaken.append((tier, moment))})()
     q = NotificationQueue(None, speed=50, rumble=rumble)
     q.enqueue(n())
     qtbot.waitUntil(lambda: q.current is None, timeout=2000)
-    assert shaken == [Tier.GOLD]
+    assert shaken == [(Tier.GOLD, "hit"), (Tier.GOLD, "roll")]
 
 
 def test_trophy_arriving_in_the_pause_between_two_is_kept(qtbot):

@@ -17,6 +17,7 @@ SHUT = 0.35         # the box closes
 TROPHY_OUT = 0.2    # the trophy fades away after its last shine
 IMPACT = 0.45       # the jolt of light on the second hit
 FORCE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.75, Tier.GOLD: 1.0}  # a rarer trophy lands harder
+ROLL = 1.0          # gold only: the drum roll that bursts when the trophy returns
 BREATH = 1.8        # seconds per breath of the glow
 
 
@@ -27,11 +28,16 @@ class Beats:
     close: float  # the box starts to close
     end: float
 
+    @property
+    def back(self) -> float:
+        """The box has shut and the trophy is whole again."""
+        return self.close + SHUT
+
 
 BEATS = {
-    Tier.BRONZE: Beats(1.1, 1.4, 4.4, 6.2),
-    Tier.SILVER: Beats(1.3, 1.6, 4.8, 6.7),
-    Tier.GOLD: Beats(1.7, 2.0, 5.5, 7.5),
+    Tier.BRONZE: Beats(1.1, 1.4, 6.4, 8.2),
+    Tier.SILVER: Beats(1.3, 1.6, 6.8, 8.7),
+    Tier.GOLD: Beats(1.7, 2.0, 7.5, 9.5),
 }
 
 
@@ -73,7 +79,7 @@ def ease_in(x: float) -> float:
 
 def toast_state(tier: Tier, t: float) -> ToastState:
     b = BEATS[tier]
-    shut = b.close + SHUT
+    shut = b.back
     visible = ramp(t, 0, TROPHY_IN) * (1 - ramp(t, b.end - TROPHY_OUT, b.end))
     icon = ramp(t, b.open, b.hit) * (1 - ramp(t, b.close, shut))
     box = ease_out(ramp(t, b.open, b.hit)) * (1 - ease_in(ramp(t, b.close, shut)))
@@ -81,7 +87,8 @@ def toast_state(tier: Tier, t: float) -> ToastState:
     shine = math.sin(math.pi * ramp(t, shut, b.end))
     breath = 0.7 + 0.2 * math.sin(2 * math.pi * t / BREATH)
     glow = min(1.0, breath + 0.3 * shine) * visible
-    impact = FORCE[tier] * (1 - ramp(t, b.hit, b.hit + IMPACT)) ** 2 if t >= b.hit else 0.0
+    at = b.back if tier is Tier.GOLD and t >= b.back else b.hit
+    impact = FORCE[tier] * (1 - ramp(t, at, at + IMPACT)) ** 2 if t >= at else 0.0
     return ToastState(ramp(t, 0, b.open), visible * (1 - icon), icon, box, text, glow, impact)
 
 
@@ -95,8 +102,8 @@ def arrival(tier: Tier, t: float) -> Arrival:
 
 
 def edge_light(tier: Tier, t: float) -> float:
-    """Light on the edge of the screen: swells into the impact and dies away."""
+    """Light on the edge of the screen: bursts when the card opens and when the trophy returns."""
     if tier is not Tier.GOLD:
         return 0.0
-    hit = BEATS[tier].hit
-    return ramp(t, hit - 0.12, hit) * (1 - ramp(t, hit, hit + 0.75)) ** 1.6
+    b = BEATS[tier]
+    return max(ramp(t, at - 0.12, at) * (1 - ramp(t, at, at + 0.75)) ** 1.6 for at in (b.hit, b.back))

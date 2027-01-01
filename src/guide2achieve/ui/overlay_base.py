@@ -41,8 +41,8 @@ class Overlay(QWidget):
     """
 
     finished = Signal()
-    impact = Signal()  # the moment the trophy lands, once
-    hit: float | None = None
+    moment = Signal(str)  # "hit", "roll": each once, when the clock reaches it
+    moments: tuple[tuple[float, str], ...] = ()
     length: float | None = None  # seconds; None = stays until told to close
 
     def __init__(self, n: TrophyNotification, w: int, h: int, speed: float = 1.0) -> None:
@@ -91,9 +91,10 @@ class Overlay(QWidget):
 
     def _tick(self) -> None:
         t = self.elapsed()
-        if self.hit is not None and t >= self.hit:
-            self.hit = None
-            self.impact.emit()
+        while self.moments and t >= self.moments[0][0]:
+            (_at, name), *rest = self.moments
+            self.moments = tuple(rest)
+            self.moment.emit(name)
         if self.length is not None and t >= self.length:
             self._done()
         else:
