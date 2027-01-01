@@ -1,0 +1,38 @@
+from dataclasses import astuple
+
+import pytest
+
+from guide2achieve.core.reveal import BEATS, Beats, toast_state
+from guide2achieve.core.tiers import Tier
+
+TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
+
+
+def test_beats_match_the_design():
+    assert BEATS[Tier.BRONZE] == Beats(0.5, 0.8, 3.8, 4.5)
+    assert BEATS[Tier.SILVER] == Beats(0.6, 0.9, 4.1, 4.8)
+    assert BEATS[Tier.GOLD] == Beats(0.8, 1.1, 4.6, 5.3)
+
+
+@pytest.mark.parametrize("tier", TIERS)
+def test_reveal_order(tier):
+    b = BEATS[tier]
+    start, opening = toast_state(tier, 0), toast_state(tier, b.open)
+    assert start.trophy == 0 and start.box == 0
+    assert opening.trophy == 1 and opening.entrance == 1 and opening.box == 0 and opening.text == 0
+    assert toast_state(tier, b.hit).box == 1  # fully open exactly on the second hit
+    assert toast_state(tier, b.hit).text == 0
+    held = toast_state(tier, b.close)
+    assert (held.box, held.text, held.icon, held.trophy) == (1, 1, 1, 0)
+    last = toast_state(tier, b.close + 0.4)  # box shut, trophy back for the last shine
+    assert last.box == 0 and last.trophy == 1 and last.icon == 0
+    assert toast_state(tier, b.end).trophy == 0
+
+
+@pytest.mark.parametrize("tier", TIERS)
+def test_values_stay_in_range_and_glow_breathes(tier):
+    b = BEATS[tier]
+    states = [toast_state(tier, i / 100) for i in range(-10, int(b.end * 100) + 50)]
+    assert all(0 <= v <= 1 for s in states for v in astuple(s))
+    held = [toast_state(tier, b.hit + 0.3 + i / 10).glow for i in range(20)]
+    assert max(held) - min(held) > 0.1

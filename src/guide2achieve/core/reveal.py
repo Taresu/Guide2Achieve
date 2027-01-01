@@ -1,0 +1,71 @@
+"""When each part of a trophy notification appears: seconds in, 0..1 amounts out.
+
+The widgets paint these states and tools/make_sounds.py places its notes on the same beats.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+from guide2achieve.core.tiers import Tier
+
+TROPHY_IN = 0.25    # the trophy fades in, together with the first hit
+TEXT_IN = 0.25
+TEXT_OUT = 0.15
+SHUT = 0.35         # the box closes
+TROPHY_OUT = 0.2    # the trophy fades away after its last shine
+BREATH = 1.8        # seconds per breath of the glow
+
+
+@dataclass(frozen=True)
+class Beats:
+    open: float   # the box starts to open
+    hit: float    # the box is open: second hit of the sound
+    close: float  # the box starts to close
+    end: float
+
+
+BEATS = {
+    Tier.BRONZE: Beats(0.5, 0.8, 3.8, 4.5),
+    Tier.SILVER: Beats(0.6, 0.9, 4.1, 4.8),
+    Tier.GOLD: Beats(0.8, 1.1, 4.6, 5.3),
+}
+
+
+@dataclass(frozen=True)
+class ToastState:
+    entrance: float  # progress of the tier's own entrance
+    trophy: float    # opacity
+    icon: float      # opacity of the achievement's icon, which takes the trophy's place
+    box: float       # how open the box is
+    text: float
+    glow: float
+
+
+def ramp(t: float, start: float, end: float) -> float:
+    """Linear 0..1 between two moments."""
+    if t >= end:
+        return 1.0
+    return 0.0 if t <= start else (t - start) / (end - start)
+
+
+def ease_out(x: float) -> float:
+    return 1 - (1 - x) ** 3
+
+
+def ease_in(x: float) -> float:
+    return x ** 3
+
+
+def toast_state(tier: Tier, t: float) -> ToastState:
+    b = BEATS[tier]
+    shut = b.close + SHUT
+    visible = ramp(t, 0, TROPHY_IN) * (1 - ramp(t, b.end - TROPHY_OUT, b.end))
+    icon = ramp(t, b.open, b.hit) * (1 - ramp(t, b.close, shut))
+    box = ease_out(ramp(t, b.open, b.hit)) * (1 - ease_in(ramp(t, b.close, shut)))
+    text = ramp(t, b.hit, b.hit + TEXT_IN) * (1 - ramp(t, b.close, b.close + TEXT_OUT))
+    shine = math.sin(math.pi * ramp(t, shut, b.end))
+    breath = 0.7 + 0.2 * math.sin(2 * math.pi * t / BREATH)
+    glow = min(1.0, breath + 0.3 * shine) * visible
+    return ToastState(ramp(t, 0, b.open), visible * (1 - icon), icon, box, text, glow)
