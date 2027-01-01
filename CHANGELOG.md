@@ -12,7 +12,7 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 - **Test trophies** in the tray menu lets you pick the tier; Platinum uses your last game.
 - More than 3 trophies waiting become one notification with the count of each tier.
 - Notifications return to the top while they are on screen, so a window that opens later doesn't cover them.
-- Click a notification, or use the panel shortcut up to 10 seconds after it, to open that achievement's details. The ✕ on the card just closes it. Clicking can be turned off in the tray menu.
+- Click a notification, or use the panel shortcut up to 10 seconds after it, to open that achievement's details. The ✕ on the card just closes it. On Linux it also works while a fullscreen game holds the mouse. Clicking can be turned off in the tray menu.
 
 ## 0.3.3 — pre-release
 

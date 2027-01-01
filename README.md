@@ -118,7 +118,7 @@ Open the latest successful [Windows build in GitHub Actions](https://github.com/
 
 The app lives in the system tray. Right-click the trophy icon for **Test trophies** (pick Bronze, Silver, Gold or Platinum), sound, controller vibration, start with the system, and **Language / Idioma** (English or Português).
 
-Want to know more about a trophy that just popped? Click its card, or use the panel shortcut while it is on screen or up to 10 seconds later: the panel opens on that achievement. The ✕ on the card just closes it. Only the open card takes clicks, everything around it still goes to the game, and the tray menu can turn clicking off. When more than 3 trophies are waiting, they come as one notification with the count of each tier.
+Want to know more about a trophy that just popped? Click its card, or use the panel shortcut while it is on screen or up to 10 seconds later: the panel opens on that achievement. The ✕ on the card just closes it. Only the open card takes clicks, everything around it still goes to the game (a game that holds the mouse gets the click on the card too), and the tray menu can turn clicking off. When more than 3 trophies are waiting, they come as one notification with the count of each tier.
 
 **The Platinum** waits for you: it tells the hours you played, the days from the first achievement to the last, your rarest achievements and how many times you opened the game, then stays until you hold **B / ○** or **Esc** for a second, or click its ✕. Without a controller or a keyboard the app can listen to, it closes by itself after 30 seconds. All of it comes from Steam's files on your computer. Steam keeps no count of openings, so that number comes from its local log and only appears when the log covers the whole journey.
 
