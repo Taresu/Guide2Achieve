@@ -1,6 +1,6 @@
 """Makes Guide2Achieve's sounds from original scores played by recorded instruments.
 
-Every trophy has the same theme: two chords of expectation, then the home chord when the card opens.
+Every trophy has the same theme: two chords of expectation, then the home chord on the beat.
 The notes sit on the beats of core/reveal.py.
 Needs fluidsynth, ffmpeg and the FluidR3 soundfont (`apt install fluidsynth fluid-soundfont-gm ffmpeg`).
 Usage: uv run python tools/make_sounds.py
@@ -49,49 +49,49 @@ def run(at: float, step: float, pitches: list[int], velocity: int, grow: int) ->
 
 
 
-# E flat, F, G: the home chord arrives with the card.
+# E flat, F, G: the home chord arrives on the beat.
 def bronze() -> list[Part]:
     b = BEATS[Tier.BRONZE]
-    half = b.hit / 2
+    half = b.beat / 2
     return [
         Part(STRINGS, 96, 54, 75, chord(0, [51, 58, 63], 70, half) + chord(half, [53, 60, 65], 76, half)
-             + chord(b.hit, [55, 62, 67], 96, 1.3), (0, b.hit, 50)),
-        Part(HORN, 104, 80, 70, chord(b.hit, [55, 62], 100, 1.2)),
-        Part(HARP, 100, 44, 80, chord(b.hit, [67, 71, 74], 88, 1.5, 0.02)),
+             + chord(b.beat, [55, 62, 67], 96, 1.3), (0, b.beat, 50)),
+        Part(HORN, 104, 80, 70, chord(b.beat, [55, 62], 100, 1.2)),
+        Part(HARP, 100, 44, 80, chord(b.beat, [67, 71, 74], 88, 1.5, 0.02)),
     ]
 
 
 def silver() -> list[Part]:
     b = BEATS[Tier.SILVER]
-    half = b.hit / 2
+    half = b.beat / 2
     return [
         Part(STRINGS, 102, 50, 82, chord(0, [51, 58, 63, 67], 76, half) + chord(half, [53, 60, 65, 69], 84, half)
-             + chord(b.hit, [55, 62, 67, 71, 74], 106, 1.7), (0, b.hit, 45)),
-        Part(HORN, 108, 80, 78, chord(half, [65, 69], 80, half) + chord(b.hit, [55, 62, 67], 108, 1.5)),
-        Part(HARP, 100, 40, 88, run(b.hit - 0.45, 0.055, [60, 65, 69, 72, 77, 81, 84], 66, 3) + chord(b.hit, [79, 83, 86], 86, 1.8, 0.025)),
-        Part(TUBULAR_BELLS, 84, 88, 100, [(b.hit, 79, 84, 2.0)]),
+             + chord(b.beat, [55, 62, 67, 71, 74], 106, 1.7), (0, b.beat, 45)),
+        Part(HORN, 108, 80, 78, chord(half, [65, 69], 80, half) + chord(b.beat, [55, 62, 67], 108, 1.5)),
+        Part(HARP, 100, 40, 88, run(b.beat - 0.45, 0.055, [60, 65, 69, 72, 77, 81, 84], 66, 3) + chord(b.beat, [79, 83, 86], 86, 1.8, 0.025)),
+        Part(TUBULAR_BELLS, 84, 88, 100, [(b.beat, 79, 84, 2.0)]),
     ]
 
 
 def gold() -> list[Part]:
     b = BEATS[Tier.GOLD]
-    half = b.hit / 2
+    half = b.beat / 2
     return [
         Part(STRINGS, 105, 50, 85, chord(0, [51, 58, 63, 67], 82, half) + chord(half, [53, 60, 65, 69], 92, half)
-             + chord(b.hit, [55, 62, 67, 71, 74, 79], 115, 1.9), (0, b.hit, 45)),
+             + chord(b.beat, [55, 62, 67, 71, 74, 79], 115, 1.9), (0, b.beat, 45)),
         Part(HORN, 112, 80, 80, chord(0, [63, 67], 78, half) + chord(half, [65, 69], 90, half)
-             + chord(b.hit, [55, 62, 67, 71], 116, 1.7)),
-        Part(BRASS, 102, 64, 70, chord(b.hit, [67, 71, 74], 118, 1.2)),
-        Part(HARP, 96, 40, 90, run(b.hit - 0.55, 0.06, [60, 65, 69, 72, 77, 81, 84, 89], 70, 3)
-             + chord(b.hit, [79, 83, 86, 91], 84, 2.0, 0.03)),
-        Part(TUBULAR_BELLS, 78, 90, 100, [(b.hit, 79, 88, 2.4), (b.hit, 67, 70, 2.4)]),
-        Part(TIMPANI, 122, 64, 52, [(half, 41, 70, 0.4), (b.hit - 0.3, 41, 76, 0.2), (b.hit - 0.2, 41, 84, 0.2), (b.hit - 0.1, 41, 94, 0.2)]),
+             + chord(b.beat, [55, 62, 67, 71], 116, 1.7)),
+        Part(BRASS, 102, 64, 70, chord(b.beat, [67, 71, 74], 118, 1.2)),
+        Part(HARP, 96, 40, 90, run(b.beat - 0.55, 0.06, [60, 65, 69, 72, 77, 81, 84, 89], 70, 3)
+             + chord(b.beat, [79, 83, 86, 91], 84, 2.0, 0.03)),
+        Part(TUBULAR_BELLS, 78, 90, 100, [(b.beat, 79, 88, 2.4), (b.beat, 67, 70, 2.4)]),
+        Part(TIMPANI, 122, 64, 52, [(half, 41, 70, 0.4), (b.beat - 0.3, 41, 76, 0.2), (b.beat - 0.2, 41, 84, 0.2), (b.beat - 0.1, 41, 94, 0.2)]),
     ]
 
 
 # score, loudness of the orchestra (LUFS), level of the chime and the deep beat under the landing
 TROPHIES = {Tier.BRONZE: (bronze, -23.5, 0.42), Tier.SILVER: (silver, -21.0, 0.68), Tier.GOLD: (gold, -18.5, 1.0)}
-LENGTH = {Tier.BRONZE: 2.2, Tier.SILVER: 2.8, Tier.GOLD: 3.6}  # seconds after the card opens
+LENGTH = {Tier.BRONZE: 2.2, Tier.SILVER: 2.8, Tier.GOLD: 3.6}  # seconds after the beat
 
 
 def _varlen(n: int) -> bytes:
@@ -126,7 +126,7 @@ def midi(parts: list[Part]) -> bytes:
 
 def render(tier: Tier) -> None:
     score, loudness, edge = TROPHIES[tier]
-    hit = BEATS[tier].hit
+    hit = BEATS[tier].beat
     total = hit + LENGTH[tier]
     with tempfile.TemporaryDirectory() as tmp:
         mid, raw, chime_wav = Path(tmp, "score.mid"), Path(tmp, "raw.wav"), Path(tmp, "chime.wav")

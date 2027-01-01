@@ -86,6 +86,8 @@ class NotificationQueue(QObject):
 
     def enqueue(self, n: TrophyNotification) -> None:
         self._items.append(n)
+        if self.current is not None:
+            self.current.crowded = True
         if self.current is None and not self._pause.isActive():
             self._next()
 
@@ -120,6 +122,7 @@ class NotificationQueue(QObject):
                 w.accept_clicks()
                 w.clicked.connect(lambda: self.opened.emit(n.appid, n.key))
         self.current = w
+        w.crowded = bool(self._items)
         w.finished.connect(self._on_finished)
         if self._rumble is not None:
             w.impact.connect(lambda: self._rumble.play(n.tier))

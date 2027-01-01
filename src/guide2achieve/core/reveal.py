@@ -15,7 +15,8 @@ TEXT_IN = 0.25
 TEXT_OUT = 0.15
 SHUT = 0.35         # the box closes
 TROPHY_OUT = 0.2    # the trophy fades away after its last shine
-IMPACT = 0.45       # the jolt of light on the second hit
+IMPACT = 0.45       # the jolt of light on the beat
+GROW = 0.12         # the trophy's explosion in size
 FORCE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.75, Tier.GOLD: 1.0}  # a rarer trophy lands harder
 BREATH = 1.8        # seconds per breath of the glow
 
@@ -23,15 +24,21 @@ BREATH = 1.8        # seconds per breath of the glow
 @dataclass(frozen=True)
 class Beats:
     open: float   # the box starts to open
-    hit: float    # the box is open: second hit of the sound
+    hit: float    # the box is open
     close: float  # the box starts to close
     end: float
+    burst: float | None = None  # the trophy explodes in size, before the box opens
+
+    @property
+    def beat(self) -> float:
+        """Where the sound lands, with the jolt, the side light and the controller."""
+        return self.hit if self.burst is None else self.burst
 
 
 BEATS = {
-    Tier.BRONZE: Beats(1.1, 1.4, 6.4, 8.2),
-    Tier.SILVER: Beats(1.3, 1.6, 6.8, 8.7),
-    Tier.GOLD: Beats(1.7, 2.0, 7.5, 9.5),
+    Tier.BRONZE: Beats(1.1, 1.4, 11.4, 13.2),
+    Tier.SILVER: Beats(1.3, 1.6, 11.6, 13.5),
+    Tier.GOLD: Beats(2.2, 2.5, 12.5, 14.5, burst=1.3),
 }
 
 
@@ -53,7 +60,7 @@ class ToastState:
     box: float       # how open the box is
     text: float
     glow: float
-    impact: float  # strongest on the second hit, then fades
+    impact: float  # strongest on the beat, then fades
 
 
 def ramp(t: float, start: float, end: float) -> float:
@@ -81,22 +88,25 @@ def toast_state(tier: Tier, t: float) -> ToastState:
     shine = math.sin(math.pi * ramp(t, shut, b.end))
     breath = 0.7 + 0.2 * math.sin(2 * math.pi * t / BREATH)
     glow = min(1.0, breath + 0.3 * shine) * visible
-    impact = FORCE[tier] * (1 - ramp(t, b.hit, b.hit + IMPACT)) ** 2 if t >= b.hit else 0.0
+    impact = FORCE[tier] * (1 - ramp(t, b.beat, b.beat + IMPACT)) ** 2 if t >= b.beat else 0.0
     return ToastState(ramp(t, 0, b.open), visible * (1 - icon), icon, box, text, glow, impact)
 
 
 def arrival(tier: Tier, t: float) -> Arrival:
-    """The trophy grows toward the player, turns, faces them for a moment and lands at its size on the card."""
-    opens, big = BEATS[tier].open, SIZE.get(tier, 1.0)
-    grow, land = ramp(t, 0, opens * 0.35), ramp(t, opens * 0.82, opens)
-    scale = (0.5 + (big - 0.5) * ease_out(grow)) if big > 1 else 1.0
-    scale += (1 - big) * ease_in(land)
-    return Arrival(scale, TURN.get(tier, 0) * (1 - ease_out(ramp(t, 0, opens * 0.6))))
+    """The trophy turns small, gathers itself, explodes in size on the beat and lands at its size on the card."""
+    b = BEATS[tier]
+    if b.burst is None:
+        return Arrival(1.0, 0.0)
+    big = SIZE[tier]
+    small = 0.75 - 0.15 * ease_in(ramp(t, b.burst - 0.3, b.burst))
+    scale = small + (big - small) * ease_out(ramp(t, b.burst, b.burst + GROW))
+    scale += (1 - big) * ease_in(ramp(t, b.open - 0.3, b.open))
+    return Arrival(scale, TURN[tier] * (1 - ease_out(ramp(t, 0, b.burst))))
 
 
 def edge_light(tier: Tier, t: float) -> float:
     """Light on the edge of the screen: swells into the impact and dies away."""
     if tier is not Tier.GOLD:
         return 0.0
-    hit = BEATS[tier].hit
-    return ramp(t, hit - 0.12, hit) * (1 - ramp(t, hit, hit + 0.75)) ** 1.6
+    hit = BEATS[tier].beat
+    return ramp(t, hit - 0.05, hit) * (1 - ramp(t, hit, hit + 0.75)) ** 1.6

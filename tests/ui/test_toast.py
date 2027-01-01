@@ -4,7 +4,8 @@ from PySide6.QtCore import Qt
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.reveal import BEATS
 from guide2achieve.core.tiers import Tier
-from guide2achieve.ui.toast import TrophyToast
+from guide2achieve.ui.text_paint import rarity_color
+from guide2achieve.ui.toast import CROWDED, TrophyToast
 
 
 @pytest.fixture
@@ -33,7 +34,7 @@ def test_box_keeps_right_edge_and_opens_left(make):
 
 def test_long_title_stays_inside(make):
     w = make(title="W" * 300)
-    w.seek(2.0)
+    w.seek(BEATS[Tier.GOLD].hit)
     assert w.box_rect().left() >= 24
     assert all(w.box_rect().contains(r) for r in w.text_rects())
 
@@ -41,7 +42,7 @@ def test_long_title_stays_inside(make):
 def test_broken_icon_keeps_the_trophy(make, tmp_path):
     bad = tmp_path / "x.png"
     bad.write_bytes(b"nope")
-    assert pixels(make(icon=bad), 2.0) == pixels(make(icon=None), 2.0)
+    assert pixels(make(icon=bad), 3.0) == pixels(make(icon=None), 3.0)
 
 
 def test_stall_jumps_to_the_right_moment(qtbot, make, monkeypatch):
@@ -60,7 +61,7 @@ def test_timer_stops_when_finished(qtbot, make):
 
 @pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER, Tier.GOLD))
 def test_each_tier_has_its_own_entrance(make, monkeypatch, tier):
-    t = BEATS[tier].open / 2
+    t = 1.5 if tier is Tier.GOLD else BEATS[tier].open / 2  # gold's starts with its explosion
     full = pixels(make(tier=tier), t)
     for part in ("_paint_entrance", "_paint_polish"):
         monkeypatch.setattr(TrophyToast, part, lambda *a: None)
@@ -142,3 +143,38 @@ def test_click_is_announced_and_closes_the_notification(qtbot, make):
 
 def test_without_clicks_there_is_no_area(make):
     assert make().click_area is None
+
+
+@pytest.mark.parametrize("percent", (0.8, 12.4, 62.0))
+def test_bar_shows_how_many_players_have_it_in_the_rarity_color(qtbot, percent):
+    w = TrophyToast(TrophyNotification("trophy", "T", "", "Rare · 12%", Tier.GOLD, None, percent=percent))
+    qtbot.addWidget(w)
+    img, ratio, bar = pixels(w, BEATS[Tier.GOLD].hit + 2), w.devicePixelRatio(), w.bar_rect()
+    assert w.box_rect().contains(bar) and bar.top() >= w.text_rects()[1].bottom()
+    y = round(bar.center().y() * ratio)
+
+    def near(x, color):
+        c = img.pixelColor(round(x * ratio), y)
+        return max(abs(c.red() - color.red()), abs(c.green() - color.green()), abs(c.blue() - color.blue())) < 30
+    color, filled = rarity_color(percent), max(bar.height(), bar.width() * percent / 100)
+    assert near(bar.left() + filled / 2, color)
+    assert not near(bar.left() + filled + 4, color)
+
+
+def test_no_bar_when_the_rarity_is_unknown(make):
+    assert make().bar_rect() is None
+
+
+def test_card_leaves_early_when_others_wait(make, monkeypatch):
+    w, b = make(), BEATS[Tier.GOLD]
+    now = [b.hit + 1]
+    monkeypatch.setattr(w, "elapsed", lambda: now[0])
+    w.crowded = True
+    w._tick()
+    assert w.t == b.hit + 1  # still gets its time
+    now[0] = b.hit + CROWDED
+    w._tick()
+    assert w.t == b.close
+    now[0] += 0.5
+    w._tick()
+    assert w.t == pytest.approx(b.close + 0.5)  # and then goes on normally

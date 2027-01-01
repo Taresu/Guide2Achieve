@@ -43,6 +43,8 @@ class Overlay(QWidget):
     finished = Signal()
     impact = Signal()  # the moment the trophy lands, once
     hit: float | None = None
+    hold: tuple[float, float] | None = None  # the stretch that can be skipped when others wait
+    crowded = False
     length: float | None = None  # seconds; None = stays until told to close
 
     def __init__(self, n: TrophyNotification, w: int, h: int, speed: float = 1.0) -> None:
@@ -52,6 +54,7 @@ class Overlay(QWidget):
         self.n = n
         self.t = 0.0
         self._speed = speed
+        self._skipped = 0.0
         self._clock = QElapsedTimer()
         self._painted = False
         self._over = False
@@ -90,7 +93,10 @@ class Overlay(QWidget):
         self.update()
 
     def _tick(self) -> None:
-        t = self.elapsed()
+        t = self.elapsed() + self._skipped
+        if self.crowded and self.hold is not None and self.hold[0] <= t < self.hold[1]:
+            self._skipped += self.hold[1] - t
+            t = self.hold[1]
         if self.hit is not None and t >= self.hit:
             self.hit = None
             self.impact.emit()

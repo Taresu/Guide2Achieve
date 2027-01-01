@@ -29,7 +29,7 @@ def seconds(name):
 
 @pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER, Tier.GOLD))
 def test_second_hit_lands_on_the_open_box(tier):
-    hit = BEATS[tier].hit
+    hit = BEATS[tier].beat
     assert rms(tier.value, hit, hit + 0.05) > 2 * rms(tier.value, hit - 0.05, hit)
 
 
@@ -63,7 +63,7 @@ def test_volume_clamped(qtbot):
 
 
 def test_higher_tiers_hit_harder():
-    hits = [rms(t.value, BEATS[t].hit, BEATS[t].hit + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
+    hits = [rms(t.value, BEATS[t].beat, BEATS[t].beat + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
     assert hits[0] < hits[1] < hits[2]
 
 
@@ -86,13 +86,13 @@ def deep(name, start, end):
 
 
 def test_a_deep_beat_lands_with_the_card_and_grows_with_the_tier():
-    beats = [deep(t.value, BEATS[t].hit, BEATS[t].hit + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
+    beats = [deep(t.value, BEATS[t].beat, BEATS[t].beat + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
     assert beats[0] * 1.3 < beats[1] and beats[1] * 1.3 < beats[2]
     assert beats[2] > 1800  # felt, not only heard
 
 
 @pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER, Tier.GOLD))
 def test_the_beat_is_soft_and_leaves_soon(tier):
-    hit = BEATS[tier].hit
+    hit = BEATS[tier].beat
     assert deep(tier.value, hit, hit + 0.1) < 0.5 * rms(tier.value, hit, hit + 0.1)  # under the music, not over it
     assert deep(tier.value, hit + 0.3, hit + 0.4) < 0.33 * deep(tier.value, hit, hit + 0.1)

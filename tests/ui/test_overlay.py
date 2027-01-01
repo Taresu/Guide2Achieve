@@ -128,3 +128,17 @@ def test_shortcut_still_finds_a_trophy_that_just_left(qtbot, monkeypatch, second
     qtbot.waitUntil(lambda: q.current is None, timeout=2000)
     monkeypatch.setattr(q, "_since_last", lambda: seconds)
     assert q.take_recent() == found
+
+
+def test_queue_tells_the_card_that_others_wait(qtbot):
+    q = NotificationQueue(None)
+    q.enqueue(n())
+    first = q.current
+    assert not first.crowded
+    q.enqueue(n()); q.enqueue(n())
+    assert first.crowded
+    first.dismiss()
+    qtbot.waitUntil(lambda: q.current is not None, timeout=1000)
+    assert q.current.crowded
+    q._items.clear()
+    q.current.dismiss()

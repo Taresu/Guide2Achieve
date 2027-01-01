@@ -6,12 +6,13 @@ from PySide6.QtCore import QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
-from guide2achieve.core.reveal import BEATS, SIZE, arrival, edge_light, ramp, toast_state
+from guide2achieve.core.reveal import BEATS, SIZE, arrival, ease_out, edge_light, ramp, toast_state
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.click_area import ClickArea
 from guide2achieve.ui.edge_light import EdgeLight
 from guide2achieve.ui.effects import paint_ember, paint_flash, paint_glow, paint_pixmap, paint_sheen, paint_sparks, paint_turned
 from guide2achieve.ui.overlay_base import Overlay, font
+from guide2achieve.ui.text_paint import rarity_color
 from guide2achieve.ui.trophies import trophy_pixmap
 
 GLOW = 24  # room for the light around the card; also its distance to the edges of the screen
@@ -23,6 +24,9 @@ PAD = (BOX_H - EMBLEM) // 2
 TEXT_LEFT = PAD + EMBLEM + 14
 TEXT_RIGHT = 18
 MARK, MARK_GAP = 20, 6  # the small trophy beside the title
+BAR = 4
+BAR_FILL = 0.7  # seconds
+CROWDED = 5.0   # seconds a card stays open when others wait
 
 LIGHT = {Tier.BRONZE: QColor("#e08a45"), Tier.SILVER: QColor("#cfd8e6"), Tier.GOLD: QColor("#ffc93c")}
 
@@ -32,7 +36,8 @@ class TrophyToast(Overlay):
 
     def __init__(self, n: TrophyNotification, speed: float = 1.0) -> None:
         super().__init__(n, BOX_MAX + 2 * GLOW, BOX_H + 2 * GLOW + ROOM_BELOW, speed)
-        self.length, self.hit = BEATS[n.tier].end, BEATS[n.tier].hit
+        self.length, self.hit = BEATS[n.tier].end, BEATS[n.tier].beat
+        self.hold = (BEATS[n.tier].hit + CROWDED, BEATS[n.tier].close)
         self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier is Tier.GOLD else None
         self.click_area: ClickArea | None = None
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
@@ -94,7 +99,15 @@ class TrophyToast(Overlay):
     def text_rects(self) -> list[QRectF]:
         x, w = self.width() - GLOW - self._box_w + TEXT_LEFT, self._box_w - TEXT_LEFT - TEXT_RIGHT
         indent = MARK + MARK_GAP
-        return [QRectF(x + indent, GLOW + 16, w - indent, 22), QRectF(x, GLOW + 39, w, 16)]
+        top = GLOW + (16 if self.n.percent is None else 11)
+        return [QRectF(x + indent, top, w - indent, 22), QRectF(x, top + 23, w, 16)]
+
+    def bar_rect(self) -> QRectF | None:
+        """How many players have it; none when nobody knows."""
+        if self.n.percent is None:
+            return None
+        detail = self.text_rects()[1]
+        return QRectF(detail.left(), detail.bottom() + 4, detail.width(), BAR)
 
     def mark_rect(self) -> QRectF:
         title = self.text_rects()[0]
@@ -124,12 +137,27 @@ class TrophyToast(Overlay):
             p.setFont(self._title_font)
             p.drawText(title, Qt.AlignLeft | Qt.AlignVCenter, self._title)
             paint_pixmap(p, self.mark_rect(), self._mark, s.text)
-            tint = QColor(light)
+            tint = QColor(light) if self.n.percent is None else rarity_color(self.n.percent)
             tint.setAlphaF(0.9 * s.text)
             p.setPen(tint)
             p.setFont(self._detail_font)
             p.drawText(detail, Qt.AlignLeft | Qt.AlignVCenter, self._detail)
+            self._paint_bar(p, s.text)
         p.end()
+
+    def _paint_bar(self, p: QPainter, opacity: float) -> None:
+        bar = self.bar_rect()
+        if bar is None:
+            return
+        opened = BEATS[self.n.tier].hit
+        share = min(100.0, max(0.0, self.n.percent)) / 100 * ease_out(ramp(self.t, opened, opened + BAR_FILL))
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(255, 255, 255, round(34 * opacity)))
+        p.drawRoundedRect(bar, BAR / 2, BAR / 2)
+        color = rarity_color(self.n.percent)
+        color.setAlphaF(opacity)
+        p.setBrush(color)
+        p.drawRoundedRect(QRectF(bar.left(), bar.top(), max(BAR, bar.width() * share), BAR), BAR / 2, BAR / 2)
 
     def _paint_emblem(self, p: QPainter, rect: QRectF, trophy: float, icon: float, turn: float) -> None:
         if self._icon.isNull():
@@ -150,8 +178,9 @@ class TrophyToast(Overlay):
         if self.n.tier is Tier.BRONZE:
             paint_ember(p, center, 54, light, ramp(self.t, 0, opens))
         elif self.n.tier is Tier.GOLD:
-            paint_flash(p, center, 84, light, ramp(self.t, 0, 0.15) * (1 - ramp(self.t, 0.15, 0.6)))
-            paint_sparks(p, center, light, ramp(self.t, 0.08, opens), seed=7, count=34, reach=104)
+            beat = BEATS[self.n.tier].beat
+            paint_flash(p, center, 84, light, ramp(self.t, beat, beat + 0.04) * (1 - ramp(self.t, beat + 0.04, beat + 0.5)))
+            paint_sparks(p, center, light, ramp(self.t, beat, opens), seed=7, count=34, reach=104)
 
     def _paint_polish(self, p: QPainter, emblem: QRectF) -> None:
         if self.n.tier is Tier.SILVER:

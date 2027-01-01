@@ -9,9 +9,9 @@ TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
 
 
 def test_beats_match_the_design():
-    assert BEATS[Tier.BRONZE] == Beats(1.1, 1.4, 6.4, 8.2)
-    assert BEATS[Tier.SILVER] == Beats(1.3, 1.6, 6.8, 8.7)
-    assert BEATS[Tier.GOLD] == Beats(1.7, 2.0, 7.5, 9.5)
+    assert BEATS[Tier.BRONZE] == Beats(1.1, 1.4, 11.4, 13.2)
+    assert BEATS[Tier.SILVER] == Beats(1.3, 1.6, 11.6, 13.5)
+    assert BEATS[Tier.GOLD] == Beats(2.2, 2.5, 12.5, 14.5, burst=1.3)
 
 
 @pytest.mark.parametrize("tier", TIERS)
@@ -53,15 +53,15 @@ def test_values_stay_in_range_and_glow_breathes(tier):
 
 
 @pytest.mark.parametrize("tier", TIERS)
-def test_impact_lands_on_the_second_hit_and_fades(tier):
-    hit = BEATS[tier].hit
+def test_impact_lands_on_the_beat_and_fades(tier):
+    hit = BEATS[tier].beat
     assert toast_state(tier, hit - 0.01).impact == 0
     assert 0 < toast_state(tier, hit + 0.2).impact < toast_state(tier, hit).impact / 2
     assert toast_state(tier, hit + 0.5).impact == 0
 
 
 def test_higher_tiers_have_a_stronger_impact():
-    assert [toast_state(t, BEATS[t].hit).impact for t in TIERS] == [0.5, 0.75, 1.0]
+    assert [toast_state(t, BEATS[t].beat).impact for t in TIERS] == [0.5, 0.75, 1.0]
 
 
 def test_gold_arrives_big_turning_and_lands_on_the_card():
@@ -74,7 +74,7 @@ def test_gold_arrives_big_turning_and_lands_on_the_card():
 
 
 def test_edge_light_is_short_and_only_for_gold():
-    hit = BEATS[Tier.GOLD].hit
+    hit = BEATS[Tier.GOLD].beat
     assert edge_light(Tier.GOLD, hit) == 1
     assert edge_light(Tier.GOLD, hit - 0.2) == 0 and edge_light(Tier.GOLD, hit + 0.8) == 0
     assert edge_light(Tier.BRONZE, BEATS[Tier.BRONZE].hit) == 0
@@ -82,4 +82,18 @@ def test_edge_light_is_short_and_only_for_gold():
 
 @pytest.mark.parametrize("tier", TIERS)
 def test_the_picture_stays_long_enough_to_click(tier):
-    assert BEATS[tier].close - BEATS[tier].hit >= 5
+    assert BEATS[tier].close - BEATS[tier].hit >= 10
+
+
+def test_gold_explodes_in_size_exactly_on_the_beat():
+    b = BEATS[Tier.GOLD]
+    before = [arrival(Tier.GOLD, i / 100).scale for i in range(round(b.beat * 100) + 1)]
+    assert max(before) < 0.8  # small until the beat
+    assert arrival(Tier.GOLD, b.beat + 0.05).scale > 1.3  # most of it within three frames
+    assert arrival(Tier.GOLD, b.beat + 0.12).scale == pytest.approx(1.8)
+    assert arrival(Tier.GOLD, b.beat).turn == pytest.approx(0)  # already facing the player
+    assert b.open - b.beat > 0.5  # the card waits for it
+
+
+def test_bronze_and_silver_keep_the_beat_on_the_card():
+    assert all(BEATS[t].beat == BEATS[t].hit for t in (Tier.BRONZE, Tier.SILVER))

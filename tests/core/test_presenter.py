@@ -56,3 +56,7 @@ def test_demo_points_to_the_achievement_of_its_picture():
     n = demo_notification(Tier.GOLD, Path("/cache/icons/440/abc.jpg"))
     assert (n.appid, n.key) == (440, "abc.jpg")
     assert demo_notification(Tier.GOLD).appid == 0
+
+
+def test_notification_carries_the_percentage_for_its_bar():
+    assert [demo_notification(t).percent for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)] == [62.0, 12.4, 0.8]

@@ -21,6 +21,7 @@ class TrophyNotification:
     icon_path: Path | None
     appid: int = 0  # 0: nothing to open
     key: str = ""   # the achievement: its API name or the file name of its picture
+    percent: float | None = None  # of players who have it
 
 
 def _rarity_detail(pct: float | None) -> str:
@@ -35,7 +36,7 @@ def build_trophy(ev: UnlockEvent, percentages: dict[str, float], lang: str,
     pct = percentages.get(ev.api_name)
     title = ev.achievement.name(lang) if ev.achievement else ev.api_name
     return TrophyNotification("trophy", title, "",
-                              _rarity_detail(pct), tier_for(pct), icon_path, ev.appid, ev.api_name)
+                              _rarity_detail(pct), tier_for(pct), icon_path, ev.appid, ev.api_name, pct)
 
 
 def build_platinum(ev: PlatinumEvent, game_name: str,
@@ -57,5 +58,5 @@ def demo_notification(tier: Tier, icon_path: Path | None = None) -> TrophyNotifi
                                   strings.DEMO_PLATINUM_DETAIL, tier, None)
     game = icon_path.parent.name if icon_path else ""  # pictures are kept in one folder per game
     appid, key = (int(game), icon_path.name) if game.isdecimal() else (0, "")
-    return TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, "", _rarity_detail(_DEMO_PERCENT[tier]), tier,
-                              icon_path, appid, key)
+    pct = _DEMO_PERCENT[tier]
+    return TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, "", _rarity_detail(pct), tier, icon_path, appid, key, pct)
