@@ -2,7 +2,7 @@ from dataclasses import astuple
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS, ROLL, Beats, arrival, edge_light, toast_state
+from guide2achieve.core.reveal import BEATS, ROLL, Beats, arrival, edge_light, shake, toast_state
 from guide2achieve.core.tiers import Tier
 
 TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
@@ -98,3 +98,13 @@ def test_gold_rolls_only_after_the_card_is_gone_and_bursts_at_the_very_end():
     b = BEATS[Tier.GOLD]
     assert toast_state(Tier.GOLD, b.burst - ROLL).box == 0
     assert b.end - b.burst < 1
+
+
+def test_gold_shakes_on_the_last_blow_and_settles_before_leaving():
+    b = BEATS[Tier.GOLD]
+    def reach(start, end):
+        return max(abs(v) for i in range(21) for v in shake(Tier.GOLD, start + (end - start) * i / 20))
+    assert shake(Tier.GOLD, b.burst - 0.01) == (0, 0) and shake(Tier.GOLD, b.hit) == (0, 0)
+    assert reach(b.burst, b.burst + 0.15) > 6 > 2 > reach(b.burst + 0.4, b.burst + 0.6)
+    assert shake(Tier.GOLD, b.end) == (0, 0)
+    assert shake(Tier.BRONZE, BEATS[Tier.BRONZE].burst + 0.1) == (0, 0)

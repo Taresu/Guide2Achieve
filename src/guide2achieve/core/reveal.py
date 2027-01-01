@@ -18,6 +18,7 @@ TROPHY_OUT = 0.2    # the trophy fades away after its last shine
 IMPACT = 0.45       # the jolt of light on the second hit
 FORCE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.75, Tier.GOLD: 1.0}  # a rarer trophy lands harder
 ROLL = 1.5          # gold only: the drum roll that grows once the card is gone
+SHAKE = 0.6         # how long that burst shakes the trophy
 FAREWELL = 0.8      # from its burst to the end
 BREATH = 1.8        # seconds per breath of the glow
 
@@ -113,3 +114,12 @@ def edge_light(tier: Tier, t: float) -> float:
         return 0.0
     b = BEATS[tier]
     return max(ramp(t, at - 0.12, at) * (1 - ramp(t, at, at + 0.75)) ** 1.6 for at in (b.hit, b.burst))
+
+
+def shake(tier: Tier, t: float) -> tuple[float, float]:
+    """Pixels everything jumps on gold's last blow: hard at first, still again in SHAKE seconds."""
+    since = t - BEATS[tier].burst
+    if tier is not Tier.GOLD or not 0 <= since < SHAKE:
+        return 0.0, 0.0
+    reach = 11 * (1 - since / SHAKE) ** 2
+    return reach * math.cos(since * 88), 0.8 * reach * math.sin(since * 113 + 0.6)

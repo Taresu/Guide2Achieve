@@ -142,3 +142,11 @@ def test_click_is_announced_and_closes_the_notification(qtbot, make):
 
 def test_without_clicks_there_is_no_area(make):
     assert make().click_area is None
+
+
+def test_everything_moves_with_the_shake(make, monkeypatch):
+    w, t = make(), BEATS[Tier.GOLD].burst + 0.3
+    monkeypatch.setattr("guide2achieve.ui.toast.shake", lambda tier, t: (0, 0))
+    still = pixels(w, t)
+    monkeypatch.setattr("guide2achieve.ui.toast.shake", lambda tier, t: (-8, 4))
+    assert pixels(w, t) != still

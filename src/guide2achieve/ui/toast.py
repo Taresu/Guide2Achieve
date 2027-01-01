@@ -6,7 +6,7 @@ from PySide6.QtCore import QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
-from guide2achieve.core.reveal import BEATS, ROLL, SIZE, arrival, edge_light, ramp, toast_state
+from guide2achieve.core.reveal import BEATS, ROLL, SIZE, arrival, edge_light, ramp, shake, toast_state
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.click_area import ClickArea
 from guide2achieve.ui.edge_light import EdgeLight
@@ -107,6 +107,7 @@ class TrophyToast(Overlay):
         emblem = QRectF(box.left() + PAD, box.top() + PAD, EMBLEM, EMBLEM)
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        p.translate(*shake(self.n.tier, self.t))
         solid = min(1.0, s.box * 5)  # alone, the trophy floats with no card behind it
         paint_glow(p, box, light, s.glow * solid * (1 + 0.9 * s.impact))
         paint_flash(p, emblem.center(), EMBLEM, light, 0.35 * s.glow * (1 - solid))
