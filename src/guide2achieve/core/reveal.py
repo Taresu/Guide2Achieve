@@ -17,7 +17,7 @@ SHUT = 0.35         # the box closes
 TROPHY_OUT = 0.2    # the trophy fades away after its last shine
 IMPACT = 0.45       # the jolt of light on the second hit
 FORCE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.75, Tier.GOLD: 1.0}  # a rarer trophy lands harder
-ROLL = 1.0          # gold only: the drum roll that bursts when the trophy returns
+ROLL = 1.5          # gold only: the drum roll that bursts when the trophy returns
 BREATH = 1.8        # seconds per breath of the glow
 
 

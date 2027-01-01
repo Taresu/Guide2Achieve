@@ -93,7 +93,19 @@ def test_a_deep_beat_lands_with_the_card_and_grows_with_the_tier():
 
 def test_gold_ends_with_a_roll_that_grows_and_bursts_with_the_trophy():
     back = BEATS[Tier.GOLD].back
-    roll = [rms("gold", back - ROLL + i / 4, back - ROLL + (i + 1) / 4) for i in range(4)]
+    roll = [rms("gold", back - ROLL * (4 - i) / 4, back - ROLL * (3 - i) / 4) for i in range(4)]
     assert roll == sorted(roll) and roll[-1] > 2 * roll[0]
-    assert roll[-1] > 0.25 * rms("gold", back, back + 0.3)  # heard over the game
-    assert rms("gold", back, back + 0.1) > 2 * rms("gold", back - 0.1, back)
+    assert roll[-1] > 0.5 * rms("gold", back, back + 0.3)  # heard over the game
+    assert rms("gold", back, back + 0.1) > 1.5 * rms("gold", back - 0.1, back)
+
+
+def test_the_snare_is_in_front_of_the_roll():
+    """A snare lives above 2 kHz; strings and timpani alone leave little there."""
+    back = BEATS[Tier.GOLD].back
+    data, rate = samples("gold")
+    part = data[int((back - 0.4) * rate):int(back * rate)]
+    low, k, high = 0.0, 1 - math.exp(-2 * math.pi * 2000 / rate), 0.0
+    for v in part:
+        low += k * (v - low)
+        high += (v - low) ** 2
+    assert high > 0.3 * sum(v * v for v in part)

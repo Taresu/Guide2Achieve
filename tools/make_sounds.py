@@ -28,7 +28,7 @@ SOUNDFONT = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 # General MIDI programs
 TUBULAR_BELLS, HARP, TIMPANI, TREMOLO, STRINGS, BRASS, HORN = 14, 46, 47, 44, 48, 61, 60
 DRUMS = -1
-KICK, SNARE, SNARE_2, CRASH, CRASH_2 = 36, 38, 40, 49, 57
+KICK, SNARE, CRASH, CRASH_2 = 36, 38, 49, 57
 
 Note = tuple[float, int, int, float]  # start, pitch, velocity, length
 
@@ -100,15 +100,22 @@ def gold() -> list[Part]:
         Part(TUBULAR_BELLS, 78, 90, 100, [(b.hit, 79, 88, 2.4), (b.hit, 67, 70, 2.4)]),
         Part(TIMPANI, 122, 64, 52, [(half, 41, 70, 0.4), (b.hit - 0.3, 41, 76, 0.2), (b.hit - 0.2, 41, 84, 0.2), (b.hit - 0.1, 41, 94, 0.2),
                                     (b.hit, 43, 120, 1.8), *drum_roll(roll, back, 38, 16, 40, 122), (back, 43, 124, 1.8)]),
-        Part(DRUMS, 120, 64, 85, [(b.hit, CRASH, 68, 2.0), (b.hit, KICK, 86, 0.5), *drum_roll(roll, back, SNARE, 32, 50, 127), *drum_roll(roll, back, SNARE_2, 16, 40, 115),
-                                 (back, SNARE, 122, 0.5), (back, CRASH, 98, 2.5), (back, CRASH_2, 78, 2.5), (back, KICK, 112, 0.5)]),
+        Part(DRUMS, 92, 64, 85, [(b.hit, CRASH, 80, 2.0), (b.hit, KICK, 100, 0.5),
+                                 (back, CRASH, 112, 2.5), (back, CRASH_2, 90, 2.5), (back, KICK, 124, 0.5)]),
     ]
+
+
+def gold_snare() -> list[Part]:
+    """On its own track, so that it stays in front of the orchestra."""
+    back = BEATS[Tier.GOLD].back
+    return [Part(DRUMS, 127, 64, 30, [*drum_roll(back - ROLL, back, SNARE, 24, 30, 122), (back, SNARE, 127, 0.5)])]
 
 
 # score, loudness of the orchestra (LUFS), level of the chime and the deep beat under the landing
 TROPHIES = {Tier.BRONZE: (bronze, -23.5, 0.42), Tier.SILVER: (silver, -21.0, 0.68), Tier.GOLD: (gold, -18.5, 1.0)}
 LENGTH = {Tier.BRONZE: 2.2, Tier.SILVER: 2.8,
           Tier.GOLD: BEATS[Tier.GOLD].back - BEATS[Tier.GOLD].hit + 2.4}  # seconds after the card opens
+SNARE_PEAK = 0.62
 
 
 def _varlen(n: int) -> bytes:
@@ -142,16 +149,29 @@ def midi(parts: list[Part]) -> bytes:
     return b"MThd" + struct.pack(">IHHH", 6, 0, 1, 500) + b"MTrk" + struct.pack(">I", len(track)) + track
 
 
+def perform(parts: list[Part], out: Path) -> None:
+    mid = out.with_suffix(".mid")
+    mid.write_bytes(midi(parts))
+    subprocess.run(["fluidsynth", "-ni", "-g", "0.5", "-r", str(RATE), "-o", "synth.reverb.room-size=0.75",
+                    "-o", "synth.reverb.level=0.7", "-o", "synth.reverb.width=60", "-F", str(out), SOUNDFONT, str(mid)],
+                   check=True, capture_output=True)
+
+
+def peak(path: Path) -> float:
+    with wave.open(str(path)) as w:
+        data = struct.unpack(f"<{w.getnframes() * w.getnchannels()}h", w.readframes(w.getnframes()))
+    return max(abs(v) for v in data) / 32767
+
+
 def render(tier: Tier) -> None:
     score, loudness, edge = TROPHIES[tier]
     hit = BEATS[tier].hit
     total = hit + LENGTH[tier]
     with tempfile.TemporaryDirectory() as tmp:
-        mid, raw, chime_wav = Path(tmp, "score.mid"), Path(tmp, "raw.wav"), Path(tmp, "chime.wav")
-        mid.write_bytes(midi(score()))
-        subprocess.run(["fluidsynth", "-ni", "-g", "0.5", "-r", str(RATE), "-o", "synth.reverb.room-size=0.75",
-                        "-o", "synth.reverb.level=0.7", "-o", "synth.reverb.width=60", "-F", str(raw), SOUNDFONT, str(mid)],
-                       check=True, capture_output=True)
+        raw, chime_wav, snare = Path(tmp, "raw.wav"), Path(tmp, "chime.wav"), Path(tmp, "snare.wav")
+        perform(score(), raw)
+        if tier is Tier.GOLD:
+            perform(gold_snare(), snare)
         ring = [chime(f, 0.0, 2.2, a, 2.6) for f, a in
                 ((392.0, 0.45), (587.33, 0.3), (783.99, 0.45), (987.77, 0.3), (1174.66, 0.3), (1567.98, 0.25))]
         save(chime_wav, mix(*ring, boom(98.0, 2.2, 1.3, 4.5), level=0.95 * edge))
@@ -161,15 +181,17 @@ def render(tier: Tier) -> None:
         beats = [hit, BEATS[tier].back] if tier is Tier.GOLD else [hit]
         ring = "".join(f"[1:a]aformat=channel_layouts=stereo,adelay={round(at * 1000)}:all=1,apad=whole_dur={total}[ring{i}];"
                        for i, at in enumerate(beats))
-        # the roll has to be heard over a game
-        lift = f",volume=1.5:enable='between(t,{beats[1] - ROLL},{beats[1]})'" if tier is Tier.GOLD else ""
+        names = [f"[ring{i}]" for i in range(len(beats))]
+        if tier is Tier.GOLD:
+            ring += f"[2:a]volume={SNARE_PEAK / peak(snare)},highpass=f=220,treble=g=12:f=2200,apad=whole_dur={total}[snare];"
+            names.append("[snare]")
         graph = (ring +
-                 f"[0:a]volume={gain}dB{lift},apad=whole_dur={total}[band];"
-                 "[band]" + "".join(f"[ring{i}]" for i in range(len(beats))) +
-                 f"amix=inputs={len(beats) + 1}:normalize=0:duration=first,"
+                 f"[0:a]volume={gain}dB,apad=whole_dur={total}[band];"
+                 "[band]" + "".join(names) + f"amix=inputs={len(names) + 1}:normalize=0:duration=first,"
                  "alimiter=limit=0.89:attack=2:release=80:level=false,"
                  f"afade=t=out:st={total - 1}:d=1")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-i", str(chime_wav), "-t", str(total),
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-i", str(chime_wav),
+                        *(["-i", str(snare)] if tier is Tier.GOLD else []), "-t", str(total),
                         "-filter_complex", graph, "-ar", str(RATE), "-c:a", "pcm_s16le", "-bitexact",
                         str(OUT / f"{tier.value}.wav")], check=True)
 
