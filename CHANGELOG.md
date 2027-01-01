@@ -2,6 +2,10 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
+## Unreleased
+
+- Opened from a terminal, Ctrl+C closes the app, and Ctrl+Z no longer freezes it with its icon and notifications stuck on the screen.
+
 ## 0.5.0 — pre-release
 
 - **New license:** GPL-3.0-only instead of MIT, from this version on. The name and the logo have their own rules in TRADEMARK.md.

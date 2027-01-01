@@ -6,6 +6,7 @@ import logging
 import sys
 from pathlib import Path
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 
 from guide2achieve import strings
@@ -26,6 +27,7 @@ from guide2achieve.app.startup_trace import record_startup_stage
 from guide2achieve.app.update_manager import UpdateManager
 from guide2achieve.app.platinum_surprise import FILE_NAME as PLATINUMS_FILE, STAY, PlatinumSurprise, SeenPlatinums
 from guide2achieve.app.seen_unlocks import FILE_NAME, SeenUnlocks
+from guide2achieve.app.terminal import handle_terminal_keys
 from guide2achieve.app.tray import Tray, no_update_note, should_announce_running, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
 from guide2achieve.services.icons import AvatarCache, CoverCache, IconCache
@@ -305,6 +307,10 @@ def main() -> int:
     app.aboutToQuit.connect(controller.shutdown)
     app.aboutToQuit.connect(lock.unlock)
     app.aboutToQuit.connect(lambda: record_startup_stage("quitting"))
+    handle_terminal_keys(QApplication.quit)
+    wake = QTimer(app)  # Python only hears a signal while it runs: this lets it, whatever else is idle
+    wake.timeout.connect(lambda: None)
+    wake.start(500)
     code = app.exec()
     record_startup_stage(f"exited_{code}")
     return code
