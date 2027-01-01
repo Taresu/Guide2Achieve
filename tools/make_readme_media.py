@@ -201,11 +201,12 @@ def notification_frames(cache: Path) -> tuple[list[QImage], QImage]:
     light = EdgeLight(QRect(0, 0, W, H), LIGHT[Tier.GOLD])
     icons = cache / "icons" / "1001"
     plat = PlatinumScene(TrophyNotification(
-        "platinum", strings.PLATINUM_TITLE, "Lanterns of Vael", "48/48 achievements · Rarest 1.9%", Tier.PLATINUM, None,
+        "platinum", strings.PLATINUM_TITLE, "Lanterns of Vael", strings.DETAIL_SEP.join((strings.PLATINUM_COUNT.format(n=48), strings.PLATINUM_RARITY.format(pct="1.9%"))), Tier.PLATINUM, None,
         journey=Journey(48, 2538, 64, 37, (Rare("Keeper of the Last Light", 1.9, icons / "ACH_03.png"),
                                            Rare("Ember Warden", 3.2, icons / "ACH_07.png"),
                                            Rare("No Lantern Left Behind", 6.4, icons / "ACH_05.png")),
                         ("First Spark", 1767268800), ("Keeper of the Last Light", 1772712000))), keyboard=False)
+    plat.accept_clicks()
 
     def gold(t: float) -> QImage:
         toast.seek(t)

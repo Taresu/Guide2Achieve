@@ -7,7 +7,7 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 - New trophy icons for Bronze, Silver, Gold and Platinum, and a new app icon with the gold one.
 - New trophy reveal: the trophy appears, opens into a card with the achievement's picture and closes again, with its own entrance and sound for Bronze, Silver and Gold. The card stays for 10 seconds (5 when others wait) and shows the rarity in its color with a bar; the achievement's description is now only in its details.
 - New Platinum scene with the story of the game: hours played, days of journey, times opened, the 3 rarest achievements, the first and the last. It stays until you hold B / ○ or Esc, or click the ✕.
-- The controller vibrates with each trophy, stronger for higher tiers. It can be turned off in the tray menu.
+- The controller vibrates with Gold and Platinum, stronger for Platinum. It can be turned off in the tray menu.
 - **Test trophies** in the tray menu lets you pick the tier; Platinum uses your last game.
 - More than 3 trophies waiting become one notification with the count of each tier.
 - Notifications return to the top while they are on screen, so a window that opens later doesn't cover them.
