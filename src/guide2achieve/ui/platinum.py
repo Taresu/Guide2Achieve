@@ -14,11 +14,12 @@ from guide2achieve.core.tiers import format_percent
 from guide2achieve.ui.click_area import ClickArea
 from guide2achieve.ui.effects import paint_flash, paint_motes, paint_pixmap, paint_rays, paint_shards, paint_sparks
 from guide2achieve.ui.hold_close import HoldToClose
-from guide2achieve.ui.overlay_base import FRAME_MS, Overlay, font
+from guide2achieve.ui.overlay_base import FRAME_MS, Overlay, fit_scale, font, scaled
 from guide2achieve.ui.text_paint import rarity_color
 from guide2achieve.ui.trophies import trophy_pixmap
 
 W, H = 760, 680
+BIGGER = 1.25  # than the design, on a 1080p screen
 TROPHY = 160
 CENTER = QPointF(W / 2, 262)
 TOP = QPointF(W / 2, 112)  # where the trophy goes when the story begins
@@ -36,7 +37,7 @@ class PlatinumScene(Overlay):
     def __init__(self, n: TrophyNotification, speed: float = 1.0, gamepad=None, keyboard: bool = True,
                  fallback_s: float = 30.0) -> None:
         geo = self._screen()
-        self._k = min(1.0, geo.width() / W, geo.height() / H)
+        self._k = fit_scale(BIGGER, W, H, geo.width(), geo.height())
         super().__init__(n, round(W * self._k), round(H * self._k), speed)
         self.hit = PLATINUM_FLASH
         self.gamepad = gamepad
@@ -152,9 +153,6 @@ class PlatinumScene(Overlay):
         super()._done()
 
     # ---- painting
-    def _scaled(self, r: QRectF) -> QRectF:
-        return QRectF(r.x() * self._k, r.y() * self._k, r.width() * self._k, r.height() * self._k)
-
     def _lines(self) -> list[QRectF]:
         x = (W - TEXT_W) / 2
         return [QRectF(x, 364, TEXT_W, 46), QRectF(x, 414, TEXT_W, 28), QRectF(x, 446, TEXT_W, 22)]
@@ -163,10 +161,10 @@ class PlatinumScene(Overlay):
         return QRectF((W - self._hint_w) / 2, 558, self._hint_w, 36)
 
     def text_rects(self) -> list[QRectF]:
-        return [self._scaled(r) for r in self._lines()]
+        return [scaled(r, self._k) for r in self._lines()]
 
     def hint_rect(self) -> QRectF:
-        return self._scaled(self._hint())
+        return scaled(self._hint(), self._k)
 
     def paintEvent(self, _event) -> None:
         t, s = self.t, platinum_state(self.t)

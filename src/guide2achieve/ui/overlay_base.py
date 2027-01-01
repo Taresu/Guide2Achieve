@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import sys
 
-from PySide6.QtCore import QElapsedTimer, QEvent, QPoint, QRect, Qt, QTimer, Signal
+from PySide6.QtCore import QElapsedTimer, QEvent, QPoint, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QFont, QGuiApplication
 from PySide6.QtWidgets import QWidget
 
@@ -22,6 +22,15 @@ def font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
     f.setPixelSize(px)
     f.setWeight(weight)
     return f
+
+
+def fit_scale(wanted: float, w: int, h: int, screen_w: int, screen_h: int, share: float = 1.0) -> float:
+    """How much bigger to draw a `w`×`h` design: `wanted` at 1080p, in proportion above it, never past the screen."""
+    return min(wanted * max(1.0, screen_h / 1080), share * screen_w / w, share * screen_h / h)
+
+
+def scaled(r: QRectF, k: float) -> QRectF:
+    return QRectF(r.x() * k, r.y() * k, r.width() * k, r.height() * k)
 
 
 def make_click_through(w: QWidget) -> None:

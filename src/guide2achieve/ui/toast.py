@@ -11,7 +11,7 @@ from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.click_area import ClickArea
 from guide2achieve.ui.edge_light import EdgeLight
 from guide2achieve.ui.effects import paint_ember, paint_flash, paint_glow, paint_pixmap, paint_sheen, paint_sparks, paint_turned
-from guide2achieve.ui.overlay_base import Overlay, font
+from guide2achieve.ui.overlay_base import Overlay, fit_scale, font, scaled
 from guide2achieve.ui.text_paint import rarity_color
 from guide2achieve.ui.trophies import trophy_pixmap
 
@@ -19,6 +19,8 @@ GLOW = 24  # room for the light around the card; also its distance to the edges 
 BOX_H = 72
 ROOM_BELOW = 60  # for the sparks of a big trophy; above and to the right is the edge of the screen
 BOX_MIN, BOX_MAX = 240, 440
+WINDOW_W, WINDOW_H = BOX_MAX + 2 * GLOW, BOX_H + 2 * GLOW + ROOM_BELOW
+BIGGER = 1.4  # than the design, on a 1080p screen
 EMBLEM = 56
 PAD = (BOX_H - EMBLEM) // 2
 TEXT_LEFT = PAD + EMBLEM + 14
@@ -36,10 +38,12 @@ class TrophyToast(Overlay):
     clicked = Signal()
 
     def __init__(self, n: TrophyNotification, speed: float = 1.0) -> None:
-        super().__init__(n, BOX_MAX + 2 * GLOW, BOX_H + 2 * GLOW + ROOM_BELOW, speed)
+        geo = self._geo()
+        self.scale = fit_scale(BIGGER, WINDOW_W, WINDOW_H, geo.width(), geo.height(), share=0.9)
+        super().__init__(n, round(WINDOW_W * self.scale), round(WINDOW_H * self.scale), speed)
         self.length, self.hit = BEATS[n.tier].end, BEATS[n.tier].beat
         self.hold = (BEATS[n.tier].hit + CROWDED, BEATS[n.tier].close)
-        self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier is Tier.GOLD else None
+        self.light = EdgeLight(geo, LIGHT[n.tier], self.scale) if n.tier is Tier.GOLD else None
         self.click_area: ClickArea | None = None
         self.opens = False  # a click on the card opens the achievement
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
@@ -100,38 +104,56 @@ class TrophyToast(Overlay):
             self.click_area = None
         super()._done()
 
-    def box_rect(self) -> QRectF:
+    # ---- where things go: on the design, then on the window
+    def _box(self) -> QRectF:
         w = BOX_H + (self._box_w - BOX_H) * toast_state(self.n.tier, self.t).box
-        return QRectF(self.width() - GLOW - w, GLOW, w, BOX_H)
+        return QRectF(WINDOW_W - GLOW - w, GLOW, w, BOX_H)
 
-    def text_rects(self) -> list[QRectF]:
-        x, w = self.width() - GLOW - self._box_w + TEXT_LEFT, self._box_w - TEXT_LEFT - TEXT_RIGHT
+    def _texts(self) -> list[QRectF]:
+        x, w = WINDOW_W - GLOW - self._box_w + TEXT_LEFT, self._box_w - TEXT_LEFT - TEXT_RIGHT
         indent = MARK + MARK_GAP
         top = GLOW + (16 if self.n.percent is None else 11)
         return [QRectF(x + indent, top, w - indent - CLOSE - 6, 22), QRectF(x, top + 23, w, 16)]
 
-    def close_zone(self) -> QRectF:
-        return QRectF(self.width() - GLOW - CLOSE_ZONE, GLOW, CLOSE_ZONE, CLOSE_ZONE)
+    def _x(self) -> QRectF:
+        return QRectF(WINDOW_W - GLOW - CLOSE - 12, GLOW + 12, CLOSE, CLOSE)
 
-    def close_mark(self) -> QRectF:
-        return QRectF(self.width() - GLOW - CLOSE - 12, GLOW + 12, CLOSE, CLOSE)
-
-    def bar_rect(self) -> QRectF | None:
+    def _bar(self) -> QRectF | None:
         """How many players have it; none when nobody knows."""
         if self.n.percent is None:
             return None
-        detail = self.text_rects()[1]
+        detail = self._texts()[1]
         return QRectF(detail.left(), detail.bottom() + 4, detail.width(), BAR)
 
-    def mark_rect(self) -> QRectF:
-        title = self.text_rects()[0]
+    def _small_trophy(self) -> QRectF:
+        title = self._texts()[0]
         return QRectF(title.left() - MARK_GAP - MARK, title.center().y() - MARK / 2, MARK, MARK)
 
+    def box_rect(self) -> QRectF:
+        return scaled(self._box(), self.scale)
+
+    def text_rects(self) -> list[QRectF]:
+        return [scaled(r, self.scale) for r in self._texts()]
+
+    def close_zone(self) -> QRectF:
+        return scaled(QRectF(WINDOW_W - GLOW - CLOSE_ZONE, GLOW, CLOSE_ZONE, CLOSE_ZONE), self.scale)
+
+    def close_mark(self) -> QRectF:
+        return scaled(self._x(), self.scale)
+
+    def bar_rect(self) -> QRectF | None:
+        bar = self._bar()
+        return scaled(bar, self.scale) if bar is not None else None
+
+    def mark_rect(self) -> QRectF:
+        return scaled(self._small_trophy(), self.scale)
+
     def paintEvent(self, _event) -> None:
-        s, box, light = toast_state(self.n.tier, self.t), self.box_rect(), LIGHT[self.n.tier]
+        s, box, light = toast_state(self.n.tier, self.t), self._box(), LIGHT[self.n.tier]
         emblem = QRectF(box.left() + PAD, box.top() + PAD, EMBLEM, EMBLEM)
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        p.scale(self.scale, self.scale)
         solid = min(1.0, s.box * 5)  # alone, the trophy floats with no card behind it
         paint_glow(p, box, light, s.glow * solid * (1 + 0.9 * s.impact))
         paint_flash(p, emblem.center(), EMBLEM, light, 0.35 * s.glow * (1 - solid))
@@ -146,11 +168,11 @@ class TrophyToast(Overlay):
         self._paint_polish(p, emblem)
         if s.text > 0:
             p.setClipRect(box)
-            title, detail = self.text_rects()
+            title, detail = self._texts()
             p.setPen(QColor(244, 245, 250, round(255 * s.text)))
             p.setFont(self._title_font)
             p.drawText(title, Qt.AlignLeft | Qt.AlignVCenter, self._title)
-            paint_pixmap(p, self.mark_rect(), self._mark, s.text)
+            paint_pixmap(p, self._small_trophy(), self._mark, s.text)
             tint = QColor(light) if self.n.percent is None else rarity_color(self.n.percent)
             tint.setAlphaF(0.9 * s.text)
             p.setPen(tint)
@@ -158,14 +180,14 @@ class TrophyToast(Overlay):
             p.drawText(detail, Qt.AlignLeft | Qt.AlignVCenter, self._detail)
             self._paint_bar(p, s.text)
             if self.click_area is not None:
-                x = self.close_mark()
+                x = self._x()
                 p.setPen(QPen(QColor(244, 245, 250, round(170 * s.text)), 1.6, Qt.SolidLine, Qt.RoundCap))
                 p.drawLine(x.topLeft(), x.bottomRight())
                 p.drawLine(x.topRight(), x.bottomLeft())
         p.end()
 
     def _paint_bar(self, p: QPainter, opacity: float) -> None:
-        bar = self.bar_rect()
+        bar = self._bar()
         if bar is None:
             return
         opened = BEATS[self.n.tier].hit

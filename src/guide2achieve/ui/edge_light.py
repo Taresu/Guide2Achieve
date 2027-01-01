@@ -12,10 +12,12 @@ WIDTH = 260  # a narrow strip: cheap to repaint and away from the action
 
 
 class EdgeLight(QWidget):
-    def __init__(self, screen: QRect, color: QColor) -> None:
+    def __init__(self, screen: QRect, color: QColor, scale: float = 1.0) -> None:
         super().__init__(None)
         make_click_through(self)
-        self.setGeometry(screen.right() + 1 - WIDTH, screen.top(), WIDTH, screen.height())
+        self._scale = scale  # of the card beside it
+        width = round(WIDTH * scale)
+        self.setGeometry(screen.right() + 1 - width, screen.top(), width, screen.height())
         self._strength = 0.0
         self._image = self._render(color)
 
@@ -29,8 +31,8 @@ class EdgeLight(QWidget):
             g.setColorAt(stop, c)
         p = QPainter(pm)
         p.setPen(Qt.NoPen)
-        p.translate(WIDTH, 60)  # level with the trophy
-        p.scale(WIDTH, self.height() * 0.8)
+        p.translate(self.width(), 60 * self._scale)  # level with the trophy
+        p.scale(self.width(), self.height() * 0.8)
         p.setBrush(g)
         p.drawEllipse(QPointF(0, 0), 1, 1)
         p.end()

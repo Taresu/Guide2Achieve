@@ -215,7 +215,9 @@ def notification_frames(cache: Path) -> tuple[list[QImage], QImage]:
         p = QPainter(img)
         if edge_light(Tier.GOLD, t) > 0:
             p.drawPixmap(W - light.width(), 0, light.grab())
-        p.drawPixmap(W - toast.width(), 0, toast.grab())
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        w, h = toast.width() / toast.scale, toast.height() / toast.scale  # the scene is half a 1080p screen
+        p.drawPixmap(QRectF(W - w, 0, w, h), toast.grab(), QRectF(toast.rect()))
         p.end()
         return img
 
@@ -427,7 +429,8 @@ def main() -> None:
         still.save(str(OUT / "notification-still.png"))
         card = _gold(cache, "Lore Keeper", 0.4, "1006", "ACH_03.png")
         card.seek(4.0)
-        box = card.box_rect().toRect().adjusted(-20, -20, 20, 20)
+        edge = round(20 * card.scale)
+        box = card.box_rect().toRect().adjusted(-edge, -edge, edge, edge)
         card.grab(box).save(str(OUT / "readme-trophy.png"))
         panel_shot(app, cache, lib).save(str(OUT / "panel.png"))
         sala_shot(app, cache, lib).save(str(OUT / "trophy-room.png"))
