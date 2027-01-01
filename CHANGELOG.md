@@ -2,7 +2,7 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
-## Unreleased
+## 0.5.0 — pre-release
 
 - **New license:** GPL-3.0-only instead of MIT, from this version on. The name and the logo have their own rules in TRADEMARK.md.
 - The trophy counts on the Trophy Room's overview are buttons: Gold, Silver and Bronze open those trophies separated by game, with search and three orders; Platinum opens your finished games.

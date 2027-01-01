@@ -1,6 +1,6 @@
 [project]
 name = "guide2achieve"
-version = "0.4.1"
+version = "0.5.0"
 description = "Trophy notifications, a game panel and a Trophy Room for your Steam achievements on Linux."
 readme = "README.md"
 license = "GPL-3.0-only"
