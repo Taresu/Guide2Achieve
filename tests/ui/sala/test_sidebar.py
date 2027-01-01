@@ -1,3 +1,5 @@
+from PySide6.QtCore import Qt
+
 from guide2achieve import strings
 from guide2achieve.ui.sala.sidebar import PAGES, Sidebar
 
@@ -27,3 +29,16 @@ def test_version_sits_below_the_last_page_when_there_is_room(qtbot):
             w.resize(w.width(), height)
             w.show()
         assert (plain.grab().toImage() == footed.grab().toImage()) is same
+
+
+def test_clicking_the_version_opens_about(qtbot):
+    w = Sidebar(strings.SALA_SECTIONS, "Guide2Achieve 0.3.1")
+    qtbot.addWidget(w)
+    w.resize(w.width(), 600)
+    w.show()
+    clicks = []
+    w.footer_clicked.connect(lambda: clicks.append(1))
+    qtbot.mouseClick(w.viewport(), Qt.LeftButton, pos=w._footer_rect().center())
+    assert clicks == [1]
+    qtbot.mouseClick(w.viewport(), Qt.LeftButton, pos=w.visualItemRect(w.item(2)).center())
+    assert clicks == [1] and w.currentRow() == 2

@@ -65,6 +65,7 @@ class SalaContext:
     progress_map: dict = field(default_factory=dict)  # curated progress map (core/progress.py)
     manual: object = None   # ManualProgress; None = no manual counts
     seen: object = None     # SeenUnlocks shared with the panel; None = memory only
+    about: Callable[[], None] | None = None  # opens the About window
 
 
 class _KeyCard(QFrame):
@@ -189,6 +190,8 @@ class SalaWindow(QMainWindow):
         outer.addLayout(right, 1)
         self.setCentralWidget(root)
         self._sidebar.currentRowChanged.connect(self._on_section)
+        if ctx.about is not None:
+            self._sidebar.footer_clicked.connect(ctx.about)
         self._sidebar.itemClicked.connect(lambda _i: self._set_in_menu(False))
         self.games.view_changed.connect(self._focus_page)
         self._outer_stack.currentChanged.connect(lambda _i: self._focus_page())
@@ -457,6 +460,8 @@ class SalaWindow(QMainWindow):
             elif action in (NavAction.RIGHT, NavAction.CONFIRM):
                 self._set_in_menu(False)
                 self._pages.currentWidget().nav_enter()
+            elif action is NavAction.REVERSE and self.ctx.about is not None:
+                self.ctx.about()
             return
         if not self._pages.currentWidget().handle_nav(action) and action in (NavAction.LEFT, NavAction.BACK):
             self._set_in_menu(True)
@@ -495,6 +500,8 @@ class SalaWindow(QMainWindow):
     def _update_hints(self) -> None:
         if self._in_menu:
             hints = [(UP_DOWN, strings.NAV_CHOOSE_PAGE), ((NavAction.CONFIRM,), strings.NAV_ENTER)]
+            if self.ctx.about is not None:
+                hints.append(((NavAction.REVERSE,), strings.NAV_ABOUT))
         else:
             page = self._pages.currentWidget()
             game = page in (self.games, self.compare) and page.showing_game()

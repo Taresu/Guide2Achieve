@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QListWidget, QListWidgetItem, QStyle, QStyledItemDelegate
 
@@ -114,9 +114,12 @@ class _Delegate(QStyledItemDelegate):
 
 
 class Sidebar(QListWidget):
+    footer_clicked = Signal()
+
     def __init__(self, titles: list[str], footer: str = "") -> None:
         super().__init__()
-        self.footer = footer  # the app's version
+        self.footer = footer  # the app's version; a click opens the About window
+        self._footer_hover = False
         self.nav_focus = False
         for title in titles:
             item = QListWidgetItem(title)
@@ -131,17 +134,49 @@ class Sidebar(QListWidget):
         self.setStyleSheet("QListWidget { background: rgba(255,255,255,0.04); padding-top: 12px; border: none;"
                            " outline: none; }")
 
+    def _footer_rect(self) -> QRect:
+        """Empty when there is no room below the last page."""
+        view = self.viewport().rect()
+        box = QRect(8, view.bottom() - 37, view.width() - 16, 30)
+        fits = self.footer and self.visualItemRect(self.item(self.count() - 1)).bottom() < box.top()
+        return box if fits else QRect()
+
+    def mouseMoveEvent(self, e) -> None:  # noqa: N802
+        over = self._footer_rect().contains(e.position().toPoint())
+        if over != self._footer_hover:
+            self._footer_hover = over
+            self.viewport().setCursor(Qt.PointingHandCursor if over else Qt.ArrowCursor)
+            self.viewport().update()
+        super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e) -> None:  # noqa: N802
+        if e.button() == Qt.LeftButton and self._footer_rect().contains(e.position().toPoint()):
+            self.footer_clicked.emit()
+        else:
+            super().mouseReleaseEvent(e)
+
+    def leaveEvent(self, e) -> None:  # noqa: N802
+        self._footer_hover = False
+        self.viewport().update()
+        super().leaveEvent(e)
+
     def paintEvent(self, event) -> None:  # noqa: N802
         super().paintEvent(event)
-        box = self.viewport().rect().adjusted(20, 0, -12, -12)
-        if not self.footer or self.visualItemRect(self.item(self.count() - 1)).bottom() > box.bottom() - 20:
-            return  # no room below the last page
+        box = self._footer_rect()
+        if box.isEmpty():
+            return
         p = QPainter(self.viewport())
+        if self._footer_hover:
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(255, 255, 255, 14))
+            p.drawRoundedRect(box, 8, 8)
         font = QFont(self.font())
         font.setPixelSize(12)
         p.setFont(font)
-        p.setPen(QColor(238, 240, 246, 120))
-        p.drawText(box, Qt.AlignLeft | Qt.AlignBottom, QFontMetrics(font).elidedText(self.footer, Qt.ElideRight, box.width()))
+        p.setPen(QColor(238, 240, 246, 220 if self._footer_hover else 120))
+        text = box.adjusted(12, 0, -8, 0)
+        p.drawText(text, Qt.AlignLeft | Qt.AlignVCenter, QFontMetrics(font).elidedText(self.footer, Qt.ElideRight, text.width()))
 
     def set_nav_focus(self, on: bool) -> None:
         self.nav_focus = on

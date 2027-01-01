@@ -412,3 +412,18 @@ NAV_CHOOSE_FRIEND = "Choose a friend"
 # Spacewar (app 480)
 SPACEWAR_NOTE = "Valve's test game: may be another game under this name"
 NAV_SPACEWAR = "What is Spacewar?"
+
+# About window
+MENU_ABOUT = "About Guide2Achieve…"
+ABOUT_TITLE = "About Guide2Achieve"
+ABOUT_VERSION = "Version {version}"
+ABOUT_CHECK = "Check for updates"
+ABOUT_CHECKING = "Checking for updates…"
+ABOUT_AVAILABLE = "{label} is available."
+ABOUT_NEWS = "What's new"
+ABOUT_SITE = "Project on GitHub"
+ABOUT_ISSUE = "Report a problem"
+ABOUT_PRIVACY = "Privacy"
+ABOUT_CLOSE = "Close"
+ABOUT_LEGAL = "Free and open source (MIT). Independent project, not affiliated with Valve or Sony."
+NAV_ABOUT = "About"

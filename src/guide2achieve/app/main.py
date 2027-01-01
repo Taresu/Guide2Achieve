@@ -24,7 +24,7 @@ from guide2achieve.app.settings import Settings, cache_dir, config_dir
 from guide2achieve.app.startup_trace import record_startup_stage
 from guide2achieve.app.update_manager import UpdateManager
 from guide2achieve.app.seen_unlocks import FILE_NAME, SeenUnlocks
-from guide2achieve.app.tray import Tray, should_announce_running, trophy_icon
+from guide2achieve.app.tray import Tray, no_update_note, should_announce_running, trophy_icon
 from guide2achieve.core.detector import StatsDiffer
 from guide2achieve.services.icons import AvatarCache, CoverCache, IconCache
 from guide2achieve.services.rarity import RarityCache
@@ -40,6 +40,7 @@ from guide2achieve.ui.panel import PanelWindow
 from guide2achieve.ui.sala.window import SalaContext, SalaWindow
 from guide2achieve.steam.schema import AchievementDef, load_schema, schema_path
 from guide2achieve.ui.overlay import NotificationQueue
+from guide2achieve.ui.about import AboutDialog
 from guide2achieve.ui.sound import SoundPlayer, assets_dir
 from guide2achieve.ui.watcher import StatsWatcher
 
@@ -191,7 +192,8 @@ def main() -> int:
         if "w" not in sala_box:
             ctx = SalaContext(user=user, sdir=sdir, root=root, lang=lang, rarity=rarity, icons=IconCache(cdir),
                               covers=covers, gamepad=gamepad, settings=settings, save=save, key_path=key_path(),
-                              avatars=AvatarCache(cdir), progress_map=progress_map, manual=manual, seen=seen)
+                              avatars=AvatarCache(cdir), progress_map=progress_map, manual=manual, seen=seen,
+                              about=open_about)
             sala_box["w"] = SalaWindow(ctx)
         return sala_box["w"]
 
@@ -217,6 +219,14 @@ def main() -> int:
 
     updates = UpdateManager(settings, save)
 
+    about_box: dict = {}  # created only when first opened
+
+    def open_about() -> None:
+        if "w" not in about_box:
+            about_box["w"] = AboutDialog(version_text(updates.installed), updates, tray.install_update, gamepad,
+                                         fixed_note="" if updates.enabled else no_update_note())
+        about_box["w"].open()
+
     def clear_local_data() -> None:
         if QMessageBox.question(None, strings.PRIVACY_CLEAR_TITLE, strings.PRIVACY_CLEAR_CONFIRM,
                                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
@@ -231,7 +241,7 @@ def main() -> int:
     tray = Tray(settings, save, controller, queue, sound,
                 open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
                 restart=restart_app, open_sala=open_sala, open_key=open_key, updates=updates,
-                clear_local_data=clear_local_data)
+                clear_local_data=clear_local_data, about=open_about)
     record_startup_stage("creating_tray")
     tray.show()
     if should_announce_running(restarting=is_restart()):

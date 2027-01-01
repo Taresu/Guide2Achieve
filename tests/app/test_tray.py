@@ -2,7 +2,6 @@ from PySide6.QtWidgets import QSystemTrayIcon
 
 from guide2achieve.app.settings import Settings
 from guide2achieve.app.tray import Tray
-from guide2achieve.app.version import version_text
 
 
 class _Stub:
@@ -53,7 +52,7 @@ def test_restart_item_calls_callback(qtbot, monkeypatch, tmp_path):
     calls = []
     tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), restart=lambda: calls.append("r"))
     labels = [a.text() for a in tray._menu.actions() if a.text()]
-    assert labels[-4:] == ["Restart", "Privacy notice…", f"Guide2Achieve {version_text()}", "Quit"]
+    assert labels[-3:] == ["Restart", "Privacy notice…", "Quit"]
     next(a for a in tray._menu.actions() if a.text() == "Restart").trigger()
     assert calls == ["r"]
 

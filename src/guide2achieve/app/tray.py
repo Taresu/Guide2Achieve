@@ -26,13 +26,16 @@ def should_announce_running(platform: str = sys.platform, argv: list[str] | None
 def trophy_icon() -> QIcon:
     return QIcon(trophy_pixmap(Tier.GOLD, 64))
 
-RELEASES_URL = "https://github.com/Taresu/Guide2Achieve/releases"
+
+def no_update_note() -> str:
+    """Why this copy doesn't update itself."""
+    return strings.UPDATE_PORTABLE if getattr(sys, "frozen", False) else strings.UPDATE_DEV
 
 
 class Tray:
     def __init__(self, settings: Settings, save, controller, queue, sound,
                  open_panel=None, record_combo=None, pauser=None, restart=None,
-                 open_sala=None, open_key=None, updates=None, clear_local_data=None) -> None:
+                 open_sala=None, open_key=None, updates=None, clear_local_data=None, about=None) -> None:
         self._pauser = pauser
         self._settings = settings
         self._save = save
@@ -86,7 +89,8 @@ class Tray:
         if clear_local_data is not None:
             menu.addAction(strings.MENU_CLEAR_DATA).triggered.connect(lambda: clear_local_data())
         menu.addSeparator()
-        menu.addAction(version).triggered.connect(lambda: webbrowser.open(RELEASES_URL))
+        if about is not None:
+            menu.addAction(strings.MENU_ABOUT).triggered.connect(lambda: about())
         menu.addAction(strings.MENU_QUIT).triggered.connect(QApplication.quit)
         self.icon.setContextMenu(menu)
         self.icon.activated.connect(self._on_activated)
@@ -95,7 +99,7 @@ class Tray:
     def _build_updates_menu(self, menu: QMenu, updates) -> None:
         sub = menu.addMenu(strings.MENU_UPDATES)
         if not updates.enabled:
-            sub.addAction(strings.UPDATE_PORTABLE if getattr(sys, "frozen", False) else strings.UPDATE_DEV).setEnabled(False)
+            sub.addAction(no_update_note()).setEnabled(False)
             return
         group = QActionGroup(sub)
         self.channel_actions: dict[str, QAction] = {}
@@ -112,7 +116,7 @@ class Tray:
         # the update itself goes on the main menu, where it's seen
         self.update_action = QAction(self._menu)
         self.update_action.setVisible(False)
-        self.update_action.triggered.connect(self._install_update)
+        self.update_action.triggered.connect(self.install_update)
         menu.insertAction(menu.actions()[0], self.update_action)
         self._notified: set[str] = set()
         updates.available.connect(self._on_update_available)
@@ -143,7 +147,7 @@ class Tray:
         if manual:
             self._message(strings.UPDATE_FAILED.format(error=error))
 
-    def _install_update(self) -> None:
+    def install_update(self) -> None:
         self.update_action.setEnabled(False)
         self._message(strings.UPDATE_INSTALLING)
         self.updates.install()

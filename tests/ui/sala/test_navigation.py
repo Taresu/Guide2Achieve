@@ -114,3 +114,16 @@ def test_no_command_is_cut_in_the_smallest_window(qtbot, room):
             assert room.width() == room.minimumWidth()
             assert all(bar.rect().contains(b.geometry()) and b.width() >= b.sizeHint().width() for b in shown)
             assert not any(a.geometry().intersects(b.geometry()) for a in shown for b in shown if a is not b)
+
+
+def test_about_opens_from_the_menu_with_the_keyboard_and_the_controller(room, qtbot):
+    opened = []
+    room.ctx.about = lambda: opened.append(1)
+    qtbot.keyClick(room, Qt.Key_F2)  # in a page, F2 belongs to the page
+    assert opened == []
+    room._set_in_menu(True)
+    assert "F2  About" in room._hints.texts()
+    qtbot.keyClick(room, Qt.Key_F2)
+    room.handle_nav(NavAction.REVERSE)
+    qtbot.mouseClick(room._hints.button(strings.NAV_ABOUT), Qt.LeftButton)
+    assert opened == [1, 1, 1]
