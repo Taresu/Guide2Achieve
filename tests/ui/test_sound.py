@@ -72,3 +72,20 @@ def test_gold_is_stereo_and_wide():
         assert w.getnchannels() == 2
         data = struct.unpack(f"<{w.getnframes() * 2}h", w.readframes(w.getnframes()))
     assert data[0::2] != data[1::2]
+
+
+def deep(name, start, end):
+    """Level below about 150 Hz."""
+    data, rate = samples(name)
+    low, k, out = 0.0, 1 - math.exp(-2 * math.pi * 150 / rate), []
+    for v in data[:int(end * rate)]:
+        low += k * (v - low)
+        out.append(low)
+    part = out[int(start * rate):]
+    return math.sqrt(sum(v * v for v in part) / len(part))
+
+
+def test_a_deep_beat_lands_with_the_card_and_grows_with_the_tier():
+    beats = [deep(t.value, BEATS[t].hit, BEATS[t].hit + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
+    assert beats[0] * 1.3 < beats[1] and beats[1] * 1.3 < beats[2]
+    assert beats[2] > 2850  # felt, not only heard

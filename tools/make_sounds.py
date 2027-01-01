@@ -93,7 +93,7 @@ def gold() -> list[Part]:
     ]
 
 
-# score, loudness of the orchestra (LUFS), level of the chime that gives the landing its edge
+# score, loudness of the orchestra (LUFS), level of the chime and the deep beat under the landing
 TROPHIES = {Tier.BRONZE: (bronze, -23.5, 0.42), Tier.SILVER: (silver, -21.0, 0.68), Tier.GOLD: (gold, -18.5, 1.0)}
 LENGTH = {Tier.BRONZE: 2.2, Tier.SILVER: 2.8, Tier.GOLD: 3.6}  # seconds after the card opens
 
@@ -141,7 +141,7 @@ def render(tier: Tier) -> None:
                        check=True, capture_output=True)
         ring = [chime(f, 0.0, 2.2, a, 2.6) for f, a in
                 ((392.0, 0.45), (587.33, 0.3), (783.99, 0.45), (987.77, 0.3), (1174.66, 0.3), (1567.98, 0.25))]
-        save(chime_wav, mix(*ring, level=0.9 * edge))
+        save(chime_wav, mix(*ring, boom(98.0, 2.2, 1.3, 4.5), level=0.95 * edge))
         report = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(raw), "-af", "ebur128", "-f", "null", "-"],
                                 check=True, capture_output=True, text=True).stderr
         gain = loudness - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
@@ -181,6 +181,16 @@ def chime(freq: float, start: float, total: float, amp: float, decay: float):
     return bell(freq, total - start, start, total, amp, decay, CHIME)
 
 
+def boom(freq: float, total: float, amp: float, decay: float) -> list[float]:
+    """The beat you feel: a low body that falls slightly into its note."""
+    buf, phase = [], 0.0
+    for i in range(int(total * RATE)):
+        t = i / RATE
+        phase += 2 * math.pi * freq * (1 + 0.6 * math.exp(-28 * t)) / RATE
+        buf.append(amp * math.exp(-decay * t) * min(1.0, t / 0.005) * math.sin(phase))
+    return buf
+
+
 def mix(*tracks, level: float = 0.85):
     n = max(len(t) for t in tracks)
     out = [0.0] * n
@@ -189,17 +199,6 @@ def mix(*tracks, level: float = 0.85):
             out[i] += v
     peak = max(abs(v) for v in out) or 1.0
     return [v / peak * level for v in out]
-
-
-def save(name: str, samples) -> None:
-    """Mono from one list of samples, stereo from a (left, right) pair."""
-    sides = samples if isinstance(samples, tuple) else (samples,)
-    OUT.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(OUT / name), "wb") as w:
-        w.setnchannels(len(sides))
-        w.setsampwidth(2)
-        w.setframerate(RATE)
-        w.writeframes(b"".join(struct.pack("<h", int(v * 32767)) for frame in zip(*sides) for v in frame))
 
 
 def save(path: Path, samples: list[float]) -> None:
