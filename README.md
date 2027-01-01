@@ -39,10 +39,10 @@ Your first run, as a list of achievements. Rarity is made up; the steps are real
 
 | | Achievement | How to unlock | Readers |
 |:-:|---|---|--:|
-| <img src="src/guide2achieve/assets/trophies/bronze.png" width="36" alt="Bronze"> | **First Steps** | Install and run it (below) | 94.2% |
-| <img src="src/guide2achieve/assets/trophies/silver.png" width="36" alt="Silver"> | **Trophy Hunter** | Unlock any Steam achievement and watch the trophy pop | 61.7% |
-| <img src="src/guide2achieve/assets/trophies/source_gold.png" width="36" alt="Gold"> | **Librarian** | Add your Steam Web API key and open the Trophy Room | 12.3% |
-| <img src="src/guide2achieve/assets/trophies/platinum.png" width="36" alt="Platinum"> | **Platinum** | [Open an issue](https://github.com/Taresu/Guide2Achieve/issues), send a [pull request linked to it](CONTRIBUTING.md#commits-and-pull-requests) and get your contribution merged | 0.8% |
+| <img align="absmiddle" src="src/guide2achieve/assets/trophies/bronze.png" width="60" alt="Bronze"> | **First Steps** | Install and run it (below) | 94.2% |
+| <img align="absmiddle" src="src/guide2achieve/assets/trophies/silver.png" width="60" alt="Silver"> | **Trophy Hunter** | Unlock any Steam achievement and watch the trophy pop | 61.7% |
+| <img align="absmiddle" src="src/guide2achieve/assets/trophies/source_gold.png" width="60" alt="Gold"> | **Librarian** | Add your Steam Web API key and open the Trophy Room | 12.3% |
+| <img align="absmiddle" src="src/guide2achieve/assets/trophies/platinum.png" width="60" alt="Platinum"> | **Platinum** | [Open an issue](https://github.com/Taresu/Guide2Achieve/issues), send a [pull request linked to it](CONTRIBUTING.md#commits-and-pull-requests) and get your contribution merged | 0.8% |
 
 **First Steps** is one command. It works on Windows (experimental) and Linux, with Steam open and signed in.
 
@@ -149,10 +149,10 @@ Each achievement's global unlock rate decides its tier. Rarer means shinier.
 
 | | Tier | Global unlock rate | Hunter points |
 |:-:|---|---|--:|
-| <img src="src/guide2achieve/assets/trophies/bronze.png" width="44" alt=""> | **Bronze** | 30% or more | 15 |
-| <img src="src/guide2achieve/assets/trophies/silver.png" width="44" alt=""> | **Silver** | 10% to 30% | 30 |
-| <img src="src/guide2achieve/assets/trophies/source_gold.png" width="44" alt=""> | **Gold** | under 10% | 90 |
-| <img src="src/guide2achieve/assets/trophies/platinum.png" width="52" alt=""> | **Platinum** | 100% of a game | 300 |
+| <img align="absmiddle" src="src/guide2achieve/assets/trophies/bronze.png" width="68" alt=""> | **Bronze** | 30% or more | 15 |
+| <img align="absmiddle" src="src/guide2achieve/assets/trophies/silver.png" width="68" alt=""> | **Silver** | 10% to 30% | 30 |
+| <img align="absmiddle" src="src/guide2achieve/assets/trophies/source_gold.png" width="68" alt=""> | **Gold** | under 10% | 90 |
+| <img align="absmiddle" src="src/guide2achieve/assets/trophies/platinum.png" width="76" alt=""> | **Platinum** | 100% of a game | 300 |
 
 Points add up to your **hunter level** in the Trophy Room. Each notification also shows a rarity label: Common, Rare (under 50%), Very rare (under 15%) or Ultra rare (under 5%).
 

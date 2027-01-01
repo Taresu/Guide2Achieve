@@ -16,7 +16,8 @@ from pathlib import Path
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
-from make_readme_media import _virtual_screen, build_library, game_scene, strings
+from make_readme_media import _virtual_screen, build_library, strings
+from video_scene import Valley
 
 from guide2achieve.core.journey import Journey, Rare
 from guide2achieve.core.presenter import TrophyNotification, _rarity_detail
@@ -84,12 +85,12 @@ def main(out: Path, lang: str) -> None:
         (cache / "covers").mkdir()
         build_library(cache)
         icons = cache / "icons" / "1001"
-        scene = game_scene(2)
+        valley = Valley()
         film = Film(out, cache / "silent.mp4")
 
         def still(seconds: float) -> None:
             for _ in steps(0, seconds):
-                film.add(scene)
+                film.add(valley.paint(film.count / FPS))
 
         still(GAP)
         for (tier, percent, game, icon), name in zip(TROPHIES, names):
@@ -101,7 +102,7 @@ def main(out: Path, lang: str) -> None:
             film.sound(tier.value)
             for t in steps(0, beats.hit + READ) + steps(beats.close - 0.1, beats.end):
                 toast.seek(t)
-                img = scene.copy()
+                img = valley.paint(film.count / FPS)
                 p = QPainter(img)
                 if light is not None and edge_light(tier, t) > 0:
                     light.set_strength(edge_light(tier, t))
@@ -124,7 +125,7 @@ def main(out: Path, lang: str) -> None:
                 scene_p._left = t
                 film.sound("platinum_close")
             scene_p.seek(t)
-            img = scene.copy()
+            img = valley.paint(film.count / FPS)
             p = QPainter(img)
             p.drawPixmap((W - scene_p.width()) // 2, (H - scene_p.height()) // 2, scene_p.grab())
             p.end()

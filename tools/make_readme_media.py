@@ -33,9 +33,10 @@ from guide2achieve.ui.edge_light import EdgeLight  # noqa: E402
 from guide2achieve.ui.platinum import PlatinumScene  # noqa: E402
 from guide2achieve.ui.toast import LIGHT, TrophyToast  # noqa: E402
 from guide2achieve.ui.trophies import trophy_pixmap  # noqa: E402
+from video_scene import Valley  # noqa: E402
 
 OUT = ROOT / "docs" / "media"
-W, H = 960, 540
+W, H = 1280, 720  # the screen of the GIF: what the app shows on one this size
 FPS = 20
 GIF_W = 800
 
@@ -45,48 +46,6 @@ def _font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
     f.setPixelSize(px)
     f.setWeight(weight)
     return f
-
-
-def game_scene(k: int = 1) -> QImage:
-    """An original, generic dusk landscape standing in for a game, `k` times as large."""
-    img = QImage(W * k, H * k, QImage.Format_ARGB32_Premultiplied)
-    p = QPainter(img)
-    p.scale(k, k)
-    p.setRenderHint(QPainter.Antialiasing)
-    sky = QLinearGradient(0, 0, 0, H)
-    sky.setColorAt(0, QColor("#141a33"))
-    sky.setColorAt(0.55, QColor("#3b3563"))
-    sky.setColorAt(1, QColor("#e08b5c"))
-    p.fillRect(img.rect(), sky)
-    sun = QRadialGradient(QPointF(640, 330), 120)
-    sun.setColorAt(0, QColor(255, 214, 150, 230))
-    sun.setColorAt(0.35, QColor(255, 190, 120, 120))
-    sun.setColorAt(1, QColor(255, 190, 120, 0))
-    p.setPen(Qt.NoPen)
-    p.setBrush(sun)
-    p.drawEllipse(QPointF(640, 330), 120, 120)
-    for i in range(90):  # stars, fixed pattern
-        x, y = (i * 137) % W, (i * 71) % 220
-        p.setBrush(QColor(255, 255, 255, 40 + (i * 29) % 120))
-        p.drawEllipse(QPointF(x, y), 0.9, 0.9)
-    layers = [("#2b2550", 300, 70, 0.006), ("#1f1b3d", 350, 55, 0.011), ("#131029", 410, 40, 0.017)]
-    for color, base, amp, freq in layers:
-        path = QPainterPath(QPointF(0, H))
-        for x in range(0, W + 8, 8):
-            y = base - amp * (0.6 * math.sin(x * freq) + 0.4 * math.sin(x * freq * 2.3 + 1.7))
-            path.lineTo(x, y)
-        path.lineTo(W, H)
-        p.setBrush(QColor(color))
-        p.drawPath(path)
-    # minimal HUD: health and stamina bars
-    for i, (color, frac) in enumerate((("#e05a5a", 0.72), ("#5ab8e0", 0.45))):
-        r = QRectF(28, H - 52 + i * 16, 200, 8)
-        p.setBrush(QColor(0, 0, 0, 120))
-        p.drawRoundedRect(r, 4, 4)
-        p.setBrush(QColor(color))
-        p.drawRoundedRect(QRectF(r.x(), r.y(), r.width() * frac, r.height()), 4, 4)
-    p.end()
-    return img
 
 
 NOW = int(time.time())
@@ -197,9 +156,10 @@ def _gold(cache: Path, name: str, percent: float, game: str, icon: str) -> Troph
 
 def notification_frames(cache: Path) -> tuple[list[QImage], QImage]:
     """The Gold reveal, then the Platinum with its story, at the app's own timeline; and a still of the open card."""
-    scene = game_scene()
+    valley = Valley().paint(3.0)  # still: a moving background would make the GIF many times larger
+    scene = valley.scaled(W, H, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
     toast = _gold(cache, "Ember Warden", 3.2, "1001", "ACH_07.png")
-    light = EdgeLight(QRect(0, 0, W, H), LIGHT[Tier.GOLD])
+    light = EdgeLight(QRect(0, 0, W, H), LIGHT[Tier.GOLD], toast.scale)
     icons = cache / "icons" / "1001"
     plat = PlatinumScene(TrophyNotification(
         "platinum", strings.PLATINUM_TITLE, "Lanterns of Vael", strings.DETAIL_SEP.join((strings.PLATINUM_COUNT.format(n=48), strings.PLATINUM_RARITY.format(pct="1.9%"))), Tier.PLATINUM, None,
@@ -216,9 +176,7 @@ def notification_frames(cache: Path) -> tuple[list[QImage], QImage]:
         p = QPainter(img)
         if edge_light(Tier.GOLD, t) > 0:
             p.drawPixmap(W - light.width(), 0, light.grab())
-        p.setRenderHint(QPainter.SmoothPixmapTransform)
-        w, h = toast.width() / toast.scale, toast.height() / toast.scale  # the scene is half a 1080p screen
-        p.drawPixmap(QRectF(W - w, 0, w, h), toast.grab(), QRectF(toast.rect()))
+        p.drawPixmap(W - toast.width(), 0, toast.grab())
         p.end()
         return img
 
@@ -226,10 +184,8 @@ def notification_frames(cache: Path) -> tuple[list[QImage], QImage]:
         plat.seek(t)
         img = scene.copy()
         p = QPainter(img)
-        p.setRenderHint(QPainter.SmoothPixmapTransform)
         p.setOpacity(opacity)
-        w = H * plat.width() / plat.height()  # the scene is taller than this small screen
-        p.drawPixmap(QRectF((W - w) / 2, 0, w, H), plat.grab(), QRectF(plat.rect()))
+        p.drawPixmap((W - plat.width()) // 2, (H - plat.height()) // 2, plat.grab())
         p.end()
         return img
 
@@ -413,6 +369,18 @@ def _virtual_screen(tmp: Path, width: int = 1600, height: int = 1000) -> None:
     os.environ["QT_QPA_PLATFORM"] = f"offscreen:configfile={config}"
 
 
+def notification_media() -> None:
+    """The GIF and its still, on a virtual screen of their size: run with `notification` as the argument."""
+    strings.set_language("en")
+    with tempfile.TemporaryDirectory() as tmp:
+        cache = Path(tmp)
+        (cache / "covers").mkdir()
+        build_library(cache)
+        frames, still = notification_frames(cache)
+        write_gif(frames, OUT / "notification.gif")
+        still.save(str(OUT / "notification-still.png"))  # the open gold card, for viewers who turn off motion
+
+
 def main() -> None:
     screen_dir = tempfile.TemporaryDirectory()
     _virtual_screen(Path(screen_dir.name))
@@ -424,10 +392,6 @@ def main() -> None:
         cache = Path(tmp)
         (cache / "covers").mkdir()
         lib = build_library(cache)
-        frames, still = notification_frames(cache)
-        write_gif(frames, OUT / "notification.gif")
-        # The open gold card, for viewers who turn off motion.
-        still.save(str(OUT / "notification-still.png"))
         card = _gold(cache, "Lore Keeper", 0.4, "1006", "ACH_03.png")
         card.seek(4.0)
         edge = round(20 * card.scale)
@@ -440,7 +404,14 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["notification"]:
+        with tempfile.TemporaryDirectory() as screen:
+            _virtual_screen(Path(screen), W, H)
+            qt = QApplication(sys.argv)
+            notification_media()
+    else:
+        subprocess.run([sys.executable, __file__, "notification"], check=True)
+        main()
     # Every file is saved by now. Qt's teardown of the leftover widgets and
     # worker threads can hang or crash offscreen, so skip it.
     sys.stdout.flush()
