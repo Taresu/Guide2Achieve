@@ -8,7 +8,7 @@ def test_restart_spawns_same_interpreter_with_flag_then_quits():
     restart_app(popen=lambda args, env, **kw: spawned.append((args, env, kw)), quit=lambda: quit_calls.append(1),
                 platform="linux")
     args, env, kw = spawned[0]
-    assert args == [sys.executable, "-m", "guide2achieve"]
+    assert args == [sys.executable, "-P", "-m", "guide2achieve"]
     assert env[RESTART_ENV] == "1" and kw.get("start_new_session") is True
     assert quit_calls == [1]
 
@@ -26,7 +26,7 @@ def test_restart_on_windows_detaches_without_console():
     restart_app(popen=lambda args, env, **kw: spawned.append((args, env, kw)), quit=lambda: None,
                 platform="win32")
     args, env, kw = spawned[0]
-    assert args[1:] == ["-m", "guide2achieve"] and env[RESTART_ENV] == "1"
+    assert args[1:] == ["-P", "-m", "guide2achieve"] and env[RESTART_ENV] == "1"
     assert "start_new_session" not in kw and kw["creationflags"] & 0x00000008  # DETACHED_PROCESS
 
 

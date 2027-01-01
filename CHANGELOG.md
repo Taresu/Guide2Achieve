@@ -2,6 +2,11 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
+## 0.4.1 — pre-release
+
+- Security: updating or restarting the app no longer loads Python files, or `uv`, from the folder the app was opened in.
+- Security: names from Steam are always shown as plain text, never read as HTML.
+
 ## 0.4.0 — pre-release
 
 - New trophy icons for Bronze, Silver, Gold and Platinum, and a new app icon with the gold one.

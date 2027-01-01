@@ -55,7 +55,9 @@ class _GameRowWidget(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
         top = QHBoxLayout()
-        t = QLabel(f"<b>{title}</b>")
+        t = QLabel(title)
+        t.setTextFormat(Qt.PlainText)  # names come from Steam
+        t.setStyleSheet("font-weight: bold;")
         hide = QPushButton("✕")
         hide.setFixedSize(28, 28)
         hide.setFocusPolicy(Qt.NoFocus)
@@ -73,6 +75,7 @@ class _GameRowWidget(QWidget):
             bar.set_stats(stats)
             lay.addWidget(bar)
         sub = QLabel(subtitle)
+        sub.setTextFormat(Qt.PlainText)
         sub.setObjectName("subtitle")
         sub.setStyleSheet("color: rgba(255,255,255,0.65);")
         lay.addWidget(sub)

@@ -264,6 +264,7 @@ class _DetailCard(QFrame):
         self.icon = QLabel()
         self.icon.setFixedSize(64, 64)
         self.title = QLabel()
+        self.title.setTextFormat(Qt.PlainText)  # names come from Steam
         self.title.setFont(_font(16, QFont.Bold))
         self.title.setWordWrap(True)
         self.close_btn = QPushButton("✕")
@@ -414,6 +415,7 @@ class PanelWindow(MarkClicks, QWidget):
         lay.setContentsMargins(20, 22, 12, 14)
         lay.setSpacing(8)
         self._title = QLabel()
+        self._title.setTextFormat(Qt.PlainText)  # it carries the game's name
         self._title.setFont(_font(20, QFont.Bold))
         self._progress_text = QLabel()
         self._tier_bar = TierBar()

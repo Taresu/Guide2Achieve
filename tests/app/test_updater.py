@@ -84,6 +84,20 @@ def test_start_update_without_uv_reports_it(monkeypatch, tmp_path):
     assert updater.start_update(Update(STABLE, "v1", "v1", "u"), tmp_path / "e") == "uv not found"
 
 
+def test_uv_in_the_current_folder_is_never_used(monkeypatch, tmp_path):
+    exe = "uv.exe" if sys.platform == "win32" else "uv"
+    here, good = tmp_path / "here", tmp_path / "good"
+    for folder in (here, good):
+        folder.mkdir()
+        (folder / exe).write_text("")
+        (folder / exe).chmod(0o755)
+    monkeypatch.chdir(here)
+    env = {"HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}
+    relative = os.pathsep.join(["", ".", "../here"])
+    assert updater.find_uv({**env, "PATH": relative}) is None
+    assert updater.find_uv({**env, "PATH": relative + os.pathsep + str(good)}) == str(good / exe)
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="the fake uv is a POSIX shell script")
 @pytest.mark.parametrize("install_ok", [True, False])
 def test_helper_waits_reinstalls_and_starts_the_app(tmp_path, monkeypatch, install_ok):
@@ -106,6 +120,10 @@ def test_helper_waits_reinstalls_and_starts_the_app(tmp_path, monkeypatch, insta
     monkeypatch.setattr(updater, "find_uv", lambda: str(uv))
     monkeypatch.setattr(updater.os, "getpid", lambda: app.pid)
     monkeypatch.setattr(updater.sys, "executable", str(fallback))
+    hostile = tmp_path / "hostile"  # the app was opened from a folder with a module that shadows json
+    hostile.mkdir()
+    (hostile / "json.py").write_text(f"open({str(tmp_path / 'planted')!r}, 'w').close()\nfrom _json import *\n")
+    monkeypatch.chdir(hostile)
     upd = Update(TESTING, "bbbbbbb", SHA_B, f"https://example/archive/{SHA_B}.zip")
     err_file = tmp_path / "cfg" / "update_error.txt"
     assert updater.start_update(upd, err_file) == ""
@@ -113,10 +131,11 @@ def test_helper_waits_reinstalls_and_starts_the_app(tmp_path, monkeypatch, insta
     deadline = time.time() + 10
     while not started.exists() and time.time() < deadline:
         time.sleep(0.1)
+    assert not (tmp_path / "planted").exists()
     calls = log.read_text().splitlines()
     assert calls[0] == f"tool install --reinstall --overrides {OVERRIDES} guide2achieve @ https://example/archive/{SHA_B}.zip"
     if install_ok:
-        assert started.read_text().strip() == "tool -m guide2achieve 1" and not err_file.exists()
+        assert started.read_text().strip() == "tool -P -m guide2achieve 1" and not err_file.exists()
     else:
-        assert started.read_text().strip() == "fallback -m guide2achieve"
+        assert started.read_text().strip() == "fallback -P -m guide2achieve"
         assert err_file.read_text() == "error: network down"

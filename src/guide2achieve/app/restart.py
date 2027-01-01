@@ -22,9 +22,10 @@ def _spawn_args(platform: str) -> tuple[list[str], dict]:
     if platform == "win32":
         from guide2achieve.app.autostart import gui_python
 
-        return [gui_python(), "-m", "guide2achieve"], {
+        return [gui_python(), "-P", "-m", "guide2achieve"], {
             "creationflags": _DETACHED_PROCESS | _CREATE_NEW_PROCESS_GROUP}
-    return [sys.executable, "-m", "guide2achieve"], {"start_new_session": True}
+    # -P: modules never come from the current folder
+    return [sys.executable, "-P", "-m", "guide2achieve"], {"start_new_session": True}
 
 
 def restart_app(popen: Callable = subprocess.Popen, quit: Callable[[], None] | None = None,
