@@ -100,11 +100,12 @@ def test_bronze_has_no_edge_light(make):
 
 
 @pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER, Tier.GOLD))
-def test_small_trophy_sits_beside_the_tier_name(make, tier):
+def test_small_trophy_sits_beside_the_title(make, tier):
     w = make(tier=tier)
-    _title, detail = w.text_rects()
+    title, detail = w.text_rects()
     mark = w.mark_rect()
-    assert mark.right() < detail.left() and abs(mark.center().y() - detail.center().y()) <= 1
+    assert mark.right() < title.left() and abs(mark.center().y() - title.center().y()) <= 1
+    assert mark.left() == detail.left()  # both lines start together
     img, ratio = pixels(w, BEATS[tier].hit + 1), w.devicePixelRatio()
     at = (mark.center() * ratio).toPoint()
     assert img.pixelColor(at).lightness() > 60  # metal, not the dark card
