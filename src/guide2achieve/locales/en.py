@@ -303,7 +303,10 @@ UPDATE_AVAILABLE = "Guide2Achieve {label} is available. Open the tray menu to up
 UPDATE_NONE = "You're on the latest version."
 UPDATE_INSTALLING = "Updating… Guide2Achieve restarts when it's done."
 UPDATE_FAILED = "Couldn't update: {error}"
-UPDATE_DEV = "Development install: update it with git pull."
+UPDATE_DEV = "Development install: runs the code in the project folder. Use Restart after changing it."
+VERSION_DEV = "development"
+VERSION_TEST = "test build {build}"
+VERSION_PORTABLE = "portable"
 UPDATE_PORTABLE = "Portable build: download a newer build to update."
 
 # Trophy Room command bar

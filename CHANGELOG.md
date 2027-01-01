@@ -2,6 +2,10 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
+## Unreleased
+
+- The version is shown in the tray (icon tooltip and menu) and at the bottom of the Trophy Room's sidebar, with the build when it isn't a release.
+
 ## 0.3.0 — pre-release
 
 - Local log (`guide2achieve.log` in the cache folder) that follows each achievement from detection to display and records errors.

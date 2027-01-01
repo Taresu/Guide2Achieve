@@ -20,6 +20,7 @@ from guide2achieve.app.api_key import delete_key, load_key, save_key
 from guide2achieve.app.compare import CompareFeed
 from guide2achieve.app.friends import FriendsFeed
 from guide2achieve.app.library_sync import LibrarySync, SyncWorker
+from guide2achieve.app.version import version_text
 from guide2achieve.services.library_db import LibraryDb, db_path
 from guide2achieve.services.ratelimit import RateLimiter
 from guide2achieve.services.steam_api import SteamApi, SteamApiError
@@ -139,7 +140,7 @@ class SalaWindow(QMainWindow):
         root.setObjectName("root")
         outer = QHBoxLayout(root)
         outer.setContentsMargins(0, 0, 0, 0)
-        self._sidebar = Sidebar(strings.SALA_SECTIONS)
+        self._sidebar = Sidebar(strings.SALA_SECTIONS, f"{strings.APP_NAME} {version_text()}")
         outer.addWidget(self._sidebar)
         right = QVBoxLayout()
         right.setContentsMargins(0, 0, 0, 0)

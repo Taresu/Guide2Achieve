@@ -13,6 +13,7 @@ from guide2achieve.app.controller import Controller
 from guide2achieve.app.api_key import key_path
 from guide2achieve.app.instance import acquire_single_instance
 from guide2achieve.app.log import LOG_NAME, setup_logging
+from guide2achieve.app.version import version_text
 from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
 from guide2achieve.core.progress import ManualProgress, default_map_path, load_progress_map
@@ -131,7 +132,7 @@ def main() -> int:
     watcher = StatsWatcher(differ, sdir)
     watcher.events.connect(controller.handle)
     watcher.start()
-    log.info("app started: notifications=%s, sound=%s", settings.notifications_enabled, settings.sound_enabled)
+    log.info("app started: version=%s, notifications=%s, sound=%s", version_text(), settings.notifications_enabled, settings.sound_enabled)
 
     # ---- current game panel ----
     rarity = RarityCache(cdir)

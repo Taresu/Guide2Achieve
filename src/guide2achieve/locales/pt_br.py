@@ -205,7 +205,10 @@ UPDATE_AVAILABLE = "O Guide2Achieve {label} está disponível. Abra o menu da ba
 UPDATE_NONE = "Você já está na versão mais recente."
 UPDATE_INSTALLING = "Atualizando… o Guide2Achieve reinicia ao terminar."
 UPDATE_FAILED = "Não foi possível atualizar: {error}"
-UPDATE_DEV = "Instalação de desenvolvimento: atualize com git pull."
+UPDATE_DEV = "Instalação de desenvolvimento: roda o código da pasta do projeto. Use Reiniciar depois de mudar algo."
+VERSION_DEV = "desenvolvimento"
+VERSION_TEST = "teste {build}"
+VERSION_PORTABLE = "portátil"
 UPDATE_PORTABLE = "Versão portátil: baixe uma versão mais recente para atualizar."
 
 # Trophy Room command bar

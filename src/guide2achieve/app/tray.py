@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 from guide2achieve import strings
 from guide2achieve.app.autostart import autostart_command, is_autostart, is_autostart_launch, set_autostart
 from guide2achieve.app.settings import Settings
+from guide2achieve.app.version import version_text
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.trophies import trophy_pixmap
@@ -25,6 +26,8 @@ def should_announce_running(platform: str = sys.platform, argv: list[str] | None
 def trophy_icon() -> QIcon:
     return QIcon(trophy_pixmap(Tier.GOLD, 64))
 
+RELEASES_URL = "https://github.com/Taresu/Guide2Achieve/releases"
+
 
 class Tray:
     def __init__(self, settings: Settings, save, controller, queue, sound,
@@ -37,7 +40,8 @@ class Tray:
         self._queue = queue
         self._sound = sound
         self.icon = QSystemTrayIcon(trophy_icon())
-        self.icon.setToolTip(strings.TRAY_TOOLTIP)
+        version = f"{strings.APP_NAME} {version_text(updates.installed if updates is not None else None)}"
+        self.icon.setToolTip(f"{strings.TRAY_TOOLTIP}\n{version}")
         menu = QMenu()
         self._menu = menu
         self._check(menu, strings.MENU_NOTIFICATIONS, settings.notifications_enabled, self._toggle_notifications)
@@ -81,6 +85,8 @@ class Tray:
             lambda: webbrowser.open("https://github.com/Taresu/Guide2Achieve/blob/main/PRIVACY.md"))
         if clear_local_data is not None:
             menu.addAction(strings.MENU_CLEAR_DATA).triggered.connect(lambda: clear_local_data())
+        menu.addSeparator()
+        menu.addAction(version).triggered.connect(lambda: webbrowser.open(RELEASES_URL))
         menu.addAction(strings.MENU_QUIT).triggered.connect(QApplication.quit)
         self.icon.setContextMenu(menu)
         self.icon.activated.connect(self._on_activated)

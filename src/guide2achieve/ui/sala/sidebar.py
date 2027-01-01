@@ -114,8 +114,9 @@ class _Delegate(QStyledItemDelegate):
 
 
 class Sidebar(QListWidget):
-    def __init__(self, titles: list[str]) -> None:
+    def __init__(self, titles: list[str], footer: str = "") -> None:
         super().__init__()
+        self.footer = footer  # the app's version
         self.nav_focus = False
         for title in titles:
             item = QListWidgetItem(title)
@@ -129,6 +130,18 @@ class Sidebar(QListWidget):
         self.setItemDelegate(_Delegate(self))
         self.setStyleSheet("QListWidget { background: rgba(255,255,255,0.04); padding-top: 12px; border: none;"
                            " outline: none; }")
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        super().paintEvent(event)
+        box = self.viewport().rect().adjusted(20, 0, -12, -12)
+        if not self.footer or self.visualItemRect(self.item(self.count() - 1)).bottom() > box.bottom() - 20:
+            return  # no room below the last page
+        p = QPainter(self.viewport())
+        font = QFont(self.font())
+        font.setPixelSize(12)
+        p.setFont(font)
+        p.setPen(QColor(238, 240, 246, 120))
+        p.drawText(box, Qt.AlignLeft | Qt.AlignBottom, QFontMetrics(font).elidedText(self.footer, Qt.ElideRight, box.width()))
 
     def set_nav_focus(self, on: bool) -> None:
         self.nav_focus = on

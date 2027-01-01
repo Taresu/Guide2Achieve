@@ -2,6 +2,7 @@ from PySide6.QtWidgets import QSystemTrayIcon
 
 from guide2achieve.app.settings import Settings
 from guide2achieve.app.tray import Tray
+from guide2achieve.app.version import version_text
 
 
 class _Stub:
@@ -52,7 +53,7 @@ def test_restart_item_calls_callback(qtbot, monkeypatch, tmp_path):
     calls = []
     tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), restart=lambda: calls.append("r"))
     labels = [a.text() for a in tray._menu.actions() if a.text()]
-    assert labels[-3:] == ["Restart", "Privacy notice…", "Quit"]
+    assert labels[-4:] == ["Restart", "Privacy notice…", f"Guide2Achieve {version_text()}", "Quit"]
     next(a for a in tray._menu.actions() if a.text() == "Restart").trigger()
     assert calls == ["r"]
 
@@ -135,7 +136,7 @@ def test_development_install_shows_how_to_update(qtbot, monkeypatch, tmp_path):
     updates = UpdateManager(Settings(), lambda: None, Installed("0", editable=True), error_file=tmp_path / "e")
     tray = Tray(Settings(), lambda: None, _Stub(), _Stub(), _Stub(), updates=updates)
     sub = next(a.menu() for a in tray._menu.actions() if a.menu() and a.text() == "Updates")
-    assert [a.text() for a in sub.actions()] == ["Development install: update it with git pull."]
+    assert [a.text() for a in sub.actions()] == ["Development install: runs the code in the project folder. Use Restart after changing it."]
 
 
 def test_portable_install_shows_manual_update_instructions(qtbot, monkeypatch, tmp_path):
