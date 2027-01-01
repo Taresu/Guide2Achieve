@@ -1,7 +1,7 @@
 """Makes Guide2Achieve's sounds from original scores played by recorded instruments.
 
 Every trophy has the same theme: two chords of expectation, then the home chord when the card opens.
-Gold also ends with a snare roll that grows and bursts when the trophy returns.
+Gold also ends with a snare roll that grows and bursts as the trophy leaves.
 The notes sit on the beats of core/reveal.py.
 Needs fluidsynth, ffmpeg and the FluidR3 soundfont (`apt install fluidsynth fluid-soundfont-gm ffmpeg`).
 Usage: uv run python tools/make_sounds.py
@@ -87,7 +87,7 @@ def silver() -> list[Part]:
 
 def gold() -> list[Part]:
     b = BEATS[Tier.GOLD]
-    half, back, roll = b.hit / 2, b.back, b.back - ROLL
+    half, back, roll = b.hit / 2, b.burst, b.burst - ROLL
     return [
         Part(STRINGS, 105, 50, 85, chord(0, [51, 58, 63, 67], 82, half) + chord(half, [53, 60, 65, 69], 92, half)
              + chord(b.hit, [55, 62, 67, 71, 74, 79], 115, 1.9), (0, b.hit, 45)),
@@ -107,14 +107,14 @@ def gold() -> list[Part]:
 
 def gold_snare() -> list[Part]:
     """On its own track, so that it stays in front of the orchestra."""
-    back = BEATS[Tier.GOLD].back
+    back = BEATS[Tier.GOLD].burst
     return [Part(DRUMS, 127, 64, 30, [*drum_roll(back - ROLL, back, SNARE, 24, 30, 122), (back, SNARE, 127, 0.5)])]
 
 
 # score, loudness of the orchestra (LUFS), level of the chime and the deep beat under the landing
 TROPHIES = {Tier.BRONZE: (bronze, -23.5, 0.42), Tier.SILVER: (silver, -21.0, 0.68), Tier.GOLD: (gold, -18.5, 1.0)}
 LENGTH = {Tier.BRONZE: 2.2, Tier.SILVER: 2.8,
-          Tier.GOLD: BEATS[Tier.GOLD].back - BEATS[Tier.GOLD].hit + 2.4}  # seconds after the card opens
+          Tier.GOLD: BEATS[Tier.GOLD].burst - BEATS[Tier.GOLD].hit + 2.4}  # seconds after the card opens
 SNARE_PEAK = 0.62
 
 
@@ -178,7 +178,7 @@ def render(tier: Tier) -> None:
         report = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(raw), "-af", "ebur128", "-f", "null", "-"],
                                 check=True, capture_output=True, text=True).stderr
         gain = loudness - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
-        beats = [hit, BEATS[tier].back] if tier is Tier.GOLD else [hit]
+        beats = [hit, BEATS[tier].burst] if tier is Tier.GOLD else [hit]
         ring = "".join(f"[1:a]aformat=channel_layouts=stereo,adelay={round(at * 1000)}:all=1,apad=whole_dur={total}[ring{i}];"
                        for i, at in enumerate(beats))
         names = [f"[ring{i}]" for i in range(len(beats))]

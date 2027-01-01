@@ -80,7 +80,7 @@ def test_silver_sheen_stays_on_the_metal(make, monkeypatch):
 def test_each_moment_is_announced_once_even_after_a_stall(make, monkeypatch):
     w, heard, b = make(), [], BEATS[Tier.GOLD]
     w.moment.connect(heard.append)
-    for t in (b.open, b.hit + 0.1, b.hit + 0.2, b.back - 0.5, b.back):
+    for t in (b.open, b.hit + 0.1, b.hit + 0.2, b.burst - 0.5, b.burst):
         monkeypatch.setattr(w, "elapsed", lambda t=t: t)
         w._tick()
     assert heard == ["hit", "roll"]

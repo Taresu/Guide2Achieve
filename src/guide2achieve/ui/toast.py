@@ -34,7 +34,7 @@ class TrophyToast(Overlay):
         super().__init__(n, BOX_MAX + 2 * GLOW, BOX_H + 2 * GLOW + ROOM_BELOW, speed)
         beat = BEATS[n.tier]
         self.length = beat.end
-        self.moments = ((beat.hit, "hit"), (beat.back - ROLL, "roll"))
+        self.moments = ((beat.hit, "hit"), (beat.burst - ROLL, "roll"))
         self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier is Tier.GOLD else None
         self.click_area: ClickArea | None = None
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
