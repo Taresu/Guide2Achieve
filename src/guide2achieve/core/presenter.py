@@ -21,15 +21,18 @@ class TrophyNotification:
     icon_path: Path | None
 
 
+def _rarity_detail(pct: float | None) -> str:
+    band = band_for(pct)
+    parts = [tier_for(pct).label, band.label if band else "", format_percent(pct) if pct is not None else ""]
+    return strings.DETAIL_SEP.join(p for p in parts if p)
+
+
 def build_trophy(ev: UnlockEvent, percentages: dict[str, float], lang: str,
                  icon_path: Path | None) -> TrophyNotification:
     pct = percentages.get(ev.api_name)
-    tier = tier_for(pct)
-    band = band_for(pct)
-    parts = [tier.label, band.label if band else "", format_percent(pct) if pct is not None else ""]
     title = ev.achievement.name(lang) if ev.achievement else ev.api_name
     return TrophyNotification("trophy", title, "",
-                              strings.DETAIL_SEP.join(p for p in parts if p), tier, icon_path)
+                              _rarity_detail(pct), tier_for(pct), icon_path)
 
 
 def build_platinum(ev: PlatinumEvent, game_name: str,
@@ -39,3 +42,14 @@ def build_platinum(ev: PlatinumEvent, game_name: str,
         parts.append(strings.PLATINUM_RARITY.format(pct=format_percent(min(percentages.values()))))
     return TrophyNotification("platinum", strings.PLATINUM_TITLE, game_name,
                               strings.DETAIL_SEP.join(parts), Tier.PLATINUM, None)
+
+
+_DEMO_PERCENT = {Tier.BRONZE: 62.0, Tier.SILVER: 12.4, Tier.GOLD: 0.8}
+
+
+def demo_notification(tier: Tier) -> TrophyNotification:
+    """A sample of each tier, to see and hear it from the tray."""
+    if tier is Tier.PLATINUM:
+        return TrophyNotification("platinum", strings.PLATINUM_TITLE, strings.DEMO_PLATINUM_GAME,
+                                  strings.DEMO_PLATINUM_DETAIL, tier, None)
+    return TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, "", _rarity_detail(_DEMO_PERCENT[tier]), tier, None)

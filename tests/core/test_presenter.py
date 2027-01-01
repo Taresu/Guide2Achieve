@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from guide2achieve.core.detector import PlatinumEvent, UnlockEvent
-from guide2achieve.core.presenter import build_platinum, build_trophy
+from guide2achieve.core.presenter import build_platinum, build_trophy, demo_notification
 from guide2achieve.core.tiers import Tier
 
 
@@ -36,3 +36,10 @@ def test_platinum():
 
 def test_platinum_without_rarity():
     assert build_platinum(PlatinumEvent(10, 3), "X", {}).detail == "3/3 achievements"
+
+
+def test_demo_covers_every_tier_with_a_matching_rarity():
+    demos = [demo_notification(t) for t in Tier]
+    assert [(d.kind, d.tier) for d in demos] == [
+        ("trophy", Tier.BRONZE), ("trophy", Tier.SILVER), ("trophy", Tier.GOLD), ("platinum", Tier.PLATINUM)]
+    assert demos[2].detail == "Gold · Legendary · 0.8%"

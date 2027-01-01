@@ -12,7 +12,7 @@ from guide2achieve import strings
 from guide2achieve.app.autostart import autostart_command, is_autostart, is_autostart_launch, set_autostart
 from guide2achieve.app.settings import Settings
 from guide2achieve.app.version import version_text
-from guide2achieve.core.presenter import TrophyNotification
+from guide2achieve.core.presenter import demo_notification
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.trophies import trophy_pixmap
 
@@ -62,8 +62,12 @@ class Tray:
             self._check(menu, strings.MENU_PAUSE_GAME, settings.pause_game, self._toggle_pause)
         if open_panel is not None or record_combo is not None:
             menu.addSeparator()
-        menu.addAction(strings.MENU_TEST).triggered.connect(self._test_trophy)
-        menu.addAction(strings.MENU_TEST_PLATINUM).triggered.connect(self._test_platinum)
+        test_menu = menu.addMenu(strings.MENU_TEST)
+        self.test_actions: dict[Tier, QAction] = {}
+        for tier in Tier:
+            act = test_menu.addAction(QIcon(trophy_pixmap(tier, 32)), tier.label)
+            act.triggered.connect(lambda _on=False, t=tier: self._queue.enqueue(demo_notification(t)))
+            self.test_actions[tier] = act
         menu.addSeparator()
         self._check(menu, strings.MENU_AUTOSTART, is_autostart(), self._toggle_autostart)
         menu.addSeparator()
@@ -199,11 +203,3 @@ class Tray:
         self._settings.autostart = on
         set_autostart(on, command=autostart_command())
         self._save()
-
-    def _test_trophy(self) -> None:
-        self._queue.enqueue(TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, "",
-                                               strings.DEMO_TROPHY_DETAIL, Tier.GOLD, None))
-
-    def _test_platinum(self) -> None:
-        self._queue.enqueue(TrophyNotification("platinum", strings.PLATINUM_TITLE, strings.DEMO_PLATINUM_GAME,
-                                               strings.DEMO_PLATINUM_DETAIL, Tier.PLATINUM, None))

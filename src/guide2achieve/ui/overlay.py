@@ -7,8 +7,7 @@ from collections import deque
 from PySide6.QtCore import QObject, QPoint, QRectF, Qt, QTimer
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QRadialGradient
 
-from guide2achieve import strings
-from guide2achieve.core.presenter import TrophyNotification
+from guide2achieve.core.presenter import TrophyNotification, demo_notification
 from guide2achieve.core.reveal import ramp
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.overlay_base import Overlay, font
@@ -108,7 +107,7 @@ def _demo(tiers: tuple[Tier, ...] = (Tier.GOLD,)) -> None:  # manual check of lo
     app = QApplication.instance() or QApplication([])
     q = NotificationQueue(SoundPlayer(assets_dir() / "sounds"))
     for tier in tiers:
-        q.enqueue(TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, "", tier.label, tier, None))
+        q.enqueue(demo_notification(tier))
     watch = QTimer()
     watch.timeout.connect(lambda: app.quit() if q.current is None and not q.pending() else None)
     watch.start(1000)

@@ -16,8 +16,7 @@ DETAIL_SEP = " · "
 APP_NAME = "Guide2Achieve"
 MENU_NOTIFICATIONS = "Notifications enabled"
 MENU_SOUND = "Sound"
-MENU_TEST = "Test notification"
-MENU_TEST_PLATINUM = "Test Platinum"
+MENU_TEST = "Test trophies"
 MENU_AUTOSTART = "Start with the system"
 MENU_QUIT = "Quit"
 TRAY_TOOLTIP = "Guide2Achieve — tracking your achievements"
@@ -40,7 +39,6 @@ FIRST_RUN_TRAY_WINDOWS = ("On Windows, the icon may be hidden behind the ^ arrow
 TRAY_RUNNING = "Guide2Achieve is running. The trophy icon is in the system tray, next to the clock; if you don't see it, click the ^ arrow."
 
 DEMO_TROPHY_TITLE = "First trophy"
-DEMO_TROPHY_DETAIL = "Gold · Ultra rare · 0.8%"
 DEMO_PLATINUM_GAME = "Guide2Achieve"
 DEMO_PLATINUM_DETAIL = "42/42 achievements · You're among the 4.1% who completed it"
 

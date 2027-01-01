@@ -16,8 +16,7 @@ DETAIL_SEP = " · "
 APP_NAME = "Guide2Achieve"
 MENU_NOTIFICATIONS = "Notificações ativas"
 MENU_SOUND = "Som"
-MENU_TEST = "Testar notificação"
-MENU_TEST_PLATINUM = "Testar Platina"
+MENU_TEST = "Testar troféus"
 MENU_AUTOSTART = "Iniciar com o sistema"
 MENU_QUIT = "Sair"
 TRAY_TOOLTIP = "Guide2Achieve — acompanhando suas conquistas"
@@ -40,7 +39,6 @@ FIRST_RUN_TRAY_WINDOWS = ("No Windows, o ícone pode ficar escondido na seta ^ a
 TRAY_RUNNING = "O Guide2Achieve está rodando. O ícone de troféu fica na bandeja, ao lado do relógio; se não estiver à vista, clique na seta ^."
 
 DEMO_TROPHY_TITLE = "Primeiro troféu"
-DEMO_TROPHY_DETAIL = "Ouro · Ultra raro · 0,8%"
 DEMO_PLATINUM_GAME = "Guide2Achieve"
 DEMO_PLATINUM_DETAIL = "42/42 conquistas · Você está entre os 4,1% que completaram"
 

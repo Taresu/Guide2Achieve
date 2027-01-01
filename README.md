@@ -116,7 +116,7 @@ Open the latest successful [Windows build in GitHub Actions](https://github.com/
 
 ### 🚀 Once it's running
 
-The app lives in the system tray. Right-click the trophy icon for **Test notification** and **Test Platinum**, sound, start with the system, and **Language / Idioma** (English or Português).
+The app lives in the system tray. Right-click the trophy icon for **Test trophies** (pick Bronze, Silver, Gold or Platinum), sound, start with the system, and **Language / Idioma** (English or Português).
 
 Notifications use the Steam files already on your computer and don't need a Steam Web API key. The app also downloads public achievement percentages and icons from Steam. A key is optional: it lets the Trophy Room retrieve your profile, games and achievement progress through the Steam Web API, subject to your Steam privacy settings.
 

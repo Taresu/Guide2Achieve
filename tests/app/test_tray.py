@@ -27,7 +27,7 @@ def test_panel_menu_items_call_callbacks(qtbot, monkeypatch, tmp_path):
                 open_panel=lambda: calls.append("open"), record_combo=lambda: calls.append("rec"))
     acts = {a.text(): a for a in tray._menu.actions()}
     labels = [a.text() for a in tray._menu.actions() if a.text()]
-    assert labels.index("Open panel") < labels.index("Test notification")
+    assert labels.index("Open panel") < labels.index("Test trophies")
     acts["Open panel"].trigger()
     acts["Record controller shortcut…"].trigger()
     assert calls == ["open", "rec"]
@@ -176,3 +176,18 @@ def test_first_run_text_explains_hidden_tray_on_windows():
 
     assert first_run_text("win32") == strings.FIRST_RUN + "\n\n" + strings.FIRST_RUN_TRAY_WINDOWS
     assert first_run_text("linux") == strings.FIRST_RUN
+
+
+def test_test_menu_shows_the_chosen_trophy(qtbot):
+    from types import SimpleNamespace
+
+    from guide2achieve.app.settings import Settings
+    from guide2achieve.app.tray import Tray
+    from guide2achieve.core.tiers import Tier
+
+    shown = []
+    tray = Tray(Settings(), lambda: None, None, SimpleNamespace(enqueue=lambda n: shown.append(n.tier)), None)
+    assert [a.text() for a in tray.test_actions.values()] == ["Bronze", "Silver", "Gold", "Platinum"]
+    for action in tray.test_actions.values():
+        action.trigger()
+    assert shown == [Tier.BRONZE, Tier.SILVER, Tier.GOLD, Tier.PLATINUM]
