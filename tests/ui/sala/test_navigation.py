@@ -127,3 +127,23 @@ def test_about_opens_from_the_menu_with_the_keyboard_and_the_controller(room, qt
     room.handle_nav(NavAction.REVERSE)
     qtbot.mouseClick(room._hints.button(strings.NAV_ABOUT), Qt.LeftButton)
     assert opened == [1, 1, 1]
+
+
+def test_my_games_shows_the_list_after_a_game_was_opened_elsewhere(room, qtbot):
+    def click(row):
+        bar = room._sidebar
+        qtbot.mouseClick(bar.viewport(), Qt.LeftButton, pos=bar.visualItemRect(bar.item(row)).center())
+
+    appid = room.games._all[0].appid
+    room.open_game(appid)
+    assert room.section() == 4 and room.games.showing_game()
+    click(4)  # already there, in a game
+    assert not room.games.showing_game()
+    room.open_game(appid)
+    click(0)
+    click(4)
+    assert room.section() == 4 and not room.games.showing_game()
+    room.open_game(appid)
+    room.handle_nav(NavAction.PREV_TAB)
+    room.handle_nav(NavAction.NEXT_TAB)
+    assert room.section() == 4 and not room.games.showing_game()

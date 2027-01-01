@@ -192,7 +192,7 @@ class SalaWindow(QMainWindow):
         self._sidebar.currentRowChanged.connect(self._on_section)
         if ctx.about is not None:
             self._sidebar.footer_clicked.connect(ctx.about)
-        self._sidebar.itemClicked.connect(lambda _i: self._set_in_menu(False))
+        self._sidebar.itemClicked.connect(lambda _i: self._on_page_clicked())
         self.games.view_changed.connect(self._focus_page)
         self._outer_stack.currentChanged.connect(lambda _i: self._focus_page())
         self._sidebar.setCurrentRow(0)
@@ -480,9 +480,16 @@ class SalaWindow(QMainWindow):
             page.nav_enter()
         self._focus_page()
 
+    def _on_page_clicked(self) -> None:
+        if self._pages.currentWidget() is self.games:
+            self.games.show_grid()
+        self._set_in_menu(False)
+
     def _on_section(self, row: int) -> None:
         self._pages.setCurrentIndex(row)
         page = self._pages.currentWidget()
+        if page is not self.games:
+            self.games.show_grid()  # coming back shows the list, not the last game seen
         if self._in_menu:
             page.nav_leave()
         elif page is not self.overview:
