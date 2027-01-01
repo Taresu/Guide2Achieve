@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 from collections import deque
+from itertools import takewhile
 
 from PySide6.QtCore import QElapsedTimer, QObject, QTimer, Signal
 
-from guide2achieve.core.presenter import TrophyNotification, demo_notification
+from guide2achieve.core.presenter import TrophyNotification, build_summary, demo_notification
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.overlay_base import Overlay
 from guide2achieve.ui.platinum import PlatinumScene
 from guide2achieve.ui.toast import TrophyToast
 
 
+ONE_BY_ONE = 3  # trophies waiting; more than that become a single notification
 RECENT = 10.0  # seconds a trophy that left can still be opened by the panel's shortcut
 
 
@@ -65,7 +67,13 @@ class NotificationQueue(QObject):
         if not self._items:
             self.current = None
             return
-        n = self._items.popleft()
+        waiting = list(takewhile(lambda i: i.kind != "platinum", self._items))
+        if len(waiting) > ONE_BY_ONE:
+            for _ in waiting:
+                self._items.popleft()
+            n = build_summary(waiting)
+        else:
+            n = self._items.popleft()
         if n.kind == "platinum":
             w: Overlay = PlatinumScene(n, self._speed, self._gamepad, self._keyboard)
             w.closing.connect(self._on_farewell)

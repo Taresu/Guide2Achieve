@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from guide2achieve.core.detector import PlatinumEvent, UnlockEvent
-from guide2achieve.core.presenter import build_platinum, build_trophy, demo_notification
+from guide2achieve.core.presenter import TrophyNotification, build_platinum, build_summary, build_trophy, demo_notification
 from guide2achieve.core.tiers import Tier
 
 
@@ -60,3 +60,23 @@ def test_demo_points_to_the_achievement_of_its_picture():
 
 def test_notification_carries_the_percentage_for_its_bar():
     assert [demo_notification(t).percent for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)] == [62.0, 12.4, 0.8]
+
+
+def trophy(tier, percent=None, appid=10, key="A"):
+    return TrophyNotification("trophy", "T", "", "", tier, None, appid, key, percent)
+
+
+def test_summary_counts_by_tier_and_uses_the_highest():
+    s = build_summary([trophy(Tier.BRONZE)] * 3 + [trophy(Tier.GOLD)] + [trophy(Tier.SILVER)] * 2)
+    assert (s.kind, s.title, s.detail, s.tier) == ("summary", "+6 trophies", "1 Gold · 2 Silver · 3 Bronze", Tier.GOLD)
+    assert s.icon_path is None and s.percent is None
+
+
+def test_summary_leaves_out_tiers_nobody_got():
+    assert build_summary([trophy(Tier.BRONZE)] * 4).detail == "4 Bronze"
+
+
+def test_summary_opens_the_rarest_of_them():
+    s = build_summary([trophy(Tier.BRONZE, 60.0, key="A"), trophy(Tier.GOLD, 2.0, 11, "B"), trophy(Tier.GOLD, 4.0, key="C"),
+                       trophy(Tier.BRONZE, None, key="D")])
+    assert (s.appid, s.key) == (11, "B")

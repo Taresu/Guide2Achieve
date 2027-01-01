@@ -153,3 +153,34 @@ def test_platinum_returns_to_the_top_too(qtbot, monkeypatch):
     for _ in range(40):
         w._tick()
     assert len(raised) >= 3
+
+
+def shown_kinds(qtbot, trophies, platinum=False):
+    q = NotificationQueue(None, speed=50, keyboard=False)
+    shown, show = [], q._next
+
+    def record():
+        show()
+        if q.current is not None:
+            shown.append(q.current.n.kind)
+    q._next = record
+    q._pause.timeout.disconnect()
+    q._pause.timeout.connect(record)
+    for _ in range(trophies):
+        q.enqueue(n())
+    if platinum:
+        q.enqueue(n("platinum", Tier.PLATINUM))
+    qtbot.waitUntil(lambda: q.current is None and not q.pending() and not q._pause.isActive(), timeout=6000)
+    return shown
+
+
+def test_three_waiting_are_shown_one_by_one(qtbot):
+    assert shown_kinds(qtbot, 4) == ["trophy"] * 4  # 1 on screen + 3 waiting
+
+
+def test_four_waiting_are_merged(qtbot):
+    assert shown_kinds(qtbot, 5) == ["trophy", "summary"]  # 1 on screen + 4 waiting
+
+
+def test_platinum_is_never_merged_and_comes_last(qtbot):
+    assert shown_kinds(qtbot, 6, platinum=True) == ["trophy", "summary", "platinum"]

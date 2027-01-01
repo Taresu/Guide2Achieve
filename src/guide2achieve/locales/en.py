@@ -11,6 +11,7 @@ RARITY_EXPLANATION = "Rarity is based on Steam's global percentage of players wh
 PLATINUM_TITLE = "PLATINUM"
 PLATINUM_COUNT = "{n}/{n} achievements"
 PLATINUM_RARITY = "You're among the {pct} who completed it"
+SUMMARY_TITLE = "+{n} trophies"
 PLATINUM_CLOSE_HINT = "Hold B / ○ or Esc to close"
 JOURNEY_PLAYED = "played"
 JOURNEY_DAYS = ("day of journey", "days of journey")

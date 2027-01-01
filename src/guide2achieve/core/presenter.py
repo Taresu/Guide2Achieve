@@ -14,7 +14,7 @@ from guide2achieve.core.tiers import Tier, band_for, format_percent, tier_for
 
 @dataclass(frozen=True)
 class TrophyNotification:
-    kind: Literal["trophy", "platinum"]
+    kind: Literal["trophy", "summary", "platinum"]
     title: str
     headline: str  # the game, on the Platinum; empty on trophies
     detail: str
@@ -48,6 +48,16 @@ def build_platinum(ev: PlatinumEvent, game_name: str,
         parts.append(strings.PLATINUM_RARITY.format(pct=format_percent(min(percentages.values()))))
     return TrophyNotification("platinum", strings.PLATINUM_TITLE, game_name,
                               strings.DETAIL_SEP.join(parts), Tier.PLATINUM, None, ev.appid, journey=journey)
+
+
+def build_summary(items: list[TrophyNotification]) -> TrophyNotification:
+    """Many trophies at once as a single notification, with the entrance of the highest. It opens the rarest."""
+    counts = [(t, sum(n.tier is t for n in items)) for t in (Tier.GOLD, Tier.SILVER, Tier.BRONZE)]
+    counts = [(t, c) for t, c in counts if c]
+    rarest = min(items, key=lambda n: 100.0 if n.percent is None else n.percent)
+    return TrophyNotification("summary", strings.SUMMARY_TITLE.format(n=len(items)), "",
+                              strings.DETAIL_SEP.join(f"{c} {t.label}" for t, c in counts), counts[0][0], None,
+                              rarest.appid, rarest.key)
 
 
 _DEMO_PERCENT = {Tier.BRONZE: 62.0, Tier.SILVER: 12.4, Tier.GOLD: 0.8}
