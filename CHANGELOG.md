@@ -2,7 +2,7 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
-## Unreleased
+## 0.3.1 — pre-release
 
 - The version is shown in the tray (icon tooltip and menu) and at the bottom of the Trophy Room's sidebar, with the build when it isn't a release.
 
