@@ -26,7 +26,6 @@ from guide2achieve.core.guides import guide_links
 from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_parts, progress_tip
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
-from guide2achieve.ui.overlay import _gradient
 from guide2achieve.ui.rarity import RarityCombo, populate_rarity_filter
 from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
 from guide2achieve.ui.text_paint import (
@@ -34,7 +33,7 @@ from guide2achieve.ui.text_paint import (
 )
 from guide2achieve.ui.text_paint import MarkClicks, bold_of, counter_fonts, rarity_color, counter_parts, desc_html, draw_parts, parts_width
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
-from guide2achieve.ui.trophies import trophy_pixmap
+from guide2achieve.ui.trophies import tier_gradient, trophy_pixmap
 
 WIDTH = 560
 ROW_H = 68
@@ -173,7 +172,7 @@ class _Delegate(QStyledItemDelegate):
             p.drawPixmap(icon, pm)
         else:
             p.setPen(Qt.NoPen)
-            p.setBrush(_gradient(it.tier, icon))
+            p.setBrush(tier_gradient(it.tier, icon))
             p.drawRoundedRect(icon, 6, 6)
             if not done:
                 p.setBrush(QColor(0, 0, 0, 120))
@@ -691,6 +690,8 @@ class PanelWindow(MarkClicks, QWidget):
         if not pm.isNull():
             self._pixmaps[icon] = pm.scaled(48, 48, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             self._list.viewport().update()
+            if self.card_row is not None:
+                self._show_card_icon()
 
     # ---------- abrir / fechar ----------
     def open(self) -> None:
@@ -765,7 +766,7 @@ class PanelWindow(MarkClicks, QWidget):
             api = it.row.api_name
             self.revealed.add(api)
             self._rebuild()
-            QTimer.singleShot(self._reveal_ms, lambda: self._hide_again(api))
+            QTimer.singleShot(self._reveal_ms, self, lambda: self._hide_again(api))  # dies with the window
         else:
             self.open_card(it.row)
 
@@ -791,6 +792,17 @@ class PanelWindow(MarkClicks, QWidget):
             self.revealed.discard(api)
             self._rebuild()
 
+    def show_achievement(self, key: str) -> None:
+        """Opens the details of an achievement, by its API name or the file name of a picture of it."""
+        rows = self._data.rows if self._data is not None else []
+        row = next((r for r in rows if key and key in (r.api_name, r.icon, r.icon_gray)), None)
+        if row is None:
+            return
+        self._index = next((i for i, it in enumerate(self._model.items)
+                            if it.row is not None and it.row.api_name == row.api_name), self._index)
+        self._scroll()
+        self.open_card(row)
+
     # ---------- details card ----------
     def open_card(self, row) -> None:
         if self._data is None:
@@ -800,11 +812,7 @@ class PanelWindow(MarkClicks, QWidget):
         self._card_links = guide_links(self._data.appid, self._data.game, row.name)
         c = self._card
         done = row.unlocked_at is not None
-        pm = self.icon_pixmap(row.icon if done else row.icon_gray)
-        if pm is not None and not pm.isNull():
-            c.icon.setPixmap(pm.scaled(64, 64, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        else:
-            c.icon.setPixmap(trophy_pixmap(row.tier, 64))
+        self._show_card_icon()
         c.title.setText(row.name)
         pct = (f'<span style="color:{rarity_color(row.percent).name()}">{format_percent(row.percent)}</span>'
                if row.percent is not None else "")
@@ -839,6 +847,14 @@ class PanelWindow(MarkClicks, QWidget):
         c.highlight(self.card_index, focus_outline(ViewItem("row", row.tier, row=row)), self._card_buttons())
         c.show()
         c.raise_()
+
+    def _show_card_icon(self) -> None:
+        row = self.card_row
+        pm = self.icon_pixmap(row.icon if row.unlocked_at is not None else row.icon_gray)
+        if pm is not None and not pm.isNull():
+            self._card.icon.setPixmap(pm.scaled(64, 64, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        else:
+            self._card.icon.setPixmap(trophy_pixmap(row.tier, 64))
 
     def _place_card(self) -> None:
         g = self._list.geometry()

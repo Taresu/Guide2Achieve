@@ -17,7 +17,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QEasingCurve, QPointF, QRectF, Qt
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QLinearGradient, QPainter, QPainterPath, QPixmap, QRadialGradient
 from PySide6.QtWidgets import QApplication
 
@@ -25,14 +25,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from guide2achieve import strings  # noqa: E402
+from guide2achieve.core.journey import Journey, Rare  # noqa: E402
 from guide2achieve.core.presenter import TrophyNotification  # noqa: E402
+from guide2achieve.core.reveal import edge_light  # noqa: E402
 from guide2achieve.core.tiers import Tier  # noqa: E402
-from guide2achieve.ui.overlay import MARGIN, PlatinumBanner, TrophyToast  # noqa: E402
+from guide2achieve.ui.edge_light import EdgeLight  # noqa: E402
+from guide2achieve.ui.platinum import PlatinumScene  # noqa: E402
+from guide2achieve.ui.toast import LIGHT, TrophyToast  # noqa: E402
 from guide2achieve.ui.trophies import trophy_pixmap  # noqa: E402
 
 OUT = ROOT / "docs" / "media"
 W, H = 960, 540
-FPS = 25
+FPS = 20
+GIF_W = 800
 
 
 def _font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
@@ -182,47 +187,58 @@ def build_library(cache: Path) -> dict[int, list[tuple[str, str, float, bool]]]:
     return lib
 
 
-def _ease(curve: QEasingCurve.Type, t: float) -> float:
-    return QEasingCurve(curve).valueForProgress(max(0.0, min(1.0, t)))
+def _gold(cache: Path, name: str, percent: float, game: str, icon: str) -> TrophyToast:
+    toast = TrophyToast(TrophyNotification("trophy", name, "", f"Ultra rare · {percent}%", Tier.GOLD,
+                                           cache / "icons" / game / icon, percent=percent))
+    toast.accept_clicks()  # with its x, as the app shows it
+    return toast
 
 
-def notification_frames(cache: Path) -> list[QImage]:
-    """Gold trophy toast, then the Platinum banner, with the app's own timings and easing."""
+def notification_frames(cache: Path) -> tuple[list[QImage], QImage]:
+    """The Gold reveal, then the Platinum with its story, at the app's own timeline; and a still of the open card."""
     scene = game_scene()
-    toast = TrophyToast(TrophyNotification(
-        "trophy", "Ember Warden", strings.TROPHY_HEADLINE, "Gold · Ultra rare · 3.2%", Tier.GOLD, cache / "icons" / "1001" / "ACH_07.png",
-        "Light every beacon on the northern ridge"))
-    plat = PlatinumBanner(TrophyNotification(
-        "platinum", strings.PLATINUM_TITLE, "Lanterns of Vael",
-        "48/48 achievements · You're among the 1.9% who completed it", Tier.PLATINUM, None))
-    toast_px, plat_px = toast.grab(), plat.grab()
-    slide_ms, fade_ms = 250, 500
-    timeline = [("idle", 700), ("toast", 3200), ("idle", 500), ("plat", 4000), ("idle", 600)]
-    frames: list[QImage] = []
-    for kind, dur in timeline:
-        for k in range(round(dur * FPS / 1000)):
-            ms = k * 1000 / FPS
-            img = scene.copy()
-            p = QPainter(img)
-            p.setRenderHint(QPainter.SmoothPixmapTransform)
-            if kind == "toast":
-                end_x, off_x = W - MARGIN - toast_px.width(), W
-                if ms < slide_ms:
-                    x = off_x + (end_x - off_x) * _ease(QEasingCurve.OutCubic, ms / slide_ms)
-                elif ms > dur - slide_ms:
-                    x = end_x + (off_x - end_x) * _ease(QEasingCurve.InCubic, (ms - dur + slide_ms) / slide_ms)
-                else:
-                    x = end_x
-                p.drawPixmap(round(x), MARGIN, toast_px)
-            elif kind == "plat":
-                if ms < fade_ms:
-                    p.setOpacity(ms / fade_ms)
-                elif ms > dur - fade_ms:
-                    p.setOpacity(max(0.0, (dur - ms) / fade_ms))
-                p.drawPixmap((W - plat_px.width()) // 2, (H - plat_px.height()) // 2, plat_px)
-            p.end()
-            frames.append(img)
-    return frames
+    toast = _gold(cache, "Ember Warden", 3.2, "1001", "ACH_07.png")
+    light = EdgeLight(QRect(0, 0, W, H), LIGHT[Tier.GOLD])
+    icons = cache / "icons" / "1001"
+    plat = PlatinumScene(TrophyNotification(
+        "platinum", strings.PLATINUM_TITLE, "Lanterns of Vael", strings.DETAIL_SEP.join((strings.PLATINUM_COUNT.format(n=48), strings.PLATINUM_RARITY.format(pct="1.9%"))), Tier.PLATINUM, None,
+        journey=Journey(48, 2538, 64, 37, (Rare("Keeper of the Last Light", 1.9, icons / "ACH_03.png"),
+                                           Rare("Ember Warden", 3.2, icons / "ACH_07.png"),
+                                           Rare("No Lantern Left Behind", 6.4, icons / "ACH_05.png")),
+                        ("First Spark", 1767268800), ("Keeper of the Last Light", 1772712000))), keyboard=False)
+    plat.accept_clicks()
+
+    def gold(t: float) -> QImage:
+        toast.seek(t)
+        light.set_strength(edge_light(Tier.GOLD, t))
+        img = scene.copy()
+        p = QPainter(img)
+        if edge_light(Tier.GOLD, t) > 0:
+            p.drawPixmap(W - light.width(), 0, light.grab())
+        p.drawPixmap(W - toast.width(), 0, toast.grab())
+        p.end()
+        return img
+
+    def platinum(t: float, opacity: float = 1.0) -> QImage:
+        plat.seek(t)
+        img = scene.copy()
+        p = QPainter(img)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        p.setOpacity(opacity)
+        w = H * plat.width() / plat.height()  # the scene is taller than this small screen
+        p.drawPixmap(QRectF((W - w) / 2, 0, w, H), plat.grab(), QRectF(plat.rect()))
+        p.end()
+        return img
+
+    def span(a: float, b: float) -> list[float]:
+        return [a + k / FPS for k in range(round((b - a) * FPS))]
+
+    idle = [scene] * round(0.5 * FPS)
+    # the card and the words stay still for seconds: the middle is skipped
+    frames = idle + [gold(t) for t in span(0, 5) + span(12.4, 14.5)] + idle
+    frames += [platinum(t) for t in span(0, 5) + span(6.8, 13)]
+    frames += [platinum(13 + k / FPS, 1 - k / (0.5 * FPS)) for k in range(round(0.5 * FPS))] + idle
+    return frames, gold(4.0)
 
 
 def write_gif(frames: list[QImage], path: Path) -> None:
@@ -235,9 +251,9 @@ def write_gif(frames: list[QImage], path: Path) -> None:
         palette = f"{tmp}/palette.png"
         src = ["-framerate", str(FPS), "-i", f"{tmp}/f%04d.png"]
         subprocess.run([ffmpeg, "-loglevel", "error", "-y", *src,
-                        "-vf", "scale=720:-1:flags=lanczos,palettegen=stats_mode=diff", palette], check=True)
+                        "-vf", f"scale={GIF_W}:-1:flags=lanczos,palettegen=stats_mode=diff", palette], check=True)
         subprocess.run([ffmpeg, "-loglevel", "error", "-y", *src, "-i", palette, "-lavfi",
-                        "scale=720:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=sierra2_4a:diff_mode=rectangle",
+                        f"scale={GIF_W}:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
                         "-loop", "0", str(path)], check=True)
 
 
@@ -405,14 +421,14 @@ def main() -> None:
         cache = Path(tmp)
         (cache / "covers").mkdir()
         lib = build_library(cache)
-        frames = notification_frames(cache)
+        frames, still = notification_frames(cache)
         write_gif(frames, OUT / "notification.gif")
-        # A still of the settled gold toast, for viewers who turn off motion.
-        settled = round((700 + 1500) * FPS / 1000)
-        frames[settled].scaledToWidth(720, Qt.SmoothTransformation).save(str(OUT / "notification-still.png"))
-        TrophyToast(TrophyNotification(
-            "trophy", "Lore Keeper", strings.TROPHY_HEADLINE, "Gold · Ultra rare · 0.4%", Tier.GOLD,
-            cache / "icons" / "1006" / "ACH_03.png", "Read the whole README")).grab().save(str(OUT / "readme-trophy.png"))
+        # The open gold card, for viewers who turn off motion.
+        still.save(str(OUT / "notification-still.png"))
+        card = _gold(cache, "Lore Keeper", 0.4, "1006", "ACH_03.png")
+        card.seek(4.0)
+        box = card.box_rect().toRect().adjusted(-20, -20, 20, 20)
+        card.grab(box).save(str(OUT / "readme-trophy.png"))
         panel_shot(app, cache, lib).save(str(OUT / "panel.png"))
         sala_shot(app, cache, lib).save(str(OUT / "trophy-room.png"))
     del app

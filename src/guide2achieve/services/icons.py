@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from guide2achieve.services.http import HttpGet, atomic_write, http_get
@@ -27,6 +28,11 @@ class IconCache:
         except Exception:
             return None
         return path
+
+    def downloaded(self, wanted: Callable[[int], bool] = lambda appid: True) -> list[Path]:
+        """Pictures on disk, of the games `wanted` accepts."""
+        folders = [d for d in sorted(self._dir.glob("*")) if d.name.isdecimal() and wanted(int(d.name))]
+        return [p for d in folders for p in sorted(d.glob("*.*"))]
 
 
 COVER_URL = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appid}/header.jpg"

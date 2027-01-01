@@ -27,7 +27,7 @@ def test_panel_menu_items_call_callbacks(qtbot, monkeypatch, tmp_path):
                 open_panel=lambda: calls.append("open"), record_combo=lambda: calls.append("rec"))
     acts = {a.text(): a for a in tray._menu.actions()}
     labels = [a.text() for a in tray._menu.actions() if a.text()]
-    assert labels.index("Open panel") < labels.index("Test notification")
+    assert labels.index("Open panel") < labels.index("Test trophies")
     acts["Open panel"].trigger()
     acts["Record controller shortcut…"].trigger()
     assert calls == ["open", "rec"]
@@ -176,3 +176,82 @@ def test_first_run_text_explains_hidden_tray_on_windows():
 
     assert first_run_text("win32") == strings.FIRST_RUN + "\n\n" + strings.FIRST_RUN_TRAY_WINDOWS
     assert first_run_text("linux") == strings.FIRST_RUN
+
+
+def test_test_menu_shows_the_chosen_trophy(qtbot):
+    from types import SimpleNamespace
+
+    from guide2achieve.app.settings import Settings
+    from guide2achieve.app.tray import Tray
+    from guide2achieve.core.tiers import Tier
+
+    shown = []
+    tray = Tray(Settings(), lambda: None, None, SimpleNamespace(enqueue=lambda n: shown.append(n.tier)), None)
+    assert [a.text() for a in tray.test_actions.values()] == ["Bronze", "Silver", "Gold", "Platinum"]
+    for action in tray.test_actions.values():
+        action.trigger()
+    assert shown == [Tier.BRONZE, Tier.SILVER, Tier.GOLD, Tier.PLATINUM]
+
+
+def test_vibration_toggle_updates_settings_and_rumble(qtbot):
+    from types import SimpleNamespace
+
+    from guide2achieve.app.settings import Settings
+    from guide2achieve.app.tray import Tray
+
+    s, rumble, saved = Settings(), SimpleNamespace(enabled=True), []
+    tray = Tray(s, lambda: saved.append(1), None, None, None, rumble=rumble)
+    act = next(a for a in tray._menu.actions() if a.text() == "Vibrate the controller")
+    assert act.isChecked()
+    act.trigger()
+    assert s.vibration_enabled is False and rumble.enabled is False and saved
+
+
+def _picture(path, color):
+    from PySide6.QtGui import QColor, QImage
+
+    img = QImage(64, 64, QImage.Format_RGB32)
+    img.fill(QColor(color))
+    img.save(str(path))
+    return path
+
+
+def test_test_trophies_show_an_achievement_picture_in_color(qtbot, tmp_path):
+    from guide2achieve.core.tiers import Tier
+
+    shown = []
+    queue = type("Q", (_Stub,), {"enqueue": lambda self, n: shown.append(n)})()
+    locked, won = _picture(tmp_path / "gray.png", "#777777"), _picture(tmp_path / "color.png", "#c03020")
+    tray = Tray(Settings(), lambda: None, _Stub(), queue, _Stub(), pictures=lambda: [locked, won])
+    for tier in (Tier.BRONZE, Tier.PLATINUM):
+        tray.test_actions[tier].trigger()
+    assert [n.icon_path for n in shown] == [won, None]  # a platinum is the trophy itself
+
+
+def test_test_trophies_work_before_any_picture_was_downloaded(qtbot):
+    from guide2achieve.core.tiers import Tier
+
+    shown = []
+    queue = type("Q", (_Stub,), {"enqueue": lambda self, n: shown.append(n)})()
+    Tray(Settings(), lambda: None, _Stub(), queue, _Stub(), pictures=lambda: []).test_actions[Tier.GOLD].trigger()
+    assert shown[0].icon_path is None
+
+
+def test_click_option_is_saved_and_applied(qtbot):
+    settings, saved = Settings(), []
+    queue = type("Q", (_Stub,), {})()
+    tray = Tray(settings, lambda: saved.append(1), _Stub(), queue, _Stub())
+    act = next(a for a in tray._menu.actions() if a.text() == "Click a notification to see its details")
+    assert act.isChecked()
+    act.trigger()
+    assert settings.click_details is False and queue.clickable is False and saved == [1]
+
+
+def test_test_platinum_uses_the_story_of_a_game(qtbot):
+    from guide2achieve.core.tiers import Tier
+
+    asked = []
+    queue = type("Q", (), {"enqueue": lambda self, n: asked.append(n)})()
+    tray = Tray(Settings(), lambda: None, _Stub(), queue, _Stub(), pictures=lambda: [], test_platinum=lambda: asked.append("story"))
+    tray.test_actions[Tier.PLATINUM].trigger()
+    assert asked == ["story"]

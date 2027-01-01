@@ -13,7 +13,7 @@ def _keys(module) -> set[str]:
 def test_english_is_the_default():
     assert strings.DEFAULT_LANGUAGE == "en"
     assert strings.language() == "en"
-    assert strings.TROPHY_HEADLINE == "You earned a trophy"
+    assert strings.MENU_TEST == "Test trophies"
 
 
 def test_both_languages_define_the_same_texts():

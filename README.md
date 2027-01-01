@@ -11,7 +11,7 @@
 
 <p align="center">
   <strong>Every Steam achievement you unlock becomes a trophy, right on top of your game.</strong><br>
-  Bronze, silver or gold by global rarity. A Platinum moment when you hit 100%.
+  Bronze, silver or gold by global rarity. A Platinum moment, with the story of your game, when you hit 100%.
 </p>
 
 > **Status: Pre-release · Active development**
@@ -19,7 +19,7 @@
 > Guide2Achieve is usable on Linux and actively evolving. Windows support is experimental: it has been tested on Windows 11 with a real game and needs more real-world testing.
 
 <p align="center">
-  <img src="docs/media/notification.gif" alt="A gold trophy slides in over a game, then the Platinum banner fades in" width="720">
+  <img src="docs/media/notification.gif" alt="A gold trophy bursts in over a game and opens into a card with the achievement; then the Platinum scene shows the story of the finished game: hours, days, rarest achievements" width="720">
 </p>
 
 <p align="center">
@@ -116,7 +116,11 @@ Open the latest successful [Windows build in GitHub Actions](https://github.com/
 
 ### 🚀 Once it's running
 
-The app lives in the system tray. Right-click the trophy icon for **Test notification** and **Test Platinum**, sound, start with the system, and **Language / Idioma** (English or Português).
+The app lives in the system tray. Right-click the trophy icon for **Test trophies** (pick Bronze, Silver, Gold or Platinum), sound, controller vibration, start with the system, and **Language / Idioma** (English or Português).
+
+Want to know more about a trophy that just popped? Click its card, or use the panel shortcut while it is on screen or up to 10 seconds later: the panel opens on that achievement. The ✕ on the card just closes it. Only the open card takes clicks, everything around it still goes to the game, and the tray menu can turn clicking off. When more than 3 trophies are waiting, they come as one notification with the count of each tier.
+
+**The Platinum** waits for you: it tells the hours you played, the days from the first achievement to the last, your rarest achievements and how many times you opened the game, then stays until you hold **B / ○** or **Esc** for a second, or click its ✕. Without a controller or a keyboard the app can listen to, it closes by itself after 30 seconds. All of it comes from Steam's files on your computer. Steam keeps no count of openings, so that number comes from its local log and only appears when the log covers the whole journey.
 
 Notifications use the Steam files already on your computer and don't need a Steam Web API key. The app also downloads public achievement percentages and icons from Steam. A key is optional: it lets the Trophy Room retrieve your profile, games and achievement progress through the Steam Web API, subject to your Steam privacy settings.
 
@@ -319,7 +323,7 @@ Bug reports, testing on other distros, translations and code are all welcome. St
 ```bash
 uv sync
 QT_QPA_PLATFORM=offscreen uv run pytest
-uv run python tools/make_trophies.py      # regenerate the trophy icons
+uv run python tools/make_trophies.py FOLDER  # make the trophy icons from large drawings
 uv run python tools/make_sounds.py        # regenerate the sounds
 uv run python tools/make_readme_media.py  # regenerate the README images (needs ffmpeg)
 ```

@@ -5,8 +5,8 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QColor, QLinearGradient, QPixmap
 
 from guide2achieve.core.tiers import Tier
 
@@ -26,3 +26,19 @@ def trophy_pixmap(tier: Tier, size: int) -> QPixmap:
         path = path.with_name(path.stem + "_small.png")
     pm = QPixmap(str(path))
     return pm.scaled(size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+
+
+TIER_GRADIENT = {
+    Tier.BRONZE: ("#d39a5c", "#7a4a20"),
+    Tier.SILVER: ("#f0f2f6", "#8d96a3"),
+    Tier.GOLD: ("#ffe28a", "#c99a1c"),
+    Tier.PLATINUM: ("#eef3ff", "#7f95d6"),
+}
+
+
+def tier_gradient(tier: Tier, rect: QRectF) -> QLinearGradient:
+    a, b = TIER_GRADIENT[tier]
+    g = QLinearGradient(rect.topLeft(), rect.bottomRight())
+    g.setColorAt(0, QColor(a))
+    g.setColorAt(1, QColor(b))
+    return g

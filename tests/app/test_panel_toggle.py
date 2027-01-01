@@ -194,3 +194,65 @@ def test_stats_change_reloads_open_panel_only(qtbot):
     c.stats_changed(99)                              # another game
     c.stats_changed(10)
     qtbot.waitUntil(lambda: calls == [1], timeout=2000)
+
+
+def controller(qtbot, **kw):
+    panel = PanelWindow(FakeIcons())
+    qtbot.addWidget(panel)
+    watcher = GamepadWatcher([6, 3], pattern="/nonexistent/js*")
+    return panel, PanelController(panel, lambda: None, watcher, load_app=lambda appid: data(), **kw)
+
+
+def test_open_achievement_shows_its_details(qtbot):
+    panel, c = controller(qtbot)
+    row = data().rows[-1]
+    c.open_achievement(data().appid, row.api_name)
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    assert panel.card_row.api_name == row.api_name
+    assert panel.items()[panel.current_index()].row.api_name == row.api_name  # closing the card lands on it
+
+
+def test_open_achievement_with_the_panel_already_open(qtbot):
+    panel, c = controller(qtbot)
+    first, last = data().rows[0], data().rows[-1]
+    c.open_achievement(data().appid, first.api_name)
+    qtbot.waitUntil(lambda: panel.card_row is not None, timeout=2000)
+    c.open_achievement(data().appid, last.api_name)
+    qtbot.waitUntil(lambda: panel.card_row is not None and panel.card_row.api_name == last.api_name, timeout=2000)
+    assert panel.isVisible()
+
+
+def test_shortcuts_open_the_recent_trophy_and_the_tray_does_not(qtbot):
+    row, asked = data().rows[0], []
+    def recent():
+        asked.append(1)
+        return data().appid, row.api_name
+    panel, c = controller(qtbot, recent=recent)
+    c.toggle(recent=True)
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    assert panel.card_row.api_name == row.api_name
+    c.toggle(recent=True)  # closing doesn't use it up
+    assert not panel.isVisible() and asked == [1]
+    c.key_pressed()
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    assert panel.card_row.api_name == row.api_name
+    c.key_released()
+    panel.close_panel()
+    c.toggle()
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    assert panel.card_row is None and asked == [1, 1]
+
+
+def test_unknown_achievement_opens_the_game(qtbot):
+    panel, c = controller(qtbot)
+    c.open_achievement(data().appid, "nope")
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    assert panel.card_row is None and "Test Game" in panel.header_text()
+
+
+def test_click_pauses_the_running_game(qtbot):
+    pauser = FakePauser()
+    panel, c = controller(qtbot, pauser=pauser, running=lambda: True, focus_delay_ms=20)
+    c.open_achievement(data().appid, data().rows[0].api_name)
+    qtbot.waitUntil(panel.isVisible, timeout=2000)
+    assert pauser.calls == ["pause"]

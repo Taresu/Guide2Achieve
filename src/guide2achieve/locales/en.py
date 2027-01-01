@@ -8,17 +8,25 @@ RARITY_ALL = "All rarities"
 RARITY_UNKNOWN = "Unknown rarity"
 RARITY_EXPLANATION = "Rarity is based on Steam's global percentage of players who unlocked the achievement."
 
-TROPHY_HEADLINE = "You earned a trophy"
 PLATINUM_TITLE = "PLATINUM"
 PLATINUM_COUNT = "{n}/{n} achievements"
 PLATINUM_RARITY = "You're among the {pct} who completed it"
+SUMMARY_TITLE = "+{n} trophies"
+PLATINUM_CLOSE_HINT = "Hold B / ○ or Esc to close"
+JOURNEY_PLAYED = "played"
+JOURNEY_DAYS = ("day of journey", "days of journey")
+JOURNEY_OPENED = ("time opened", "times opened")
+JOURNEY_RAREST = "Your rarest achievements"
+JOURNEY_FIRST = "First: {name} · {date}"
+JOURNEY_LAST = "Last: {name} · {date}"
 DETAIL_SEP = " · "
 
 APP_NAME = "Guide2Achieve"
 MENU_NOTIFICATIONS = "Notifications enabled"
 MENU_SOUND = "Sound"
-MENU_TEST = "Test notification"
-MENU_TEST_PLATINUM = "Test Platinum"
+MENU_VIBRATION = "Vibrate the controller"
+MENU_CLICK_DETAILS = "Click a notification to see its details"
+MENU_TEST = "Test trophies"
 MENU_AUTOSTART = "Start with the system"
 MENU_QUIT = "Quit"
 TRAY_TOOLTIP = "Guide2Achieve — tracking your achievements"
@@ -41,7 +49,6 @@ FIRST_RUN_TRAY_WINDOWS = ("On Windows, the icon may be hidden behind the ^ arrow
 TRAY_RUNNING = "Guide2Achieve is running. The trophy icon is in the system tray, next to the clock; if you don't see it, click the ^ arrow."
 
 DEMO_TROPHY_TITLE = "First trophy"
-DEMO_TROPHY_DETAIL = "Gold · Ultra rare · 0.8%"
 DEMO_PLATINUM_GAME = "Guide2Achieve"
 DEMO_PLATINUM_DETAIL = "42/42 achievements · You're among the 4.1% who completed it"
 
@@ -74,7 +81,6 @@ COMBO_PROMPT = "Hold the button combination that will open the panel (2 to 4 but
 COMBO_DONE = "Shortcut recorded"
 COMBO_TIMEOUT = "No combination detected"
 
-DEMO_TROPHY_DESC = "This is where the achievement's short description appears."
 
 SORT_ASC = "Ascending"
 SORT_DESC = "Descending"

@@ -43,3 +43,11 @@ def test_temporary_avatars_leave_nothing_behind(tmp_path):
     del cache
     gc.collect()
     assert not path.exists() and not list(tmp_path.rglob("*.jpg"))
+
+
+def test_downloaded_lists_only_what_is_on_disk(tmp_path):
+    cache = IconCache(tmp_path, get=lambda url: b"img")
+    assert cache.downloaded() == []
+    path = cache.path_for(10, "a.jpg")
+    assert cache.downloaded() == [path]
+    assert cache.downloaded(lambda appid: appid == 11) == []

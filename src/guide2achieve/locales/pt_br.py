@@ -8,17 +8,25 @@ RARITY_ALL = "Todas as raridades"
 RARITY_UNKNOWN = "Raridade desconhecida"
 RARITY_EXPLANATION = "Raridade baseada no percentual global de jogadores que desbloquearam a conquista na Steam."
 
-TROPHY_HEADLINE = "Você ganhou um troféu"
 PLATINUM_TITLE = "PLATINA"
 PLATINUM_COUNT = "{n}/{n} conquistas"
 PLATINUM_RARITY = "Você está entre os {pct} que completaram"
+SUMMARY_TITLE = "+{n} troféus"
+PLATINUM_CLOSE_HINT = "Segure B / ○ ou Esc para fechar"
+JOURNEY_PLAYED = "de jogo"
+JOURNEY_DAYS = ("dia de jornada", "dias de jornada")
+JOURNEY_OPENED = ("vez aberto", "vezes aberto")
+JOURNEY_RAREST = "Suas conquistas mais raras"
+JOURNEY_FIRST = "Primeira: {name} · {date}"
+JOURNEY_LAST = "Última: {name} · {date}"
 DETAIL_SEP = " · "
 
 APP_NAME = "Guide2Achieve"
 MENU_NOTIFICATIONS = "Notificações ativas"
 MENU_SOUND = "Som"
-MENU_TEST = "Testar notificação"
-MENU_TEST_PLATINUM = "Testar Platina"
+MENU_VIBRATION = "Vibrar o controle"
+MENU_CLICK_DETAILS = "Clicar na notificação mostra os detalhes"
+MENU_TEST = "Testar troféus"
 MENU_AUTOSTART = "Iniciar com o sistema"
 MENU_QUIT = "Sair"
 TRAY_TOOLTIP = "Guide2Achieve — acompanhando suas conquistas"
@@ -41,7 +49,6 @@ FIRST_RUN_TRAY_WINDOWS = ("No Windows, o ícone pode ficar escondido na seta ^ a
 TRAY_RUNNING = "O Guide2Achieve está rodando. O ícone de troféu fica na bandeja, ao lado do relógio; se não estiver à vista, clique na seta ^."
 
 DEMO_TROPHY_TITLE = "Primeiro troféu"
-DEMO_TROPHY_DETAIL = "Ouro · Ultra raro · 0,8%"
 DEMO_PLATINUM_GAME = "Guide2Achieve"
 DEMO_PLATINUM_DETAIL = "42/42 conquistas · Você está entre os 4,1% que completaram"
 
@@ -74,7 +81,6 @@ COMBO_PROMPT = "Segure no controle a combinação que vai abrir o painel (2 a 4 
 COMBO_DONE = "Atalho gravado"
 COMBO_TIMEOUT = "Nenhuma combinação detectada"
 
-DEMO_TROPHY_DESC = "Assim aparece a descrição curta da conquista."
 
 SORT_ASC = "Crescente"
 SORT_DESC = "Decrescente"
