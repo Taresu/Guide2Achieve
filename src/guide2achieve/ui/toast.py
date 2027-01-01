@@ -60,12 +60,19 @@ class TrophyToast(Overlay):
     def accept_clicks(self, opens: bool = True) -> None:
         self.opens = opens
         self.click_area = ClickArea()
-        self.click_area.closed.connect(self.dismiss)
+        self.click_area.closed.connect(self.leave)
         self.click_area.clicked.connect(self._on_click)
+
+    def leave(self) -> None:
+        """Closes the card now, with its whole ending: the box shuts and the trophy says goodbye."""
+        close = BEATS[self.n.tier].close
+        if self.elapsed() + self._skipped < close:
+            self._skipped = close - self.elapsed()
+            self.seek(close)
 
     def _on_click(self) -> None:
         self.clicked.emit()
-        self._done()
+        self._done()  # at once: the details open in its place
 
     def target_pos(self) -> QPoint:
         g = self._geo()

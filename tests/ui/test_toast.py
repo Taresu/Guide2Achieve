@@ -192,9 +192,23 @@ def test_x_closes_without_opening(qtbot, make, opens):
     zone = w.close_zone()
     assert zone.width() >= 32 and zone.height() >= 32  # easy to hit with a finger
     at = zone.center().toPoint() + w.pos() - w.click_area.pos()
-    with qtbot.waitSignal(w.finished, timeout=500):
-        qtbot.mouseClick(w.click_area, Qt.LeftButton, pos=at)
-    assert clicks == []
+    area, now = w.click_area, w.elapsed()
+    qtbot.mouseClick(area, Qt.LeftButton, pos=at)
+    assert clicks == [] and w.isVisible() and not area.isVisible()
+    assert w.t == pytest.approx(BEATS[Tier.GOLD].close, abs=0.1)  # the ending plays from its start
+    with qtbot.waitSignal(w.finished, timeout=4000):
+        pass
+    left = BEATS[Tier.GOLD].end - BEATS[Tier.GOLD].close
+    assert w.elapsed() - now == pytest.approx(left, abs=0.4)
+
+
+def test_x_during_the_ending_does_not_restart_it(make, monkeypatch):
+    w, b = make(), BEATS[Tier.GOLD]
+    now = [b.close + 1]
+    monkeypatch.setattr(w, "elapsed", lambda: now[0])
+    w.leave()
+    w._tick()
+    assert w.t == b.close + 1
 
 
 def test_with_nothing_to_open_only_the_x_takes_clicks(make):
