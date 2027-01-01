@@ -2,7 +2,7 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
-## Unreleased
+## 0.4.0 — pre-release
 
 - New trophy icons for Bronze, Silver, Gold and Platinum, and a new app icon with the gold one.
 - New trophy reveal: the trophy appears, opens into a card with the achievement's picture and closes again, with its own entrance and sound for Bronze, Silver and Gold. The card stays for 10 seconds (5 when others wait) and shows the rarity in its color with a bar; the achievement's description is now only in its details.
