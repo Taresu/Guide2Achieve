@@ -10,7 +10,8 @@ from guide2achieve.app.controller import Controller
 from guide2achieve.core.detector import StatsDiffer
 from guide2achieve.services.http import HttpError
 from guide2achieve.services.steam_api import SteamApi
-from guide2achieve.ui.overlay import NotificationQueue, PlatinumBanner, TrophyToast
+from guide2achieve.ui.overlay import NotificationQueue, PlatinumBanner
+from guide2achieve.ui.toast import TrophyToast
 from guide2achieve.ui.sala.window import SalaWindow
 from guide2achieve.ui.watcher import StatsWatcher
 from tests.helpers import FakeIcons
@@ -94,7 +95,7 @@ def test_new_achievement_reaches_trophy_then_platinum_overlay(qtbot, tmp_path, m
     make_userstats(5, 10, initial)
     differ = StatsDiffer(tmp_path, 5, lambda _appid: defs3, now=lambda: 10000)
     differ.prime()
-    queue = NotificationQueue(None, toast_ms=100, platinum_ms=100)
+    queue = NotificationQueue(None, speed=20)
     controller = Controller(queue, Rarity(), FakeIcons(), "english", name_for=lambda _: "Game")
     watcher = StatsWatcher(differ, tmp_path, poll_ms=50)
     watcher.events.connect(controller.handle)

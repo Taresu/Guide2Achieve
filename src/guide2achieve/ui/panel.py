@@ -26,7 +26,6 @@ from guide2achieve.core.guides import guide_links
 from guide2achieve.core.progress import Progress, can_count_by_hand, highlight_parts, progress_tip
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.ui.gamepad import NavAction
-from guide2achieve.ui.overlay import _gradient
 from guide2achieve.ui.rarity import RarityCombo, populate_rarity_filter
 from guide2achieve.ui.scrollbar import SCROLLBAR_STYLE
 from guide2achieve.ui.text_paint import (
@@ -34,7 +33,7 @@ from guide2achieve.ui.text_paint import (
 )
 from guide2achieve.ui.text_paint import MarkClicks, bold_of, counter_fonts, rarity_color, counter_parts, desc_html, draw_parts, parts_width
 from guide2achieve.ui.tier_bar import TIER_COLORS, TierBar
-from guide2achieve.ui.trophies import trophy_pixmap
+from guide2achieve.ui.trophies import tier_gradient, trophy_pixmap
 
 WIDTH = 560
 ROW_H = 68
@@ -173,7 +172,7 @@ class _Delegate(QStyledItemDelegate):
             p.drawPixmap(icon, pm)
         else:
             p.setPen(Qt.NoPen)
-            p.setBrush(_gradient(it.tier, icon))
+            p.setBrush(tier_gradient(it.tier, icon))
             p.drawRoundedRect(icon, 6, 6)
             if not done:
                 p.setBrush(QColor(0, 0, 0, 120))

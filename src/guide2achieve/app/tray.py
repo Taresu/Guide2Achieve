@@ -201,9 +201,8 @@ class Tray:
         self._save()
 
     def _test_trophy(self) -> None:
-        self._queue.enqueue(TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, strings.TROPHY_HEADLINE,
-                                               strings.DEMO_TROPHY_DETAIL, Tier.GOLD, None,
-                                               strings.DEMO_TROPHY_DESC))
+        self._queue.enqueue(TrophyNotification("trophy", strings.DEMO_TROPHY_TITLE, "",
+                                               strings.DEMO_TROPHY_DETAIL, Tier.GOLD, None))
 
     def _test_platinum(self) -> None:
         self._queue.enqueue(TrophyNotification("platinum", strings.PLATINUM_TITLE, strings.DEMO_PLATINUM_GAME,

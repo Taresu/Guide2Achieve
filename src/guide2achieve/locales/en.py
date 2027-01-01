@@ -8,7 +8,6 @@ RARITY_ALL = "All rarities"
 RARITY_UNKNOWN = "Unknown rarity"
 RARITY_EXPLANATION = "Rarity is based on Steam's global percentage of players who unlocked the achievement."
 
-TROPHY_HEADLINE = "You earned a trophy"
 PLATINUM_TITLE = "PLATINUM"
 PLATINUM_COUNT = "{n}/{n} achievements"
 PLATINUM_RARITY = "You're among the {pct} who completed it"
@@ -74,7 +73,6 @@ COMBO_PROMPT = "Hold the button combination that will open the panel (2 to 4 but
 COMBO_DONE = "Shortcut recorded"
 COMBO_TIMEOUT = "No combination detected"
 
-DEMO_TROPHY_DESC = "This is where the achievement's short description appears."
 
 SORT_ASC = "Ascending"
 SORT_DESC = "Descending"

@@ -15,6 +15,8 @@ TEXT_IN = 0.25
 TEXT_OUT = 0.15
 SHUT = 0.35         # the box closes
 TROPHY_OUT = 0.2    # the trophy fades away after its last shine
+IMPACT = 0.45       # the jolt of light on the second hit
+FORCE = {Tier.BRONZE: 0.5, Tier.SILVER: 0.75, Tier.GOLD: 1.0}  # a rarer trophy lands harder
 BREATH = 1.8        # seconds per breath of the glow
 
 
@@ -41,6 +43,7 @@ class ToastState:
     box: float       # how open the box is
     text: float
     glow: float
+    impact: float  # strongest on the second hit, then fades
 
 
 def ramp(t: float, start: float, end: float) -> float:
@@ -68,4 +71,5 @@ def toast_state(tier: Tier, t: float) -> ToastState:
     shine = math.sin(math.pi * ramp(t, shut, b.end))
     breath = 0.7 + 0.2 * math.sin(2 * math.pi * t / BREATH)
     glow = min(1.0, breath + 0.3 * shine) * visible
-    return ToastState(ramp(t, 0, b.open), visible * (1 - icon), icon, box, text, glow)
+    impact = FORCE[tier] * (1 - ramp(t, b.hit, b.hit + IMPACT)) ** 2 if t >= b.hit else 0.0
+    return ToastState(ramp(t, 0, b.open), visible * (1 - icon), icon, box, text, glow, impact)

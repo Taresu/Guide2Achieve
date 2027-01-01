@@ -58,3 +58,8 @@ def test_volume_clamped(qtbot):
     assert sp.volume == 1.0
     sp.set_volume(-1)
     assert sp.volume == 0.0
+
+
+def test_higher_tiers_hit_harder():
+    hits = [rms(t.value, BEATS[t].hit, BEATS[t].hit + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
+    assert hits[0] < hits[1] < hits[2]

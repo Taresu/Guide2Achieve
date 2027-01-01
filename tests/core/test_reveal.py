@@ -36,3 +36,15 @@ def test_values_stay_in_range_and_glow_breathes(tier):
     assert all(0 <= v <= 1 for s in states for v in astuple(s))
     held = [toast_state(tier, b.hit + 0.3 + i / 10).glow for i in range(20)]
     assert max(held) - min(held) > 0.1
+
+
+@pytest.mark.parametrize("tier", TIERS)
+def test_impact_lands_on_the_second_hit_and_fades(tier):
+    hit = BEATS[tier].hit
+    assert toast_state(tier, hit - 0.01).impact == 0
+    assert 0 < toast_state(tier, hit + 0.2).impact < toast_state(tier, hit).impact / 2
+    assert toast_state(tier, hit + 0.5).impact == 0
+
+
+def test_higher_tiers_have_a_stronger_impact():
+    assert [toast_state(t, BEATS[t].hit).impact for t in TIERS] == [0.5, 0.75, 1.0]

@@ -8,7 +8,6 @@ RARITY_ALL = "Todas as raridades"
 RARITY_UNKNOWN = "Raridade desconhecida"
 RARITY_EXPLANATION = "Raridade baseada no percentual global de jogadores que desbloquearam a conquista na Steam."
 
-TROPHY_HEADLINE = "Você ganhou um troféu"
 PLATINUM_TITLE = "PLATINA"
 PLATINUM_COUNT = "{n}/{n} conquistas"
 PLATINUM_RARITY = "Você está entre os {pct} que completaram"
@@ -74,7 +73,6 @@ COMBO_PROMPT = "Segure no controle a combinação que vai abrir o painel (2 a 4 
 COMBO_DONE = "Atalho gravado"
 COMBO_TIMEOUT = "Nenhuma combinação detectada"
 
-DEMO_TROPHY_DESC = "Assim aparece a descrição curta da conquista."
 
 SORT_ASC = "Crescente"
 SORT_DESC = "Decrescente"
