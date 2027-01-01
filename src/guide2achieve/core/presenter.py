@@ -8,6 +8,7 @@ from typing import Literal
 
 from guide2achieve import strings
 from guide2achieve.core.detector import PlatinumEvent, UnlockEvent
+from guide2achieve.core.journey import Journey
 from guide2achieve.core.tiers import Tier, band_for, format_percent, tier_for
 
 
@@ -22,6 +23,7 @@ class TrophyNotification:
     appid: int = 0  # 0: nothing to open
     key: str = ""   # the achievement: its API name or the file name of its picture
     percent: float | None = None  # of players who have it
+    journey: Journey | None = None  # on the Platinum: the story of the game
 
 
 def _rarity_detail(pct: float | None) -> str:
@@ -40,12 +42,12 @@ def build_trophy(ev: UnlockEvent, percentages: dict[str, float], lang: str,
 
 
 def build_platinum(ev: PlatinumEvent, game_name: str,
-                   percentages: dict[str, float]) -> TrophyNotification:
+                   percentages: dict[str, float], journey: Journey | None = None) -> TrophyNotification:
     parts = [strings.PLATINUM_COUNT.format(n=ev.total)]
     if percentages:
         parts.append(strings.PLATINUM_RARITY.format(pct=format_percent(min(percentages.values()))))
     return TrophyNotification("platinum", strings.PLATINUM_TITLE, game_name,
-                              strings.DETAIL_SEP.join(parts), Tier.PLATINUM, None, ev.appid)
+                              strings.DETAIL_SEP.join(parts), Tier.PLATINUM, None, ev.appid, journey=journey)
 
 
 _DEMO_PERCENT = {Tier.BRONZE: 62.0, Tier.SILVER: 12.4, Tier.GOLD: 0.8}

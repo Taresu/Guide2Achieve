@@ -149,3 +149,25 @@ def platinum_state(t: float) -> PlatinumState:
         lines=tuple(ramp(t, at, at + 0.5) for at in PLATINUM_LINES),
         hint=ramp(t, PLATINUM_CALM, PLATINUM_CALM + 0.6),
     )
+
+
+PLATINUM_JOURNEY = 7.0  # the words have been read: the story of the game begins
+PLATINUM_TOLD = 10.6    # and is complete
+
+
+@dataclass(frozen=True)
+class JourneyState:
+    move: float  # the trophy makes room at the top
+    stats: tuple[float, float, float]
+    rarest: tuple[float, float, float]
+    ends: float  # first and last achievement
+
+
+def journey_state(t: float) -> JourneyState:
+    x = ramp(t, PLATINUM_JOURNEY, PLATINUM_JOURNEY + 0.8)
+    return JourneyState(
+        move=x * x * (3 - 2 * x),
+        stats=tuple(ease_out(ramp(t, at, at + 1.0)) for at in (7.6, 7.9, 8.2)),
+        rarest=tuple(ease_out(ramp(t, at, at + 0.6)) for at in (8.9, 9.25, 9.6)),
+        ends=ramp(t, 10.0, PLATINUM_TOLD),
+    )

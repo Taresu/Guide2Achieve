@@ -245,3 +245,13 @@ def test_click_option_is_saved_and_applied(qtbot):
     assert act.isChecked()
     act.trigger()
     assert settings.click_details is False and queue.clickable is False and saved == [1]
+
+
+def test_test_platinum_uses_the_story_of_a_game(qtbot):
+    from guide2achieve.core.tiers import Tier
+
+    asked = []
+    queue = type("Q", (), {"enqueue": lambda self, n: asked.append(n)})()
+    tray = Tray(Settings(), lambda: None, _Stub(), queue, _Stub(), pictures=lambda: [], test_platinum=lambda: asked.append("story"))
+    tray.test_actions[Tier.PLATINUM].trigger()
+    assert asked == ["story"]

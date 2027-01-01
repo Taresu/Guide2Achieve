@@ -2,7 +2,7 @@ from dataclasses import astuple
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS, Beats, arrival, edge_light, platinum_state, toast_state
+from guide2achieve.core.reveal import BEATS, PLATINUM_TOLD, Beats, arrival, edge_light, journey_state, platinum_state, toast_state
 from guide2achieve.core.tiers import Tier
 
 TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
@@ -117,3 +117,11 @@ def test_platinum_pulses_while_it_waits():
     assert platinum_state(4.9).pulse == 0
     cycle = [platinum_state(20 + i / 20).pulse for i in range(80)]  # one 4 s cycle
     assert max(cycle) > 0.9 and min(cycle) == 0
+
+
+def test_journey_comes_after_the_words_piece_by_piece():
+    assert journey_state(7.0).move == 0 and journey_state(7.0).stats == (0, 0, 0)
+    first = journey_state(8.0)
+    assert first.move == 1 and first.stats[0] > first.stats[1] and first.rarest == (0, 0, 0)
+    done = journey_state(PLATINUM_TOLD)
+    assert (done.stats, done.rarest, done.ends) == ((1, 1, 1), (1, 1, 1), 1)

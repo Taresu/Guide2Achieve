@@ -12,6 +12,12 @@ PLATINUM_TITLE = "PLATINUM"
 PLATINUM_COUNT = "{n}/{n} achievements"
 PLATINUM_RARITY = "You're among the {pct} who completed it"
 PLATINUM_CLOSE_HINT = "Hold B / ○ or Esc to close"
+JOURNEY_PLAYED = "played"
+JOURNEY_DAYS = ("day of journey", "days of journey")
+JOURNEY_OPENED = ("time opened", "times opened")
+JOURNEY_RAREST = "Your rarest achievements"
+JOURNEY_FIRST = "First: {name} · {date}"
+JOURNEY_LAST = "Last: {name} · {date}"
 DETAIL_SEP = " · "
 
 APP_NAME = "Guide2Achieve"

@@ -9,7 +9,9 @@ from concurrent.futures import ThreadPoolExecutor
 from PySide6.QtCore import QObject, Signal
 
 from guide2achieve.core.detector import PlatinumEvent, UnlockEvent
-from guide2achieve.core.presenter import build_platinum, build_trophy
+from guide2achieve.core.journey import Journey
+from guide2achieve.core.presenter import build_platinum, build_trophy, demo_notification
+from guide2achieve.core.tiers import Tier
 
 log = logging.getLogger(__name__)
 
@@ -23,13 +25,15 @@ class Controller(QObject):
     _ready = Signal(object)
 
     def __init__(self, queue, rarity, icons, lang: str, enabled: bool = True,
-                 name_for: Callable[[int], str] = lambda appid: f"App {appid}") -> None:
+                 name_for: Callable[[int], str] = lambda appid: f"App {appid}",
+                 journey_for: Callable[[int], tuple[str, Journey | None]] | None = None) -> None:
         super().__init__()
         self._queue = queue
         self._rarity = rarity
         self._icons = icons
         self._lang = lang
         self._name_for = name_for
+        self._journey_for = journey_for
         self.enabled = enabled
         # a single worker: event order is preserved
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="g2a-fetch")
@@ -53,6 +57,27 @@ class Controller(QObject):
             log.warning("no rarity: app=%s", appid, exc_info=True)
             return {}
 
+    def _story(self, appid: int) -> tuple[str, Journey | None]:
+        try:
+            return self._journey_for(appid) if self._journey_for is not None else ("", None)
+        except Exception:
+            log.warning("no journey: app=%s", appid, exc_info=True)
+            return "", None
+
+    def demo_platinum(self, pick: Callable[[], int | None]) -> None:
+        """A test Platinum with the story so far of a real game; the plain sample if there is none."""
+        def build() -> None:
+            n = demo_notification(Tier.PLATINUM)
+            try:
+                appid = pick()
+                game, journey = self._story(appid) if appid is not None else ("", None)
+                if journey is not None:
+                    n = build_platinum(PlatinumEvent(0, journey.unlocked), game, self._percentages(appid), journey)
+            except Exception:
+                log.warning("no game for the test", exc_info=True)
+            self._ready.emit(n)
+        self._pool.submit(build)
+
     def _build(self, ev) -> None:
         try:
             pct = self._percentages(ev.appid)
@@ -66,7 +91,7 @@ class Controller(QObject):
                         icon = None
                 n = build_trophy(ev, pct, self._lang, icon)
             elif isinstance(ev, PlatinumEvent):
-                n = build_platinum(ev, self._name_for(ev.appid), pct)
+                n = build_platinum(ev, self._name_for(ev.appid), pct, self._story(ev.appid)[1])
             else:
                 return
         except Exception:

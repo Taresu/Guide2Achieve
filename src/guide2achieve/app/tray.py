@@ -48,8 +48,10 @@ class Tray:
     def __init__(self, settings: Settings, save, controller, queue, sound,
                  open_panel=None, record_combo=None, pauser=None, restart=None,
                  open_sala=None, open_key=None, updates=None, clear_local_data=None, about=None, rumble=None,
-                 pictures=lambda: []) -> None:
+                 pictures=lambda: [],
+                 test_platinum=None) -> None:
         self._pictures = pictures
+        self._test_platinum = test_platinum
         self._rumble = rumble
         self._pauser = pauser
         self._settings = settings
@@ -203,6 +205,9 @@ class Tray:
             self._restart()
 
     def _test(self, tier: Tier) -> None:
+        if tier is Tier.PLATINUM and self._test_platinum is not None:
+            self._test_platinum()
+            return
         self._queue.enqueue(demo_notification(tier, sample_picture(self._pictures())))
 
     def _toggle_notifications(self, on: bool) -> None:

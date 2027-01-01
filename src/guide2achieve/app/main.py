@@ -16,6 +16,7 @@ from guide2achieve.app.log import LOG_NAME, setup_logging
 from guide2achieve.app.version import version_text
 from guide2achieve.app.panel_controller import PanelController, combo_pauses_game
 from guide2achieve.app.panel_data import load_panel_data, pick_appid
+from guide2achieve.core.journey import build_journey
 from guide2achieve.core.progress import ManualProgress, default_map_path, load_progress_map
 from guide2achieve.app.privacy import clear_pending_data, schedule_data_removal
 from guide2achieve.app.autostart import autostart_command, is_autostart, set_autostart
@@ -30,6 +31,7 @@ from guide2achieve.services.icons import AvatarCache, CoverCache, IconCache
 from guide2achieve.services.rarity import RarityCache
 from guide2achieve.steam.account import current_user, steam_language
 from guide2achieve.steam.paths import find_steam_root, game_name, stats_dir
+from guide2achieve.steam.playtime import game_sessions, playtime_minutes
 from guide2achieve.steam.running import running_games
 from guide2achieve.ui.combo_dialog import ComboDialog
 from guide2achieve.ui.game_pause import GamePauser
@@ -133,7 +135,7 @@ def main() -> int:
     queue.clickable = settings.click_details
     controller = Controller(queue, RarityCache(cdir), IconCache(cdir), steam_language(),
                             enabled=settings.notifications_enabled,
-                            name_for=lambda appid: game_name(root, appid))
+                            name_for=lambda appid: game_name(root, appid), journey_for=lambda appid: story_of(appid))
     watcher = StatsWatcher(differ, sdir)
     watcher.events.connect(controller.handle)
     watcher.start()
@@ -155,6 +157,16 @@ def main() -> int:
     def load_game(appid: int, is_running: bool):
         return load_panel_data(root, sdir, user.account_id, appid, is_running, rarity, lang,
                                progress_map=progress_map, manual=manual)
+
+    def story_of(appid: int):
+        """In the controller's thread: reads Steam's files and may download three pictures."""
+        game, sessions, icons = load_game(appid, False), game_sessions(root, appid), IconCache(cdir)
+        minutes = playtime_minutes(root, user.account_id, appid, sessions.open_since if sessions else None)
+        return game.game, build_journey(game.rows, minutes, sessions, lambda icon: icons.path_for(appid, icon))
+
+    def last_game() -> int | None:
+        picked = pick_appid(sdir, user.account_id, [appid for appid, _start in reversed(running_games())])
+        return picked[0] if picked is not None else None
 
     seen = SeenUnlocks(cdir / FILE_NAME)
     panel = PanelWindow(IconCache(cdir), manual=manual, seen=seen)
@@ -252,6 +264,7 @@ def main() -> int:
                 open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
                 restart=restart_app, open_sala=open_sala, open_key=open_key, updates=updates,
                 clear_local_data=clear_local_data, about=open_about, rumble=rumble,
+                test_platinum=lambda: controller.demo_platinum(last_game),
                 pictures=lambda: IconCache(cdir).downloaded(lambda appid: schema_path(sdir, appid).is_file()))
     record_startup_stage("creating_tray")
     tray.show()

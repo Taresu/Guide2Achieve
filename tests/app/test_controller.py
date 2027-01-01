@@ -2,6 +2,7 @@ import logging
 
 from guide2achieve.app.controller import Controller
 from guide2achieve.core.detector import PlatinumEvent, UnlockEvent
+from guide2achieve.core.journey import Journey
 from guide2achieve.core.tiers import Tier
 
 
@@ -83,3 +84,29 @@ def test_controller_logs_build_failure(qtbot, caplog):
     c.handle([PlatinumEvent(10, 1)])
     qtbot.waitUntil(lambda: "no name" in caplog.text, timeout=2000)
     assert q.items == []
+
+
+def test_platinum_carries_the_journey_and_survives_without_it(qtbot):
+    q, story = FakeQueue(), Journey(3, 60, 2, None, (), None, None)
+    c = Controller(q, FakeRarity({}), FakeIcons(), "english", journey_for=lambda appid: ("Game", story))
+    c.handle([PlatinumEvent(10, 3)])
+    qtbot.waitUntil(lambda: len(q.items) == 1, timeout=2000)
+    assert q.items[0].journey is story
+
+    def broken(appid):
+        raise OSError("gone")
+    c = Controller(q, FakeRarity({}), FakeIcons(), "english", journey_for=broken)
+    c.handle([PlatinumEvent(10, 3)])
+    qtbot.waitUntil(lambda: len(q.items) == 2, timeout=2000)
+    assert q.items[1].kind == "platinum" and q.items[1].journey is None
+
+
+def test_platinum_test_tells_the_story_of_a_real_game(qtbot):
+    q, story = FakeQueue(), Journey(74, 60, 2, None, (), None, None)
+    c = Controller(q, FakeRarity({}), FakeIcons(), "english", journey_for=lambda appid: ("Cookie", story))
+    c.demo_platinum(lambda: 10)
+    qtbot.waitUntil(lambda: len(q.items) == 1, timeout=2000)
+    assert (q.items[0].headline, q.items[0].journey) == ("Cookie", story) and q.items[0].detail.startswith("74/74")
+    c.demo_platinum(lambda: None)  # no game yet: the plain sample
+    qtbot.waitUntil(lambda: len(q.items) == 2, timeout=2000)
+    assert q.items[1].kind == "platinum" and q.items[1].journey is None

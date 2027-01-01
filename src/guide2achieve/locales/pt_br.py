@@ -12,6 +12,12 @@ PLATINUM_TITLE = "PLATINA"
 PLATINUM_COUNT = "{n}/{n} conquistas"
 PLATINUM_RARITY = "Você está entre os {pct} que completaram"
 PLATINUM_CLOSE_HINT = "Segure B / ○ ou Esc para fechar"
+JOURNEY_PLAYED = "de jogo"
+JOURNEY_DAYS = ("dia de jornada", "dias de jornada")
+JOURNEY_OPENED = ("vez aberto", "vezes aberto")
+JOURNEY_RAREST = "Suas conquistas mais raras"
+JOURNEY_FIRST = "Primeira: {name} · {date}"
+JOURNEY_LAST = "Última: {name} · {date}"
 DETAIL_SEP = " · "
 
 APP_NAME = "Guide2Achieve"
