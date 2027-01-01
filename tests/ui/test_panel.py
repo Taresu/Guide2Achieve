@@ -260,6 +260,22 @@ def test_reveal_single_hides_again_after_timeout(qtbot):
     qtbot.waitUntil(lambda: "H" not in w.revealed, timeout=2000)
 
 
+def test_closing_while_a_secret_is_revealed_leaves_no_timer_behind(qtbot):
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    w = PanelWindow(FakeIcons(), reveal_ms=50)
+    w.show_data(data())
+    idx = next(i for i, it in enumerate(w.items()) if it.row and it.row.api_name == "H")
+    while w.current_index() < idx:
+        w.handle_nav(NavAction.DOWN)
+    w.handle_nav(NavAction.CONFIRM)
+    w.deleteLater()
+    QCoreApplication.sendPostedEvents(w, QEvent.Type.DeferredDelete)
+    with qtbot.captureExceptions() as errors:
+        qtbot.wait(150)
+    assert errors == []
+
+
 def test_click_on_secret_reveals_for_a_while(qtbot):
     w = PanelWindow(FakeIcons(), reveal_ms=150)
     qtbot.addWidget(w)

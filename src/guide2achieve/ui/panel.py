@@ -764,7 +764,7 @@ class PanelWindow(MarkClicks, QWidget):
             api = it.row.api_name
             self.revealed.add(api)
             self._rebuild()
-            QTimer.singleShot(self._reveal_ms, lambda: self._hide_again(api))
+            QTimer.singleShot(self._reveal_ms, self, lambda: self._hide_again(api))  # dies with the window
         else:
             self.open_card(it.row)
 
