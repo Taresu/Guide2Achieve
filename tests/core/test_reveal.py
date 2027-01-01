@@ -9,9 +9,9 @@ TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
 
 
 def test_beats_match_the_design():
-    assert BEATS[Tier.BRONZE] == Beats(0.5, 0.8, 3.8, 4.5)
-    assert BEATS[Tier.SILVER] == Beats(0.6, 0.9, 4.1, 4.8)
-    assert BEATS[Tier.GOLD] == Beats(0.8, 1.1, 4.6, 5.3)
+    assert BEATS[Tier.BRONZE] == Beats(0.5, 0.8, 3.8, 5.1)
+    assert BEATS[Tier.SILVER] == Beats(0.6, 0.9, 4.1, 5.5)
+    assert BEATS[Tier.GOLD] == Beats(0.8, 1.1, 4.6, 6.1)
 
 
 @pytest.mark.parametrize("tier", TIERS)
@@ -27,6 +27,13 @@ def test_reveal_order(tier):
     last = toast_state(tier, b.close + 0.4)  # box shut, trophy back for the last shine
     assert last.box == 0 and last.trophy == 1 and last.icon == 0
     assert toast_state(tier, b.end).trophy == 0
+
+
+@pytest.mark.parametrize("tier", TIERS)
+def test_trophy_returns_long_enough_to_be_seen(tier):
+    b = BEATS[tier]
+    whole = [t / 100 for t in range(round(b.close * 100), round(b.end * 100)) if toast_state(tier, t / 100).trophy == 1]
+    assert whole[-1] - whole[0] > 0.7
 
 
 @pytest.mark.parametrize("tier", TIERS)

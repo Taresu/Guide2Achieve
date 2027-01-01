@@ -29,9 +29,9 @@ class Beats:
 
 
 BEATS = {
-    Tier.BRONZE: Beats(0.5, 0.8, 3.8, 4.5),
-    Tier.SILVER: Beats(0.6, 0.9, 4.1, 4.8),
-    Tier.GOLD: Beats(0.8, 1.1, 4.6, 5.3),
+    Tier.BRONZE: Beats(0.5, 0.8, 3.8, 5.1),
+    Tier.SILVER: Beats(0.6, 0.9, 4.1, 5.5),
+    Tier.GOLD: Beats(0.8, 1.1, 4.6, 6.1),
 }
 
 
