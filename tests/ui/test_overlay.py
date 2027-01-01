@@ -47,12 +47,12 @@ def test_queue_shows_one_at_a_time(qtbot):
     qtbot.waitUntil(lambda: q.pending() == 0 and q.current is None, timeout=3000)
 
 
-def test_queue_plays_sound_per_kind(qtbot):
+def test_queue_plays_sound_per_tier(qtbot):
     played = []
     snd = type("S", (), {"play": lambda self, k: played.append(k)})()
     q = NotificationQueue(snd, toast_ms=30, platinum_ms=30)
     q.enqueue(n()); q.enqueue(n("platinum", Tier.PLATINUM))
-    qtbot.waitUntil(lambda: played == ["trophy", "platinum"], timeout=2000)
+    qtbot.waitUntil(lambda: played == ["gold", "platinum"], timeout=2000)
 
 
 def test_toast_grows_for_description(qtbot):

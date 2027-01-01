@@ -18,7 +18,7 @@ def main() -> int:
         if strings.set_language("pt-BR") != "pt-BR":  # locales are imported dynamically
             return 1
         app = QApplication(sys.argv)
-        if not trophy_path(Tier.GOLD).is_file() or not (assets_dir() / "sounds" / "trophy.wav").is_file():
+        if not trophy_path(Tier.GOLD).is_file() or not (assets_dir() / "sounds" / "gold.wav").is_file():
             return 1
         return 0
     from guide2achieve.app.startup_trace import record_startup_stage

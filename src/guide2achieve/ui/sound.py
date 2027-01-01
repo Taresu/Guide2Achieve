@@ -1,14 +1,14 @@
-"""Playback of the trophy and Platinum sounds."""
+"""Playback of the sound of each trophy tier."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 from PySide6.QtCore import QObject, QUrl
 from PySide6.QtMultimedia import QSoundEffect
 
-Kind = Literal["trophy", "platinum"]
+Kind = Literal["bronze", "silver", "gold", "platinum"]
 
 
 def assets_dir() -> Path:
@@ -21,7 +21,7 @@ class SoundPlayer(QObject):
         self.volume = 0.0
         self.muted = muted
         self._effects: dict[str, QSoundEffect] = {}
-        for kind in ("trophy", "platinum"):
+        for kind in get_args(Kind):
             eff = QSoundEffect(self)
             eff.setSource(QUrl.fromLocalFile(str(sounds_dir / f"{kind}.wav")))
             self._effects[kind] = eff

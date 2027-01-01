@@ -272,7 +272,7 @@ class NotificationQueue(QObject):
         self.current = w
         w.finished.connect(self._on_finished)
         if self._sound is not None:
-            self._sound.play(n.kind)
+            self._sound.play(n.tier.value)
         w.start()
 
     def _on_finished(self) -> None:
