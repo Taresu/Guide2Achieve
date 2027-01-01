@@ -2,7 +2,7 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
-## Unreleased
+## 0.3.3 — pre-release
 
 - Fixed: **My games** opens on the list of games instead of the last game you looked at.
 
