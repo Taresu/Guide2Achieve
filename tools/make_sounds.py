@@ -14,10 +14,11 @@ import struct
 import subprocess
 import tempfile
 import wave
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from guide2achieve.core.reveal import BEATS
+from guide2achieve.core.reveal import BEATS, PLATINUM_FLASH, PLATINUM_LINES
 from guide2achieve.core.tiers import Tier
 
 RATE = 44100
@@ -25,7 +26,7 @@ OUT = Path(__file__).resolve().parent.parent / "src" / "guide2achieve" / "assets
 SOUNDFONT = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 
 # General MIDI programs
-TUBULAR_BELLS, HARP, TIMPANI, STRINGS, BRASS, HORN = 14, 46, 47, 48, 61, 60
+TUBULAR_BELLS, HARP, TIMPANI, STRINGS, CHOIR, BRASS, HORN = 14, 46, 47, 48, 52, 61, 60
 
 Note = tuple[float, int, int, float]  # start, pitch, velocity, length
 
@@ -89,9 +90,50 @@ def gold() -> list[Part]:
     ]
 
 
-# score, loudness of the orchestra (LUFS), level of the chime and the deep beat under the landing
-TROPHIES = {Tier.BRONZE: (bronze, -23.5, 0.42), Tier.SILVER: (silver, -21.0, 0.68), Tier.GOLD: (gold, -18.5, 1.0)}
-LENGTH = {Tier.BRONZE: 2.2, Tier.SILVER: 2.8, Tier.GOLD: 3.6}  # seconds after the beat
+def platinum() -> list[Part]:
+    """The same theme, longer and with a choir; then one soft note for each line of text."""
+    hit, half = PLATINUM_FLASH, PLATINUM_FLASH / 2
+    return [
+        Part(STRINGS, 108, 50, 90, chord(0, [51, 58, 63, 67, 70], 84, half) + chord(half, [53, 60, 65, 69, 72], 96, half)
+             + chord(hit, [43, 55, 62, 67, 71, 74, 79], 116, 3.4), (0, hit, 35)),
+        Part(CHOIR, 110, 70, 100, chord(half, [60, 65, 69], 84, half) + chord(hit, [55, 62, 67, 71, 74], 108, 3.8)),
+        Part(HORN, 112, 80, 85, chord(0, [63, 67], 76, half) + chord(half, [65, 69], 92, half)
+             + chord(hit, [43, 55, 62, 67, 71], 116, 2.8)),
+        Part(BRASS, 100, 64, 75, chord(hit, [67, 71, 74, 79], 116, 1.6)),
+        Part(HARP, 104, 40, 95, run(0.35, 0.09, [60, 63, 67, 70, 75, 79, 82, 87], 54, 2)
+             + run(hit - 0.55, 0.06, [60, 65, 69, 72, 77, 81, 84, 89], 74, 3) + chord(hit, [79, 83, 86, 91], 88, 2.4, 0.03)
+             + [(at, n, 92, 1.6) for at, n in zip(PLATINUM_LINES, (86, 88, 91))]),
+        Part(TUBULAR_BELLS, 84, 90, 105, [(hit, 79, 92, 3.0), (hit, 67, 76, 3.0)]
+             + [(at, n, 62, 2.0) for at, n in zip(PLATINUM_LINES, (74, 76, 79))]),
+        Part(TIMPANI, 118, 64, 55, [(half, 41, 72, 0.4), (hit - 0.3, 41, 76, 0.2), (hit - 0.2, 41, 84, 0.2), (hit - 0.1, 41, 94, 0.2)]),
+    ]
+
+
+def platinum_close() -> list[Part]:
+    """A breath that resolves in two soft notes."""
+    return [
+        Part(STRINGS, 96, 54, 95, chord(0, [60, 65, 69], 70, 0.45) + chord(0.45, [55, 62, 67, 71], 76, 0.8), (0, 0.45, 50)),
+        Part(HARP, 104, 44, 95, [(0.1, 84, 78, 1.0), (0.45, 79, 86, 1.2)]),
+        Part(TUBULAR_BELLS, 74, 84, 105, [(0.45, 67, 60, 1.2)]),
+    ]
+
+
+@dataclass(frozen=True)
+class Sound:
+    score: Callable[[], list[Part]]
+    loudness: float  # of the orchestra, in LUFS
+    edge: float      # level of the chime and the deep beat under the landing
+    beat: float      # when it lands
+    ring: float      # how long it rings after that
+
+
+SOUNDS = {
+    "bronze": Sound(bronze, -23.5, 0.42, BEATS[Tier.BRONZE].beat, 2.2),
+    "silver": Sound(silver, -21.0, 0.68, BEATS[Tier.SILVER].beat, 2.8),
+    "gold": Sound(gold, -18.5, 1.0, BEATS[Tier.GOLD].beat, 3.6),
+    "platinum": Sound(platinum, -17.5, 1.0, PLATINUM_FLASH, 5.4),
+    "platinum_close": Sound(platinum_close, -23.0, 0.0, 0.45, 1.3),
+}
 
 
 def _varlen(n: int) -> bytes:
@@ -124,23 +166,22 @@ def midi(parts: list[Part]) -> bytes:
     return b"MThd" + struct.pack(">IHHH", 6, 0, 1, 500) + b"MTrk" + struct.pack(">I", len(track)) + track
 
 
-def render(tier: Tier) -> None:
-    score, loudness, edge = TROPHIES[tier]
-    hit = BEATS[tier].beat
-    total = hit + LENGTH[tier]
+def render(name: str) -> None:
+    sound = SOUNDS[name]
+    total = sound.beat + sound.ring
     with tempfile.TemporaryDirectory() as tmp:
         mid, raw, chime_wav = Path(tmp, "score.mid"), Path(tmp, "raw.wav"), Path(tmp, "chime.wav")
-        mid.write_bytes(midi(score()))
+        mid.write_bytes(midi(sound.score()))
         subprocess.run(["fluidsynth", "-ni", "-g", "0.5", "-r", str(RATE), "-o", "synth.reverb.room-size=0.75",
                         "-o", "synth.reverb.level=0.7", "-o", "synth.reverb.width=60", "-F", str(raw), SOUNDFONT, str(mid)],
                        check=True, capture_output=True)
         ring = [chime(f, 0.0, 2.2, a, 2.6) for f, a in
                 ((392.0, 0.45), (587.33, 0.3), (783.99, 0.45), (987.77, 0.3), (1174.66, 0.3), (1567.98, 0.25))]
-        save(chime_wav, mix(*ring, boom(98.0, 2.2, 0.9, 6.0), level=0.95 * edge))
+        save(chime_wav, mix(*ring, boom(98.0, 2.2, 0.9, 6.0), level=0.95 * sound.edge))
         report = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(raw), "-af", "ebur128", "-f", "null", "-"],
                                 check=True, capture_output=True, text=True).stderr
-        gain = loudness - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
-        ms = round(hit * 1000)
+        gain = sound.loudness - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
+        ms = round(sound.beat * 1000)
         graph = (f"[1:a]aformat=channel_layouts=stereo,adelay={ms}|{ms},apad=whole_dur={total}[ring];"
                  f"[0:a]volume={gain}dB,apad=whole_dur={total}[band];"
                  "[band][ring]amix=inputs=2:normalize=0:duration=first,"
@@ -148,7 +189,7 @@ def render(tier: Tier) -> None:
                  f"afade=t=out:st={total - 1}:d=1")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-i", str(chime_wav), "-t", str(total),
                         "-filter_complex", graph, "-ar", str(RATE), "-c:a", "pcm_s16le", "-bitexact",
-                        str(OUT / f"{tier.value}.wav")], check=True)
+                        str(OUT / f"{name}.wav")], check=True)
 
 
 BELL = ((1.0, 1.0), (2.0, 0.35), (2.76, 0.18), (5.4, 0.06))
@@ -206,15 +247,8 @@ def save(path: Path, samples: list[float]) -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for tier in TROPHIES:
-        render(tier)
-
-    total = 2.2
-    notes = (783.99, 987.77, 1174.66, 1567.98)  # ascending G-B-D-G
-    arp = [bell(f, 1.6, 0.09 * k, total, 0.45, 5.0) for k, f in enumerate(notes)]
-    chord = [bell(f, 1.9, 0.45, total, 0.35, 2.2) for f in (783.99, 1174.66, 1567.98, 1975.53)]
-    save(OUT / "platinum.wav", mix(*arp, *chord))
-
+    for name in SOUNDS:
+        render(name)
 
 
 if __name__ == "__main__":

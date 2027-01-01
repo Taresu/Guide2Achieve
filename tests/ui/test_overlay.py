@@ -5,7 +5,8 @@ from PySide6.QtCore import Qt
 
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.tiers import Tier
-from guide2achieve.ui.overlay import NotificationQueue, PlatinumBanner
+from guide2achieve.ui.overlay import NotificationQueue
+from guide2achieve.ui.platinum import PlatinumScene
 from guide2achieve.ui.toast import TrophyToast
 
 
@@ -28,13 +29,13 @@ def test_toast_flags_click_through(qtbot):
 
 
 def test_platinum_flags_click_through(qtbot):
-    w = PlatinumBanner(n("platinum", Tier.PLATINUM))
+    w = PlatinumScene(n("platinum", Tier.PLATINUM), keyboard=False)
     qtbot.addWidget(w)
     assert _click_through(w)
 
 
 def test_toast_top_right_platinum_centered(qtbot):
-    t = TrophyToast(n()); p = PlatinumBanner(n("platinum", Tier.PLATINUM))
+    t = TrophyToast(n()); p = PlatinumScene(n("platinum", Tier.PLATINUM), keyboard=False)
     qtbot.addWidget(t); qtbot.addWidget(p)
     geo = t.screen().availableGeometry()
     tx, ty = t.target_pos().x(), t.target_pos().y()
@@ -43,7 +44,7 @@ def test_toast_top_right_platinum_centered(qtbot):
 
 
 def test_queue_shows_one_at_a_time(qtbot):
-    q = NotificationQueue(None, speed=50)
+    q = NotificationQueue(None, speed=50, keyboard=False)
     q.enqueue(n()); q.enqueue(n()); q.enqueue(n("platinum", Tier.PLATINUM))
     assert q.current is not None and q.pending() == 2
     qtbot.waitUntil(lambda: q.pending() == 0 and q.current is None, timeout=3000)
@@ -51,8 +52,8 @@ def test_queue_shows_one_at_a_time(qtbot):
 
 def test_queue_plays_sound_per_tier(qtbot):
     played = []
-    snd = type("S", (), {"play": lambda self, k: played.append(k)})()
-    q = NotificationQueue(snd, speed=50)
+    snd = type("S", (), {"play": lambda self, k: played.append(k), "fade_out": lambda self, k: None})()
+    q = NotificationQueue(snd, speed=50, keyboard=False)
     q.enqueue(n()); q.enqueue(n("platinum", Tier.PLATINUM))
     qtbot.waitUntil(lambda: played == ["gold", "platinum"], timeout=2000)
 
@@ -145,7 +146,7 @@ def test_queue_tells_the_card_that_others_wait(qtbot):
 
 
 def test_platinum_returns_to_the_top_too(qtbot, monkeypatch):
-    w, raised = PlatinumBanner(n("platinum", Tier.PLATINUM)), []
+    w, raised = PlatinumScene(n("platinum", Tier.PLATINUM), keyboard=False), []
     qtbot.addWidget(w)
     monkeypatch.setattr(w, "raise_", lambda: raised.append(1))
     w.start()

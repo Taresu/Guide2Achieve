@@ -2,7 +2,7 @@ from dataclasses import astuple
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS, Beats, arrival, edge_light, toast_state
+from guide2achieve.core.reveal import BEATS, Beats, arrival, edge_light, platinum_state, toast_state
 from guide2achieve.core.tiers import Tier
 
 TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
@@ -97,3 +97,23 @@ def test_gold_explodes_in_size_exactly_on_the_beat():
 
 def test_bronze_and_silver_keep_the_beat_on_the_card():
     assert all(BEATS[t].beat == BEATS[t].hit for t in (Tier.BRONZE, Tier.SILVER))
+
+
+def test_platinum_order():
+    assert platinum_state(1.0).trophy < 1 and platinum_state(1.0).shards > 0
+    at = platinum_state(1.8)
+    assert at.flash == 1 and at.trophy == 1 and at.lines == (0, 0, 0)
+    assert platinum_state(3.3).lines[0] == 1 and platinum_state(3.3).lines[1] == 0
+    assert platinum_state(5.0).lines == (1, 1, 1) and platinum_state(5.0).flash == 0
+    assert platinum_state(4.9).hint == 0 and platinum_state(600).hint == 1
+
+
+def test_platinum_explodes_in_size_on_its_beat():
+    assert platinum_state(1.8).scale < 0.5 < 1 < platinum_state(1.93).scale
+    assert platinum_state(3.0).scale == pytest.approx(1)
+
+
+def test_platinum_pulses_while_it_waits():
+    assert platinum_state(4.9).pulse == 0
+    cycle = [platinum_state(20 + i / 20).pulse for i in range(80)]  # one 4 s cycle
+    assert max(cycle) > 0.9 and min(cycle) == 0

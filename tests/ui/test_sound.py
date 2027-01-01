@@ -4,7 +4,7 @@ import wave
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS
+from guide2achieve.core.reveal import BEATS, PLATINUM_FLASH
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.sound import SoundPlayer, assets_dir
 
@@ -38,7 +38,7 @@ def test_higher_tiers_ring_longer():
 
 
 def test_wavs_exist_and_valid():
-    for k in ("bronze", "silver", "gold", "platinum"):
+    for k in ("bronze", "silver", "gold", "platinum", "platinum_close"):
         with wave.open(str(assets_dir() / "sounds" / f"{k}.wav")) as w:
             assert w.getframerate() == 44100 and w.getnframes() > 0
 
@@ -96,3 +96,18 @@ def test_the_beat_is_soft_and_leaves_soon(tier):
     hit = BEATS[tier].beat
     assert deep(tier.value, hit, hit + 0.1) < 0.5 * rms(tier.value, hit, hit + 0.1)  # under the music, not over it
     assert deep(tier.value, hit + 0.3, hit + 0.4) < 0.33 * deep(tier.value, hit, hit + 0.1)
+
+
+def test_platinum_lands_on_its_beat_and_rings_on():
+    assert rms("platinum", PLATINUM_FLASH, PLATINUM_FLASH + 0.05) > 1.5 * rms("platinum", PLATINUM_FLASH - 0.05, PLATINUM_FLASH)
+    assert seconds("gold") < seconds("platinum") < 8
+    assert 0.8 < seconds("platinum_close") < 2
+
+
+def test_fading_out_leaves_the_volume_ready_for_the_next_one(qtbot, monkeypatch):
+    sp = SoundPlayer(assets_dir() / "sounds", volume=0.6)
+    eff, stopped = sp._effects["platinum"], []
+    monkeypatch.setattr(eff, "stop", lambda: stopped.append(round(eff.volume(), 2)))
+    sp.fade_out("platinum", ms=60)
+    qtbot.waitUntil(lambda: bool(stopped), timeout=1000)
+    assert stopped == [0.0] and eff.volume() == pytest.approx(0.6)

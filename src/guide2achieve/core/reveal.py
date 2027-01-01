@@ -110,3 +110,42 @@ def edge_light(tier: Tier, t: float) -> float:
         return 0.0
     hit = BEATS[tier].beat
     return ramp(t, hit - 0.05, hit) * (1 - ramp(t, hit, hit + 0.75)) ** 1.6
+
+
+PLATINUM_FLASH = 1.8              # the trophy explodes in size, with the chord
+PLATINUM_LINES = (2.5, 3.3, 4.1)  # title, game and count, one note each
+PLATINUM_CALM = 5.0               # from here on it waits for the player
+PLATINUM_CLOSE = 1.0              # how long the farewell takes
+PLATINUM_PULSE = 4.0              # seconds between two pulses while it waits
+
+
+@dataclass(frozen=True)
+class PlatinumState:
+    shards: float  # how far the crystals have come: 0 far away, 1 gathered
+    trophy: float  # opacity
+    scale: float
+    flash: float
+    sparks: float  # progress
+    rays: float
+    pulse: float
+    lines: tuple[float, float, float]
+    hint: float
+
+
+def platinum_state(t: float) -> PlatinumState:
+    """Crystals gather into a small trophy, which explodes in size on the chord; then the words, then the wait."""
+    flash = PLATINUM_FLASH
+    small = 0.34 + 0.1 * ramp(t, 0.9, flash - 0.3) - 0.08 * ease_in(ramp(t, flash - 0.3, flash))
+    scale = small + (1.14 - small) * ease_out(ramp(t, flash, flash + GROW)) - 0.14 * ease_out(ramp(t, flash + GROW, flash + 0.7))
+    since = (t - PLATINUM_CALM) % PLATINUM_PULSE if t >= PLATINUM_CALM else PLATINUM_PULSE
+    return PlatinumState(
+        shards=ramp(t, 0, flash),
+        trophy=ramp(t, 0.9, flash),
+        scale=scale,
+        flash=ramp(t, flash - 0.04, flash) * (1 - ramp(t, flash, flash + 0.9)) ** 1.6,
+        sparks=ramp(t, flash, flash + 1.3),
+        rays=ramp(t, flash, flash + 0.5),
+        pulse=math.sin(math.pi * ramp(since, 0, 0.9)) ** 2 if since < 0.9 else 0.0,
+        lines=tuple(ramp(t, at, at + 0.5) for at in PLATINUM_LINES),
+        hint=ramp(t, PLATINUM_CALM, PLATINUM_CALM + 0.6),
+    )

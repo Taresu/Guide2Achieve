@@ -129,7 +129,7 @@ def main() -> int:
     sound = SoundPlayer(assets_dir() / "sounds", volume=settings.volume, muted=not settings.sound_enabled)
     gamepad = GamepadWatcher(settings.pad_combo)
     rumble = Rumble(gamepad.active_devices, enabled=settings.vibration_enabled)
-    queue = NotificationQueue(sound, rumble=rumble)
+    queue = NotificationQueue(sound, rumble=rumble, gamepad=gamepad)
     queue.clickable = settings.click_details
     controller = Controller(queue, RarityCache(cdir), IconCache(cdir), steam_language(),
                             enabled=settings.notifications_enabled,

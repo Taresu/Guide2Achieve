@@ -123,3 +123,62 @@ def paint_sheen(p: QPainter, rect: QRectF, pixmap: QPixmap, k: float) -> None:
     q.drawPixmap(0, 0, pixmap)
     q.end()
     paint_pixmap(p, rect, lit)
+
+
+def paint_shards(p: QPainter, center: QPointF, reach: float, color: QColor, k: float, seed: int, count: int = 30) -> None:
+    """Crystals that turn and converge on the center, faster and faster; `k` goes from 0 to 1."""
+    if not 0 < k < 1:
+        return
+    rng = random.Random(seed)
+    p.save()
+    p.setPen(Qt.NoPen)
+    for _ in range(count):
+        angle, far, size = rng.uniform(0, 2 * math.pi), rng.uniform(0.6, 1), rng.uniform(4, 9)
+        spin, wait = rng.uniform(-200, 200), rng.uniform(0, 0.35)
+        own = max(0.0, (k - wait) / (1 - wait))
+        if own <= 0:
+            continue
+        d, a = reach * far * (1 - own ** 2.2), angle + 0.9 * own
+        p.save()
+        p.translate(center.x() + d * math.cos(a), center.y() + d * 0.75 * math.sin(a))
+        p.rotate(math.degrees(a) + spin * own)
+        p.setBrush(_with_alpha(color, 0.95 * min(1.0, own * 4)))
+        p.drawPolygon([QPointF(0, -size), QPointF(size * 0.45, 0), QPointF(0, size), QPointF(-size * 0.45, 0)])
+        p.setBrush(_with_alpha(QColor("white"), 0.7 * min(1.0, own * 4)))
+        p.drawPolygon([QPointF(0, -size), QPointF(size * 0.45, 0), QPointF(0, 0)])
+        p.restore()
+    p.restore()
+
+
+def paint_rays(p: QPainter, center: QPointF, radius: float, color: QColor, strength: float, turn: float,
+               count: int = 12) -> None:
+    """Soft beams behind the trophy, turned by `turn` degrees."""
+    if strength <= 0:
+        return
+    g = QRadialGradient(center, radius)
+    g.setColorAt(0, _with_alpha(color, 0.34 * strength))
+    g.setColorAt(0.55, _with_alpha(color, 0.12 * strength))
+    g.setColorAt(1, _with_alpha(color, 0))
+    p.save()
+    p.setPen(Qt.NoPen)
+    p.setBrush(QBrush(g))
+    for i in range(count):
+        a, half = math.radians(turn + i * 360 / count), math.radians(4.5 + 3 * (i % 3))
+        p.drawPolygon([center] + [center + QPointF(math.cos(a + s * half), math.sin(a + s * half)) * radius for s in (-1, 1)])
+    p.restore()
+
+
+def paint_motes(p: QPainter, center: QPointF, reach: float, color: QColor, t: float, strength: float, seed: int,
+                count: int = 8) -> None:
+    """A few points of light that rise slowly and never stop."""
+    if strength <= 0:
+        return
+    rng = random.Random(seed)
+    p.save()
+    p.setPen(Qt.NoPen)
+    for _ in range(count):
+        x, life, start, size = rng.uniform(-1, 1), rng.uniform(4, 7), rng.uniform(0, 7), rng.uniform(1.2, 2.4)
+        k = ((t + start) % life) / life
+        p.setBrush(_with_alpha(color, 0.8 * strength * math.sin(math.pi * k)))
+        p.drawEllipse(center + QPointF(x * reach + 8 * math.sin(t + start), reach * (0.6 - 1.1 * k)), size, size)
+    p.restore()

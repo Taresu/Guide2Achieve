@@ -1,66 +1,16 @@
-"""Platinum banner and display queue."""
+"""The queue of notifications: one at a time, each with its sound."""
 
 from __future__ import annotations
 
 from collections import deque
 
-from PySide6.QtCore import QElapsedTimer, QObject, QPoint, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QRadialGradient
+from PySide6.QtCore import QElapsedTimer, QObject, QTimer, Signal
 
 from guide2achieve.core.presenter import TrophyNotification, demo_notification
-from guide2achieve.core.reveal import ramp
 from guide2achieve.core.tiers import Tier
-from guide2achieve.ui.overlay_base import Overlay, font
+from guide2achieve.ui.overlay_base import Overlay
+from guide2achieve.ui.platinum import PlatinumScene
 from guide2achieve.ui.toast import TrophyToast
-from guide2achieve.ui.trophies import trophy_pixmap
-
-
-class PlatinumBanner(Overlay):
-    length = 7.0
-
-    def __init__(self, n: TrophyNotification, speed: float = 1.0) -> None:
-        super().__init__(n, 460, 200, speed)
-
-    def target_pos(self) -> QPoint:
-        c = self._geo().center()
-        return QPoint(c.x() - self.width() // 2, c.y() - self.height() // 2)
-
-    def paintEvent(self, _event) -> None:
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.setOpacity(ramp(self.t, 0, 0.5) * (1 - ramp(self.t, self.length - 0.5, self.length)))
-        r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        bg = QRadialGradient(r.center().x(), r.top(), r.width() * 0.7)
-        bg.setColorAt(0, QColor(160, 180, 255, 110))
-        bg.setColorAt(1, QColor(12, 16, 40, 252))
-        p.setPen(QPen(QColor(180, 200, 255, 110), 1))
-        p.setBrush(QColor(12, 16, 40, 252))
-        p.drawRoundedRect(r, 14, 14)
-        p.setBrush(QBrush(bg))
-        p.drawRoundedRect(r, 14, 14)
-
-        glow = QRectF(r.center().x() - 34, 14, 68, 68)
-        halo = QRadialGradient(glow.center(), 34)
-        halo.setColorAt(0, QColor(184, 200, 255, 160))
-        halo.setColorAt(1, QColor(184, 200, 255, 0))
-        p.setPen(Qt.NoPen)
-        p.setBrush(QBrush(halo))
-        p.drawEllipse(glow)
-        medal = QRectF(r.center().x() - 30, 18, 60, 60)
-        p.drawPixmap(medal.toRect(), trophy_pixmap(Tier.PLATINUM, 120))
-
-        p.setPen(QColor(238, 243, 255))
-        title = font(20, QFont.Bold)
-        title.setLetterSpacing(QFont.PercentageSpacing, 112)
-        p.setFont(title)
-        p.drawText(QRectF(0, 80, self.width(), 28), Qt.AlignCenter, self.n.title)
-        p.setFont(font(14, QFont.DemiBold))
-        p.drawText(QRectF(16, 110, self.width() - 32, 22), Qt.AlignCenter, self.n.headline)
-        p.setPen(QColor(255, 255, 255, 170))
-        p.setFont(font(11))
-        p.drawText(QRectF(24, 136, self.width() - 48, 44), Qt.AlignHCenter | Qt.AlignTop | Qt.TextWordWrap,
-                   self.n.detail)
-        p.end()
 
 
 RECENT = 10.0  # seconds a trophy that left can still be opened by the panel's shortcut
@@ -69,8 +19,10 @@ RECENT = 10.0  # seconds a trophy that left can still be opened by the panel's s
 class NotificationQueue(QObject):
     opened = Signal(int, str)  # a click: the game and the achievement
 
-    def __init__(self, sound=None, speed: float = 1.0, rumble=None) -> None:
+    def __init__(self, sound=None, speed: float = 1.0, rumble=None, gamepad=None, keyboard: bool = True) -> None:
         super().__init__()
+        self._gamepad = gamepad    # the Platinum is closed by holding a button
+        self._keyboard = keyboard  # or Esc
         self._rumble = rumble
         self._sound = sound
         self._speed = speed
@@ -115,7 +67,10 @@ class NotificationQueue(QObject):
             return
         n = self._items.popleft()
         if n.kind == "platinum":
-            w: Overlay = PlatinumBanner(n, self._speed)
+            w: Overlay = PlatinumScene(n, self._speed, self._gamepad, self._keyboard)
+            w.closing.connect(self._on_farewell)
+            if self.clickable:
+                w.accept_clicks()
         else:
             w = TrophyToast(n, self._speed)
             if self.clickable:
@@ -129,6 +84,11 @@ class NotificationQueue(QObject):
         if self._sound is not None:
             self._sound.play(n.tier.value)
         w.start()
+
+    def _on_farewell(self) -> None:
+        if self._sound is not None:
+            self._sound.fade_out("platinum")
+            self._sound.play("platinum_close")
 
     def _on_finished(self) -> None:
         self._last = self.current.n if self.current is not None and self.current.n.appid else None

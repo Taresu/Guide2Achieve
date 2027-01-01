@@ -29,7 +29,7 @@ class Force:
     ms: int
 
 
-FORCE = {Tier.GOLD: Force(0.9, 0.6, 350)}
+FORCE = {Tier.GOLD: Force(0.9, 0.6, 350), Tier.PLATINUM: Force(1.0, 0.8, 650)}
 
 
 def ff_rumble(strong: float, weak: float, ms: int) -> bytes:

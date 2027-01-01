@@ -11,6 +11,7 @@ RARITY_EXPLANATION = "Raridade baseada no percentual global de jogadores que des
 PLATINUM_TITLE = "PLATINA"
 PLATINUM_COUNT = "{n}/{n} conquistas"
 PLATINUM_RARITY = "Você está entre os {pct} que completaram"
+PLATINUM_CLOSE_HINT = "Segure B / ○ ou Esc para fechar"
 DETAIL_SEP = " · "
 
 APP_NAME = "Guide2Achieve"
