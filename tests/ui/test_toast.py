@@ -55,3 +55,22 @@ def test_timer_stops_when_finished(qtbot, make):
     with qtbot.waitSignal(w.finished, timeout=2000):
         w.start()
     assert not w._timer.isActive()
+
+
+@pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER, Tier.GOLD))
+def test_each_tier_has_its_own_entrance(make, monkeypatch, tier):
+    t = BEATS[tier].open / 2
+    full = pixels(make(tier=tier), t)
+    for part in ("_paint_entrance", "_paint_polish"):
+        monkeypatch.setattr(TrophyToast, part, lambda *a: None)
+    assert full != pixels(make(tier=tier), t)
+
+
+def test_silver_sheen_stays_on_the_metal(make, monkeypatch):
+    t = BEATS[Tier.SILVER].open / 2
+    full = pixels(make(tier=Tier.SILVER), t)
+    for part in ("_paint_entrance", "_paint_polish"):
+        monkeypatch.setattr(TrophyToast, part, lambda *a: None)
+    plain = pixels(make(tier=Tier.SILVER), t)
+    changed = [(x, y) for x in range(full.width()) for y in range(full.height()) if full.pixel(x, y) != plain.pixel(x, y)]
+    assert changed and all(plain.pixelColor(x, y).alpha() > 0 for x, y in changed)

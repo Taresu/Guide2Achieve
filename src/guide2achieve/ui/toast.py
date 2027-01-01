@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
+from PySide6.QtCore import QPoint, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.reveal import BEATS, ramp, toast_state
 from guide2achieve.core.tiers import Tier
-from guide2achieve.ui.effects import paint_flash, paint_glow, paint_pixmap, paint_sparks
+from guide2achieve.ui.effects import paint_ember, paint_flash, paint_glow, paint_pixmap, paint_sheen, paint_sparks
 from guide2achieve.ui.overlay_base import Overlay, font
 from guide2achieve.ui.trophies import trophy_pixmap
 
@@ -60,9 +60,10 @@ class TrophyToast(Overlay):
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(20, 21, 26, round(242 * solid)))
             p.drawRoundedRect(box, 12, 12)
-        self._paint_entrance(p, emblem.center(), light)
+        self._paint_entrance(p, emblem, light)
         grow = EMBLEM * 0.09 * s.impact
         self._paint_emblem(p, emblem.adjusted(-grow, -grow, grow, grow), s.trophy, s.icon)
+        self._paint_polish(p, emblem)
         if s.text > 0:
             p.setClipRect(box)
             title, detail = self.text_rects()
@@ -88,7 +89,15 @@ class TrophyToast(Overlay):
             paint_pixmap(p, rect, self._icon, icon)
             p.restore()
 
-    def _paint_entrance(self, p: QPainter, center: QPointF, light: QColor) -> None:
-        if self.n.tier is Tier.GOLD:
+    def _paint_entrance(self, p: QPainter, emblem: QRectF, light: QColor) -> None:
+        """Light behind the trophy. Silver has its own on the metal, so it's painted after it."""
+        center, opens = emblem.center(), BEATS[self.n.tier].open
+        if self.n.tier is Tier.BRONZE:
+            paint_ember(p, center, 54, light, ramp(self.t, 0, opens))
+        elif self.n.tier is Tier.GOLD:
             paint_flash(p, center, 58, light, ramp(self.t, 0, 0.15) * (1 - ramp(self.t, 0.15, 0.6)))
-            paint_sparks(p, center, light, ramp(self.t, 0.08, BEATS[Tier.GOLD].open), seed=7)
+            paint_sparks(p, center, light, ramp(self.t, 0.08, opens), seed=7)
+
+    def _paint_polish(self, p: QPainter, emblem: QRectF) -> None:
+        if self.n.tier is Tier.SILVER:
+            paint_sheen(p, emblem, trophy_pixmap(Tier.SILVER, EMBLEM * 2), ramp(self.t, 0.1, BEATS[Tier.SILVER].open))

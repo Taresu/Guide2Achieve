@@ -99,7 +99,7 @@ class NotificationQueue(QObject):
         QTimer.singleShot(150, self._next)
 
 
-def _demo(tiers: tuple[Tier, ...] = (Tier.GOLD,)) -> None:  # manual check of look and sound
+def _demo(tiers: tuple[Tier, ...] = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)) -> None:  # manual check of look and sound
     from PySide6.QtWidgets import QApplication
 
     from guide2achieve.ui.sound import SoundPlayer, assets_dir

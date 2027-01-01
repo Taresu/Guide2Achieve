@@ -6,7 +6,7 @@ import math
 import random
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPixmap, QRadialGradient
+from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPen, QPixmap, QRadialGradient
 
 
 def _with_alpha(color: QColor, alpha: float) -> QColor:
@@ -73,3 +73,32 @@ def paint_sparks(p: QPainter, center: QPointF, color: QColor, k: float, seed: in
         p.setPen(QPen(_with_alpha(color, (1 - k) ** 1.2), size, Qt.SolidLine, Qt.RoundCap))
         p.drawLine(center + direction * tail, center + direction * d)
     p.restore()
+
+
+def paint_ember(p: QPainter, center: QPointF, radius: float, color: QColor, k: float) -> None:
+    """A warm light that kindles, swells and settles; `k` goes from 0 to 1."""
+    if not 0 < k < 1:
+        return
+    strength = math.sin(math.pi * k ** 0.7)
+    paint_flash(p, center, radius * (0.55 + 0.45 * k), color, 0.6 * strength)
+
+
+def paint_sheen(p: QPainter, rect: QRectF, pixmap: QPixmap, k: float) -> None:
+    """A band of light that crosses the metal, and only the metal; `k` goes from 0 to 1."""
+    if not 0 < k < 1 or pixmap.isNull():
+        return
+    lit = QPixmap(pixmap.size())
+    lit.setDevicePixelRatio(pixmap.devicePixelRatio())
+    lit.fill(Qt.transparent)
+    w, h = pixmap.width(), pixmap.height()
+    x = (k * 1.8 - 0.4) * w
+    band = QLinearGradient(QPointF(x - 0.22 * w, 0), QPointF(x + 0.22 * w, 0.18 * h))
+    band.setColorAt(0, QColor(255, 255, 255, 0))
+    band.setColorAt(0.5, QColor(255, 255, 255, 235))
+    band.setColorAt(1, QColor(255, 255, 255, 0))
+    q = QPainter(lit)
+    q.fillRect(lit.rect(), band)
+    q.setCompositionMode(QPainter.CompositionMode_DestinationIn)
+    q.drawPixmap(0, 0, pixmap)
+    q.end()
+    paint_pixmap(p, rect, lit)
