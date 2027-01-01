@@ -21,6 +21,7 @@ EMBLEM = 56
 PAD = (BOX_H - EMBLEM) // 2
 TEXT_LEFT = PAD + EMBLEM + 14
 TEXT_RIGHT = 18
+MARK, MARK_GAP = 16, 5  # the small trophy beside the name of the tier
 
 LIGHT = {Tier.BRONZE: QColor("#e08a45"), Tier.SILVER: QColor("#cfd8e6"), Tier.GOLD: QColor("#ffc93c")}
 
@@ -33,11 +34,13 @@ class TrophyToast(Overlay):
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
         self._title_font, self._detail_font = font(15, QFont.DemiBold), font(11)
         title, detail = QFontMetrics(self._title_font), QFontMetrics(self._detail_font)
-        wanted = TEXT_LEFT + max(title.horizontalAdvance(n.title), detail.horizontalAdvance(n.detail)) + 2 + TEXT_RIGHT
+        wanted = TEXT_LEFT + max(title.horizontalAdvance(n.title),
+                                 MARK + MARK_GAP + detail.horizontalAdvance(n.detail)) + 2 + TEXT_RIGHT
         self._box_w = max(BOX_MIN, min(BOX_MAX, wanted))
         room = self._box_w - TEXT_LEFT - TEXT_RIGHT
         self._title = title.elidedText(n.title, Qt.ElideRight, room)
-        self._detail = detail.elidedText(n.detail, Qt.ElideRight, room)
+        self._detail = detail.elidedText(n.detail, Qt.ElideRight, room - MARK - MARK_GAP)
+        self._mark = trophy_pixmap(n.tier, MARK * 3)
 
     def target_pos(self) -> QPoint:
         g = self._geo()
@@ -65,7 +68,12 @@ class TrophyToast(Overlay):
 
     def text_rects(self) -> list[QRectF]:
         x, w = self.width() - GLOW - self._box_w + TEXT_LEFT, self._box_w - TEXT_LEFT - TEXT_RIGHT
-        return [QRectF(x, GLOW + 16, w, 22), QRectF(x, GLOW + 39, w, 16)]
+        indent = MARK + MARK_GAP
+        return [QRectF(x, GLOW + 16, w, 22), QRectF(x + indent, GLOW + 39, w - indent, 16)]
+
+    def mark_rect(self) -> QRectF:
+        detail = self.text_rects()[1]
+        return QRectF(detail.left() - MARK_GAP - MARK, detail.center().y() - MARK / 2, MARK, MARK)
 
     def paintEvent(self, _event) -> None:
         s, box, light = toast_state(self.n.tier, self.t), self.box_rect(), LIGHT[self.n.tier]
@@ -90,6 +98,7 @@ class TrophyToast(Overlay):
             p.setPen(QColor(244, 245, 250, round(255 * s.text)))
             p.setFont(self._title_font)
             p.drawText(title, Qt.AlignLeft | Qt.AlignVCenter, self._title)
+            paint_pixmap(p, self.mark_rect(), self._mark, s.text)
             tint = QColor(light)
             tint.setAlphaF(0.9 * s.text)
             p.setPen(tint)
