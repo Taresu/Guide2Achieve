@@ -2,7 +2,7 @@
 
 Changes are grouped by version. The project follows [SemVer](https://semver.org/).
 
-## Unreleased
+## 0.3.2 — pre-release
 
 - New **About** window with the version, updates and links, from the tray menu or the Trophy Room (click the version, or F2 / Start in the menu). It works with mouse, keyboard and controller.
 
