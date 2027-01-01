@@ -209,3 +209,20 @@ def test_x_shows_only_when_it_works_and_never_over_the_title(make):
     assert pixels(w, t) != pixels(plain, t)
     assert not w.text_rects()[0].intersects(w.close_mark())
     assert w.box_rect().contains(w.close_zone())
+
+
+def test_returns_to_the_top_while_on_screen(make, monkeypatch):
+    """Another window can go over it at any moment: the trophy comes back, with its light behind and the clicks in front."""
+    w, order, now = make(), [], [0.0]
+    w.accept_clicks()
+    monkeypatch.setattr(w, "elapsed", lambda: now[0])
+    w.start()
+    for name, part in (("light", w.light), ("card", w), ("clicks", w.click_area)):
+        monkeypatch.setattr(part, "raise_", lambda name=name: order.append(name))
+    for moment, expected in ((BEATS[Tier.GOLD].beat + 0.1, ["light", "card"]), (BEATS[Tier.GOLD].hit, ["card", "clicks"])):
+        now[0] = moment
+        w._tick()
+        order.clear()
+        for _ in range(36):  # about 0.6 s
+            w._tick()
+        assert order == expected * 3

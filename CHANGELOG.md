@@ -4,6 +4,7 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 
 ## Unreleased
 
+- Notifications return to the top while they are on screen, so a window that opens later doesn't cover them.
 - Click a notification, or use the panel shortcut up to 10 seconds after it, to open that achievement's details. The ✕ on the card just closes it. Clicking can be turned off in the tray menu.
 - Fixed: **My games** opens on the list of games instead of the last game you looked at.
 

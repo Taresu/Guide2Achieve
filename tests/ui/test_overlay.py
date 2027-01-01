@@ -142,3 +142,13 @@ def test_queue_tells_the_card_that_others_wait(qtbot):
     assert q.current.crowded
     q._items.clear()
     q.current.dismiss()
+
+
+def test_platinum_returns_to_the_top_too(qtbot, monkeypatch):
+    w, raised = PlatinumBanner(n("platinum", Tier.PLATINUM)), []
+    qtbot.addWidget(w)
+    monkeypatch.setattr(w, "raise_", lambda: raised.append(1))
+    w.start()
+    for _ in range(40):
+        w._tick()
+    assert len(raised) >= 3

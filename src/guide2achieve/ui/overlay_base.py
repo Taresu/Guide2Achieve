@@ -14,6 +14,7 @@ from guide2achieve.core.presenter import TrophyNotification
 log = logging.getLogger(__name__)
 
 FRAME_MS = 16
+TOP_FRAMES = 12  # how often it returns to the top: five times a second
 
 
 def font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
@@ -55,6 +56,7 @@ class Overlay(QWidget):
         self.t = 0.0
         self._speed = speed
         self._skipped = 0.0
+        self._frames = 0
         self._clock = QElapsedTimer()
         self._painted = False
         self._over = False
@@ -81,6 +83,7 @@ class Overlay(QWidget):
         self._clock.start()
         self._timer.start()
         self.show()
+        self.to_top()
         log.info("shown: %s %r at %d,%d (%dx%d), screen %s", self.n.kind, self.n.title, pos.x(), pos.y(),
                  self.width(), self.height(), screen.name())
 
@@ -104,6 +107,13 @@ class Overlay(QWidget):
             self._done()
         else:
             self.seek(t)
+            self._frames += 1
+            if self._frames % TOP_FRAMES == 0:
+                self.to_top()
+
+    def to_top(self) -> None:
+        """Above whatever opened or was raised since."""
+        self.raise_()
 
     def dismiss(self) -> None:
         self._done()

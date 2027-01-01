@@ -67,9 +67,10 @@ class TrophyToast(Overlay):
         g = self._geo()
         return QPoint(g.right() + 1 - self.width(), g.top())
 
-    def start(self) -> None:
-        super().start()
-        self.raise_()
+    def to_top(self) -> None:
+        for w in (self.light, self, self.click_area):  # the light behind, the clicks in front
+            if w is not None and w.isVisible():
+                w.raise_()
 
     def seek(self, t: float) -> None:
         super().seek(t)
