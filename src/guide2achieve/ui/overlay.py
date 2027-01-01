@@ -64,8 +64,9 @@ class PlatinumBanner(Overlay):
 
 
 class NotificationQueue(QObject):
-    def __init__(self, sound=None, speed: float = 1.0) -> None:
+    def __init__(self, sound=None, speed: float = 1.0, rumble=None) -> None:
         super().__init__()
+        self._rumble = rumble
         self._sound = sound
         self._speed = speed
         self._items: deque[TrophyNotification] = deque()
@@ -90,6 +91,8 @@ class NotificationQueue(QObject):
             w = TrophyToast(n, self._speed)
         self.current = w
         w.finished.connect(self._on_finished)
+        if self._rumble is not None:
+            w.impact.connect(lambda: self._rumble.play(n.tier))
         if self._sound is not None:
             self._sound.play(n.tier.value)
         w.start()

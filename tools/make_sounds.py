@@ -54,16 +54,18 @@ def mix(*tracks, level: float = 0.85):
 
 
 def save(name: str, samples) -> None:
+    """Mono from one list of samples, stereo from a (left, right) pair."""
+    sides = samples if isinstance(samples, tuple) else (samples,)
     OUT.mkdir(parents=True, exist_ok=True)
     with wave.open(str(OUT / name), "wb") as w:
-        w.setnchannels(1)
+        w.setnchannels(len(sides))
         w.setsampwidth(2)
         w.setframerate(RATE)
-        w.writeframes(b"".join(struct.pack("<h", int(v * 32767)) for v in samples))
+        w.writeframes(b"".join(struct.pack("<h", int(v * 32767)) for frame in zip(*sides) for v in frame))
 
 
 # Every tier is in G and goes from the dominant (D) home to G, so each one sounds finished.
-D4, G4, D5, G5, B5, D6, G6 = 293.66, 392.0, 587.33, 783.99, 987.77, 1174.66, 1567.98
+G2, D4, G4, D5, G5, B5, D6, G6 = 98.0, 293.66, 392.0, 587.33, 783.99, 987.77, 1174.66, 1567.98
 
 
 def bronze() -> list[float]:
@@ -82,15 +84,78 @@ def silver() -> list[float]:
                chime(G4, hit, total, 0.2, 6.0), chime(G5, hit + 0.24, total, 0.14, 6.0), level=0.68)
 
 
-def gold() -> list[float]:
-    """A call, a run that climbs while the card opens, and a full chord that rings."""
+def pan(track: list[float], where: float) -> tuple[list[float], list[float]]:
+    """Places a track between left (-1) and right (1)."""
+    angle = (where + 1) * math.pi / 4
+    left, right = math.cos(angle), math.sin(angle)
+    return [v * left for v in track], [v * right for v in track]
+
+
+def add(*tracks: list[float]) -> list[float]:
+    return [sum(vs) for vs in zip(*tracks)]
+
+
+def room(dry: list[float], wet: float, offset: int, feedback: float = 0.8) -> list[float]:
+    """Schroeder reverb; a different `offset` on each side makes the room wide."""
+    tail = [0.0] * len(dry)
+    for delay in (1116, 1277, 1422, 1617):
+        d, buf, low = delay + offset, [0.0] * (delay + offset), 0.0
+        for i, v in enumerate(dry):
+            out = buf[i % d]
+            low = out * 0.65 + low * 0.35  # the highs die first, as in a real room
+            buf[i % d] = v + low * feedback
+            tail[i] += out / 4
+    for delay in (556, 225):
+        d, buf = delay + offset, [0.0] * (delay + offset)
+        for i, v in enumerate(tail):
+            out = buf[i % d]
+            buf[i % d] = v + out * 0.5
+            tail[i] = out - v * 0.5
+    return [v + wet * t for v, t in zip(dry, tail)]
+
+
+def boom(freq: float, start: float, total: float, amp: float, decay: float) -> list[float]:
+    """A low body under the impact, which falls slightly into its note."""
+    buf, s0, phase = [0.0] * int(total * RATE), int(start * RATE), 0.0
+    for i in range(len(buf) - s0):
+        t = i / RATE
+        phase += 2 * math.pi * freq * (1 + 0.6 * math.exp(-28 * t)) / RATE
+        buf[s0 + i] = amp * math.exp(-decay * t) * min(1.0, t / 0.005) * math.sin(phase)
+    return buf
+
+
+def swell(freq: float, start: float, end: float, total: float, amp: float) -> list[float]:
+    """A note that grows out of nothing and lets go at `end`: expectation."""
+    buf = [0.0] * int(total * RATE)
+    for i in range(int(start * RATE), int(end * RATE)):
+        t = i / RATE
+        k = (t - start) / (end - start)
+        release = min(1.0, (end - t) / 0.05)
+        buf[i] = amp * k ** 2.5 * release * (math.sin(2 * math.pi * freq * t) + 0.5 * math.sin(2 * math.pi * freq * 1.004 * t))
+    return buf
+
+
+def stereo(sides: tuple[list[float], list[float]], level: float) -> tuple[list[float], list[float]]:
+    """Fades the very end and brings both sides to the same peak."""
+    peak = max(max(map(abs, side)) for side in sides) or 1.0
+    n, fade = len(sides[0]), int(0.3 * RATE)
+    return tuple([v / peak * level * min(1.0, (n - i) / fade) for i, v in enumerate(side)] for side in sides)
+
+
+def gold() -> tuple[list[float], list[float]]:
+    """A call, a run that climbs across the room while the card opens, and a full chord with a deep body."""
     beat = BEATS[Tier.GOLD]
-    total = beat.hit + 2.2
+    total = beat.hit + 3.0
     step = (beat.hit - beat.open) / 3
-    run = [chime(f, beat.open + step * k, total, 0.1 + 0.03 * k, 9.0) for k, f in enumerate((G5, B5, D6))]
-    chord = [chime(f, beat.hit, total, a, 2.6)
-             for f, a in ((G4, 0.45), (D5, 0.3), (G5, 0.45), (B5, 0.3), (D6, 0.3), (G6, 0.25))]
-    return mix(chime(D5, 0.0, total, 0.3, 5.0), chime(G4, 0.0, total, 0.2, 5.0), *run, *chord, level=0.9)
+    parts = [(chime(D5, 0.0, total, 0.3, 5.0), -0.3), (chime(G4, 0.0, total, 0.22, 5.0), 0.2),
+             (swell(G4, 0.15, beat.hit - 0.03, total, 0.07), -0.5), (swell(D5, 0.15, beat.hit - 0.03, total, 0.05), 0.5)]
+    parts += [(chime(f, beat.open + step * k, total, 0.1 + 0.03 * k, 9.0), x)
+              for k, (f, x) in enumerate(((G5, -0.7), (B5, 0.0), (D6, 0.7)))]
+    parts += [(chime(f, beat.hit, total, a, 2.4), x) for f, a, x in (
+        (G4, 0.42, 0.0), (D5, 0.3, -0.5), (G5, 0.45, 0.25), (B5, 0.3, -0.35), (D6, 0.3, 0.6), (G6, 0.22, -0.7))]
+    parts.append((boom(G2, beat.hit, total, 0.75, 4.5), 0.0))
+    panned = [pan(track, where) for track, where in parts]
+    return stereo((room(add(*(p[0] for p in panned)), 0.5, 0), room(add(*(p[1] for p in panned)), 0.5, 23)), 0.92)
 
 
 def main() -> None:

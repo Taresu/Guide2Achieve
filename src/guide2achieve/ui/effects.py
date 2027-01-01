@@ -28,6 +28,27 @@ def paint_pixmap(p: QPainter, rect: QRectF, pixmap: QPixmap, opacity: float = 1.
     p.restore()
 
 
+def paint_turned(p: QPainter, rect: QRectF, pixmap: QPixmap, degrees: float, opacity: float = 1.0) -> None:
+    """Like paint_pixmap, turned around its vertical axis: narrower, and darker edge-on."""
+    facing = abs(math.cos(math.radians(degrees)))
+    if facing > 0.999:
+        paint_pixmap(p, rect, pixmap, opacity)
+        return
+    if pixmap.isNull():
+        return
+    shaded = QPixmap(pixmap)
+    q = QPainter(shaded)
+    q.setCompositionMode(QPainter.CompositionMode_SourceAtop)
+    q.fillRect(shaded.rect(), QColor(40, 20, 0, round(120 * (1 - facing))))
+    q.end()
+    p.save()
+    p.translate(rect.center())
+    p.scale(max(0.06, facing), 1)
+    p.translate(-rect.center())
+    paint_pixmap(p, rect, shaded, opacity)
+    p.restore()
+
+
 def paint_glow(p: QPainter, rect: QRectF, color: QColor, strength: float, size: int = 24, radius: float = 12) -> None:
     """Soft light around a rounded rectangle, gone at `size` pixels from it."""
     if strength <= 0:

@@ -35,6 +35,16 @@ BEATS = {
 }
 
 
+SIZE = {Tier.GOLD: 1.8}   # how big the trophy arrives, next to its size on the card
+TURN = {Tier.GOLD: 450}   # degrees it turns until it faces the player
+
+
+@dataclass(frozen=True)
+class Arrival:
+    scale: float
+    turn: float  # degrees around its vertical axis
+
+
 @dataclass(frozen=True)
 class ToastState:
     entrance: float  # progress of the tier's own entrance
@@ -73,3 +83,20 @@ def toast_state(tier: Tier, t: float) -> ToastState:
     glow = min(1.0, breath + 0.3 * shine) * visible
     impact = FORCE[tier] * (1 - ramp(t, b.hit, b.hit + IMPACT)) ** 2 if t >= b.hit else 0.0
     return ToastState(ramp(t, 0, b.open), visible * (1 - icon), icon, box, text, glow, impact)
+
+
+def arrival(tier: Tier, t: float) -> Arrival:
+    """The trophy grows toward the player, turns and lands at its size on the card."""
+    opens, big = BEATS[tier].open, SIZE.get(tier, 1.0)
+    grow, land = ramp(t, 0, opens * 0.4), ramp(t, opens * 0.6, opens)
+    scale = (0.5 + (big - 0.5) * ease_out(grow)) if big > 1 else 1.0
+    scale += (1 - big) * ease_in(land)
+    return Arrival(scale, TURN.get(tier, 0) * (1 - ease_out(ramp(t, 0, opens))))
+
+
+def edge_light(tier: Tier, t: float) -> float:
+    """Light on the edge of the screen: swells into the impact and dies away."""
+    if tier is not Tier.GOLD:
+        return 0.0
+    hit = BEATS[tier].hit
+    return ramp(t, hit - 0.12, hit) * (1 - ramp(t, hit, hit + 0.75)) ** 1.6

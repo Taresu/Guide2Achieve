@@ -11,7 +11,9 @@ from guide2achieve.ui.sound import SoundPlayer, assets_dir
 
 def samples(name):
     with wave.open(str(assets_dir() / "sounds" / f"{name}.wav")) as w:
-        return struct.unpack(f"<{w.getnframes()}h", w.readframes(w.getnframes())), w.getframerate()
+        n = w.getnchannels()
+        data = struct.unpack(f"<{w.getnframes() * n}h", w.readframes(w.getnframes()))
+        return [sum(data[i:i + n]) / n for i in range(0, len(data), n)], w.getframerate()
 
 
 def rms(name, start, end):
@@ -63,3 +65,10 @@ def test_volume_clamped(qtbot):
 def test_higher_tiers_hit_harder():
     hits = [rms(t.value, BEATS[t].hit, BEATS[t].hit + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
     assert hits[0] < hits[1] < hits[2]
+
+
+def test_gold_is_stereo_and_wide():
+    with wave.open(str(assets_dir() / "sounds" / "gold.wav")) as w:
+        assert w.getnchannels() == 2
+        data = struct.unpack(f"<{w.getnframes() * 2}h", w.readframes(w.getnframes()))
+    assert data[0::2] != data[1::2]

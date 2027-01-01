@@ -2,7 +2,7 @@ from dataclasses import astuple
 
 import pytest
 
-from guide2achieve.core.reveal import BEATS, Beats, toast_state
+from guide2achieve.core.reveal import BEATS, Beats, arrival, edge_light, toast_state
 from guide2achieve.core.tiers import Tier
 
 TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
@@ -48,3 +48,19 @@ def test_impact_lands_on_the_second_hit_and_fades(tier):
 
 def test_higher_tiers_have_a_stronger_impact():
     assert [toast_state(t, BEATS[t].hit).impact for t in TIERS] == [0.5, 0.75, 1.0]
+
+
+def test_gold_arrives_big_turning_and_lands_on_the_card():
+    b = BEATS[Tier.GOLD]
+    sizes = [arrival(Tier.GOLD, i / 100).scale for i in range(int(b.open * 100) + 1)]
+    assert 1.75 <= max(sizes) <= 1.85
+    landed = arrival(Tier.GOLD, b.open)
+    assert landed.scale == pytest.approx(1) and landed.turn == pytest.approx(0)
+    assert arrival(Tier.GOLD, 0.05).turn > 180
+
+
+def test_edge_light_is_short_and_only_for_gold():
+    hit = BEATS[Tier.GOLD].hit
+    assert edge_light(Tier.GOLD, hit) == 1
+    assert edge_light(Tier.GOLD, hit - 0.2) == 0 and edge_light(Tier.GOLD, hit + 0.8) == 0
+    assert edge_light(Tier.BRONZE, BEATS[Tier.BRONZE].hit) == 0

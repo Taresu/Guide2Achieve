@@ -191,3 +191,17 @@ def test_test_menu_shows_the_chosen_trophy(qtbot):
     for action in tray.test_actions.values():
         action.trigger()
     assert shown == [Tier.BRONZE, Tier.SILVER, Tier.GOLD, Tier.PLATINUM]
+
+
+def test_vibration_toggle_updates_settings_and_rumble(qtbot):
+    from types import SimpleNamespace
+
+    from guide2achieve.app.settings import Settings
+    from guide2achieve.app.tray import Tray
+
+    s, rumble, saved = Settings(), SimpleNamespace(enabled=True), []
+    tray = Tray(s, lambda: saved.append(1), None, None, None, rumble=rumble)
+    act = next(a for a in tray._menu.actions() if a.text() == "Vibrate the controller")
+    assert act.isChecked()
+    act.trigger()
+    assert s.vibration_enabled is False and rumble.enabled is False and saved

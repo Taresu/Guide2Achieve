@@ -23,6 +23,17 @@ def font(px: int, weight: QFont.Weight = QFont.Normal) -> QFont:
     return f
 
 
+def make_click_through(w: QWidget) -> None:
+    """Frameless, translucent, always on top, without focus; clicks go to the game."""
+    flags = (Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
+             | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus)
+    if sys.platform.startswith("linux") and QGuiApplication.platformName() == "xcb":
+        flags |= Qt.X11BypassWindowManagerHint
+    w.setWindowFlags(flags)
+    w.setAttribute(Qt.WA_TranslucentBackground)
+    w.setAttribute(Qt.WA_ShowWithoutActivating)
+
+
 class Overlay(QWidget):
     """Frameless, translucent, always-on-top, focusless, click-through window.
 
@@ -30,16 +41,13 @@ class Overlay(QWidget):
     """
 
     finished = Signal()
+    impact = Signal()  # the moment the trophy lands, once
+    hit: float | None = None
     length: float | None = None  # seconds; None = stays until told to close
 
     def __init__(self, n: TrophyNotification, w: int, h: int, speed: float = 1.0) -> None:
-        flags = (Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
-                 | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus)
-        if sys.platform.startswith("linux") and QGuiApplication.platformName() == "xcb":
-            flags |= Qt.X11BypassWindowManagerHint
-        super().__init__(None, flags)
-        self.setAttribute(Qt.WA_TranslucentBackground)
-        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        super().__init__(None)
+        make_click_through(self)
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.n = n
         self.t = 0.0
@@ -83,6 +91,9 @@ class Overlay(QWidget):
 
     def _tick(self) -> None:
         t = self.elapsed()
+        if self.hit is not None and t >= self.hit:
+            self.hit = None
+            self.impact.emit()
         if self.length is not None and t >= self.length:
             self._done()
         else:

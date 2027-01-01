@@ -24,6 +24,7 @@ class Settings:
     notifications_enabled: bool = True
     sound_enabled: bool = True
     volume: float = 0.8
+    vibration_enabled: bool = True
     first_run_done: bool = False
     privacy_notice_seen: bool = False
     autostart: bool = False

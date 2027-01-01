@@ -35,7 +35,8 @@ def no_update_note() -> str:
 class Tray:
     def __init__(self, settings: Settings, save, controller, queue, sound,
                  open_panel=None, record_combo=None, pauser=None, restart=None,
-                 open_sala=None, open_key=None, updates=None, clear_local_data=None, about=None) -> None:
+                 open_sala=None, open_key=None, updates=None, clear_local_data=None, about=None, rumble=None) -> None:
+        self._rumble = rumble
         self._pauser = pauser
         self._settings = settings
         self._save = save
@@ -49,6 +50,8 @@ class Tray:
         self._menu = menu
         self._check(menu, strings.MENU_NOTIFICATIONS, settings.notifications_enabled, self._toggle_notifications)
         self._check(menu, strings.MENU_SOUND, settings.sound_enabled, self._toggle_sound)
+        if rumble is not None:
+            self._check(menu, strings.MENU_VIBRATION, settings.vibration_enabled, self._toggle_vibration)
         menu.addSeparator()
         if open_sala is not None:
             menu.addAction(strings.MENU_SALA).triggered.connect(lambda: open_sala())
@@ -192,6 +195,11 @@ class Tray:
     def _toggle_pause(self, on: bool) -> None:
         self._settings.pause_game = on
         self._pauser.enabled = on
+        self._save()
+
+    def _toggle_vibration(self, on: bool) -> None:
+        self._settings.vibration_enabled = on
+        self._rumble.enabled = on
         self._save()
 
     def _toggle_sound(self, on: bool) -> None:

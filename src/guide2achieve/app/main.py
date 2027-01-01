@@ -41,6 +41,7 @@ from guide2achieve.ui.sala.window import SalaContext, SalaWindow
 from guide2achieve.steam.schema import AchievementDef, load_schema, schema_path
 from guide2achieve.ui.overlay import NotificationQueue
 from guide2achieve.ui.about import AboutDialog
+from guide2achieve.ui.rumble import Rumble
 from guide2achieve.ui.sound import SoundPlayer, assets_dir
 from guide2achieve.ui.watcher import StatsWatcher
 
@@ -126,7 +127,9 @@ def main() -> int:
 
     cdir = cache_dir()
     sound = SoundPlayer(assets_dir() / "sounds", volume=settings.volume, muted=not settings.sound_enabled)
-    queue = NotificationQueue(sound)
+    gamepad = GamepadWatcher(settings.pad_combo)
+    rumble = Rumble(gamepad.active_devices, enabled=settings.vibration_enabled)
+    queue = NotificationQueue(sound, rumble=rumble)
     controller = Controller(queue, RarityCache(cdir), IconCache(cdir), steam_language(),
                             enabled=settings.notifications_enabled,
                             name_for=lambda appid: game_name(root, appid))
@@ -150,7 +153,6 @@ def main() -> int:
                                progress_map=progress_map, manual=manual)
 
     seen = SeenUnlocks(cdir / FILE_NAME)
-    gamepad = GamepadWatcher(settings.pad_combo)
     panel = PanelWindow(IconCache(cdir), manual=manual, seen=seen)
     pauser = GamePauser(settings.pause_key, enabled=settings.pause_game, hold_ms=settings.pause_hold_ms)
     sala_box: dict = {}  # SalaWindow is created only when first opened
@@ -241,7 +243,7 @@ def main() -> int:
     tray = Tray(settings, save, controller, queue, sound,
                 open_panel=lambda: panel_ctl.toggle(skip_pause=True), record_combo=record_combo, pauser=pauser,
                 restart=restart_app, open_sala=open_sala, open_key=open_key, updates=updates,
-                clear_local_data=clear_local_data, about=open_about)
+                clear_local_data=clear_local_data, about=open_about, rumble=rumble)
     record_startup_stage("creating_tray")
     tray.show()
     if should_announce_running(restarting=is_restart()):

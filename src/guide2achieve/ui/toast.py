@@ -6,14 +6,16 @@ from PySide6.QtCore import QPoint, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
-from guide2achieve.core.reveal import BEATS, ramp, toast_state
+from guide2achieve.core.reveal import BEATS, SIZE, arrival, edge_light, ramp, toast_state
 from guide2achieve.core.tiers import Tier
-from guide2achieve.ui.effects import paint_ember, paint_flash, paint_glow, paint_pixmap, paint_sheen, paint_sparks
+from guide2achieve.ui.edge_light import EdgeLight
+from guide2achieve.ui.effects import paint_ember, paint_flash, paint_glow, paint_pixmap, paint_sheen, paint_sparks, paint_turned
 from guide2achieve.ui.overlay_base import Overlay, font
 from guide2achieve.ui.trophies import trophy_pixmap
 
 GLOW = 24  # room for the light around the card; also its distance to the edges of the screen
 BOX_H = 72
+ROOM_BELOW = 60  # for the sparks of a big trophy; above and to the right is the edge of the screen
 BOX_MIN, BOX_MAX = 240, 440
 EMBLEM = 56
 PAD = (BOX_H - EMBLEM) // 2
@@ -25,8 +27,9 @@ LIGHT = {Tier.BRONZE: QColor("#e08a45"), Tier.SILVER: QColor("#cfd8e6"), Tier.GO
 
 class TrophyToast(Overlay):
     def __init__(self, n: TrophyNotification, speed: float = 1.0) -> None:
-        super().__init__(n, BOX_MAX + 2 * GLOW, BOX_H + 2 * GLOW, speed)
-        self.length = BEATS[n.tier].end
+        super().__init__(n, BOX_MAX + 2 * GLOW, BOX_H + 2 * GLOW + ROOM_BELOW, speed)
+        self.length, self.hit = BEATS[n.tier].end, BEATS[n.tier].hit
+        self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier is Tier.GOLD else None
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
         self._title_font, self._detail_font = font(15, QFont.DemiBold), font(11)
         title, detail = QFontMetrics(self._title_font), QFontMetrics(self._detail_font)
@@ -39,6 +42,22 @@ class TrophyToast(Overlay):
     def target_pos(self) -> QPoint:
         g = self._geo()
         return QPoint(g.right() + 1 - self.width(), g.top())
+
+    def start(self) -> None:
+        super().start()
+        self.raise_()
+
+    def seek(self, t: float) -> None:
+        super().seek(t)
+        if self.light is not None and self._clock.isValid():
+            self.light.set_strength(edge_light(self.n.tier, t))
+
+    def _done(self) -> None:
+        if self.light is not None:
+            self.light.close()
+            self.light.deleteLater()
+            self.light = None
+        super()._done()
 
     def box_rect(self) -> QRectF:
         w = BOX_H + (self._box_w - BOX_H) * toast_state(self.n.tier, self.t).box
@@ -61,8 +80,9 @@ class TrophyToast(Overlay):
             p.setBrush(QColor(20, 21, 26, round(242 * solid)))
             p.drawRoundedRect(box, 12, 12)
         self._paint_entrance(p, emblem, light)
-        grow = EMBLEM * 0.09 * s.impact
-        self._paint_emblem(p, emblem.adjusted(-grow, -grow, grow, grow), s.trophy, s.icon)
+        come = arrival(self.n.tier, self.t)
+        grow = EMBLEM * (0.09 * s.impact + (come.scale - 1) / 2)
+        self._paint_emblem(p, emblem.adjusted(-grow, -grow, grow, grow), s.trophy, s.icon, come.turn)
         self._paint_polish(p, emblem)
         if s.text > 0:
             p.setClipRect(box)
@@ -77,10 +97,11 @@ class TrophyToast(Overlay):
             p.drawText(detail, Qt.AlignLeft | Qt.AlignVCenter, self._detail)
         p.end()
 
-    def _paint_emblem(self, p: QPainter, rect: QRectF, trophy: float, icon: float) -> None:
+    def _paint_emblem(self, p: QPainter, rect: QRectF, trophy: float, icon: float, turn: float) -> None:
         if self._icon.isNull():
             trophy, icon = trophy + icon, 0.0  # nothing to change to: the trophy stays
-        paint_pixmap(p, rect, trophy_pixmap(self.n.tier, EMBLEM * 2), trophy)
+        size = round(EMBLEM * 2 * SIZE.get(self.n.tier, 1.0))
+        paint_turned(p, rect, trophy_pixmap(self.n.tier, size), turn, trophy)
         if icon > 0:
             clip = QPainterPath()
             clip.addRoundedRect(rect, 8, 8)
@@ -95,8 +116,8 @@ class TrophyToast(Overlay):
         if self.n.tier is Tier.BRONZE:
             paint_ember(p, center, 54, light, ramp(self.t, 0, opens))
         elif self.n.tier is Tier.GOLD:
-            paint_flash(p, center, 58, light, ramp(self.t, 0, 0.15) * (1 - ramp(self.t, 0.15, 0.6)))
-            paint_sparks(p, center, light, ramp(self.t, 0.08, opens), seed=7)
+            paint_flash(p, center, 84, light, ramp(self.t, 0, 0.15) * (1 - ramp(self.t, 0.15, 0.6)))
+            paint_sparks(p, center, light, ramp(self.t, 0.08, opens), seed=7, count=34, reach=104)
 
     def _paint_polish(self, p: QPainter, emblem: QRectF) -> None:
         if self.n.tier is Tier.SILVER:

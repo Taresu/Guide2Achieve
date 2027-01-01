@@ -1,4 +1,5 @@
 import pytest
+from PySide6.QtCore import Qt
 
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.reveal import BEATS
@@ -74,3 +75,25 @@ def test_silver_sheen_stays_on_the_metal(make, monkeypatch):
     plain = pixels(make(tier=Tier.SILVER), t)
     changed = [(x, y) for x in range(full.width()) for y in range(full.height()) if full.pixel(x, y) != plain.pixel(x, y)]
     assert changed and all(plain.pixelColor(x, y).alpha() > 0 for x, y in changed)
+
+
+def test_impact_is_announced_once_even_after_a_stall(make, monkeypatch):
+    w, hits = make(), []
+    w.impact.connect(lambda: hits.append(w.t))
+    for t in (0.5, 1.0, 2.0, 2.1):
+        monkeypatch.setattr(w, "elapsed", lambda t=t: t)
+        w._tick()
+    assert len(hits) == 1
+
+
+def test_edge_light_closes_with_the_toast(qtbot, make):
+    w = make(speed=20)
+    light = w.light
+    assert light is not None and light.windowFlags() & Qt.WindowTransparentForInput
+    with qtbot.waitSignal(w.finished, timeout=2000):
+        w.start()
+    assert not light.isVisible()
+
+
+def test_bronze_has_no_edge_light(make):
+    assert make(tier=Tier.BRONZE).light is None
