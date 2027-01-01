@@ -245,10 +245,10 @@ def test_returns_to_the_top_while_on_screen(make, monkeypatch):
 
 
 @pytest.mark.parametrize("screen, card, platinum", (
-    ((1920, 1080), 1.4, 1.25), ((3840, 2160), 2.8, 2.5),  # the same share of a bigger screen
-    ((1280, 800), 1.4, 800 / 680), ((400, 300), 0.9 * 400 / 488, 300 / 680)))  # never past the edges
+    ((1920, 1080), 1.8, 1.25), ((3840, 2160), 3.6, 2.5),  # the same share of a bigger screen
+    ((1280, 800), 1.8, 800 / 680), ((400, 300), 0.9 * 400 / 488, 300 / 680)))  # never past the edges
 def test_size_follows_the_screen(screen, card, platinum):
-    assert fit_scale(1.4, 488, 168, *screen, share=0.9) == pytest.approx(card)
+    assert fit_scale(1.8, 488, 180, *screen, share=0.9) == pytest.approx(card)
     assert fit_scale(1.25, 760, 680, *screen) == pytest.approx(platinum)
 
 
@@ -257,6 +257,6 @@ def test_card_is_bigger_and_everything_on_it_grows_together(qtbot, monkeypatch):
     w = TrophyToast(TrophyNotification("trophy", "T", "", "Common", Tier.GOLD, None, percent=60.0))
     qtbot.addWidget(w)
     w.seek(5.0)
-    assert w.scale == 1.4 and w.box_rect().height() == pytest.approx(72 * 1.4)
+    assert w.scale == 1.8 and w.box_rect().height() == pytest.approx(72 * 1.8)
     for r in (*w.text_rects(), w.bar_rect(), w.close_zone(), w.mark_rect()):
         assert w.box_rect().adjusted(-0.01, -0.01, 0.01, 0.01).contains(r)
