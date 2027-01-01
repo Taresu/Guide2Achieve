@@ -61,6 +61,7 @@ class AboutDialog(QDialog):
         head.addWidget(logo)
         head.addLayout(titles, 1)
         self.status = QLabel(fixed_note)
+        self.status.setTextFormat(Qt.PlainText)  # it may carry an error text
         self.status.setWordWrap(True)
         self.status.setVisible(bool(fixed_note))
         self.update_button = QPushButton()
