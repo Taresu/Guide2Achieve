@@ -1,7 +1,7 @@
 """Makes Guide2Achieve's sounds from original scores played by recorded instruments.
 
-Every trophy has the same theme: two chords of expectation, the home chord when the card opens, and a
-rise into a burst when it explodes. The notes sit on the beats of core/reveal.py.
+Every trophy has the same theme: two chords of expectation, then the home chord when the card opens.
+The notes sit on the beats of core/reveal.py.
 Needs fluidsynth, ffmpeg and the FluidR3 soundfont (`apt install fluidsynth fluid-soundfont-gm ffmpeg`).
 Usage: uv run python tools/make_sounds.py
 """
@@ -25,9 +25,9 @@ OUT = Path(__file__).resolve().parent.parent / "src" / "guide2achieve" / "assets
 SOUNDFONT = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
 
 # General MIDI programs
-TUBULAR_BELLS, HARP, TIMPANI, TREMOLO, STRINGS, BRASS, HORN = 14, 46, 47, 44, 48, 61, 60
+TUBULAR_BELLS, HARP, TIMPANI, STRINGS, BRASS, HORN = 14, 46, 47, 48, 61, 60
 DRUMS = -1
-KICK, CRASH, CRASH_2 = 36, 49, 57
+KICK, CRASH = 36, 49
 
 Note = tuple[float, int, int, float]  # start, pitch, velocity, length
 
@@ -50,22 +50,16 @@ def run(at: float, step: float, pitches: list[int], velocity: int, grow: int) ->
     return [(at + i * step, n, velocity + grow * i, 0.5) for i, n in enumerate(pitches)]
 
 
-def drum_roll(start: float, end: float, first: int, last: int) -> list[Note]:
-    n = round((end - start) * 16)
-    return [(start + i * (end - start) / n, 38, round(first + (last - first) * i / (n - 1)), 0.07) for i in range(n)]
 
-
-# E flat, F, G: the home chord arrives with the card. F again under the rise, G on the burst.
+# E flat, F, G: the home chord arrives with the card.
 def bronze() -> list[Part]:
     b = BEATS[Tier.BRONZE]
     return [
         Part(STRINGS, 96, 54, 75, chord(0, [51, 58, 63], 70, 0.38) + chord(0.4, [53, 60, 65], 76, 0.38)
              + chord(b.hit, [55, 62, 67], 96, 1.3), (0, b.hit, 50)),
-        Part(HORN, 104, 80, 70, chord(b.hit, [55, 62], 100, 1.2) + chord(b.burst, [55, 62, 67], 110, 0.9)),
-        Part(HARP, 100, 44, 80, chord(b.hit, [67, 71, 74], 88, 1.5, 0.02) + chord(b.burst, [67, 74, 79], 104, 1.5, 0.012)),
-        Part(TREMOLO, 92, 64, 70, chord(b.charge, [53, 60, 65], 76, b.burst - b.charge), (b.charge, b.burst, 30)),
-        Part(TIMPANI, 112, 64, 45, [(b.hit, 43, 84, 1.0), *drum_roll(b.charge, b.burst, 30, 66), (b.burst, 43, 112, 1.4)]),
-        Part(DRUMS, 76, 64, 60, [(b.burst, KICK, 100, 0.5)]),
+        Part(HORN, 104, 80, 70, chord(b.hit, [55, 62], 100, 1.2)),
+        Part(HARP, 100, 44, 80, chord(b.hit, [67, 71, 74], 88, 1.5, 0.02)),
+        Part(TIMPANI, 112, 64, 45, [(b.hit, 43, 100, 1.2)]),
     ]
 
 
@@ -74,14 +68,11 @@ def silver() -> list[Part]:
     return [
         Part(STRINGS, 102, 50, 82, chord(0, [51, 58, 63, 67], 76, 0.43) + chord(0.45, [53, 60, 65, 69], 84, 0.43)
              + chord(b.hit, [55, 62, 67, 71, 74], 106, 1.7), (0, b.hit, 45)),
-        Part(HORN, 108, 80, 78, chord(0.45, [65, 69], 80, 0.4) + chord(b.hit, [55, 62, 67], 108, 1.5)
-             + chord(b.burst, [55, 62, 67, 71], 114, 1.3)),
-        Part(HARP, 100, 40, 88, run(0.45, 0.055, [60, 65, 69, 72, 77, 81, 84], 66, 3) + chord(b.hit, [79, 83, 86], 86, 1.8, 0.025)
-             + run(b.burst - 0.36, 0.05, [65, 69, 72, 77, 81, 84, 89], 62, 5) + chord(b.burst, [79, 83, 86, 91], 96, 1.8, 0.015)),
-        Part(TUBULAR_BELLS, 84, 88, 100, [(b.hit, 79, 84, 2.0), (b.burst, 79, 92, 2.0)]),
-        Part(TREMOLO, 104, 64, 78, chord(b.charge, [53, 60, 65, 69], 80, b.burst - b.charge), (b.charge, b.burst, 27)),
-        Part(TIMPANI, 118, 64, 50, [(b.hit, 43, 100, 1.4), *drum_roll(b.charge, b.burst, 32, 86), (b.burst, 43, 118, 1.6)]),
-        Part(DRUMS, 84, 64, 75, [(b.burst, CRASH, 84, 2.0), (b.burst, KICK, 112, 0.5)]),
+        Part(HORN, 108, 80, 78, chord(0.45, [65, 69], 80, 0.4) + chord(b.hit, [55, 62, 67], 108, 1.5)),
+        Part(HARP, 100, 40, 88, run(0.45, 0.055, [60, 65, 69, 72, 77, 81, 84], 66, 3) + chord(b.hit, [79, 83, 86], 86, 1.8, 0.025)),
+        Part(TUBULAR_BELLS, 84, 88, 100, [(b.hit, 79, 84, 2.0)]),
+        Part(TIMPANI, 118, 64, 50, [(b.hit, 43, 112, 1.5)]),
+        Part(DRUMS, 84, 64, 75, [(b.hit, KICK, 100, 0.5)]),
     ]
 
 
@@ -91,21 +82,20 @@ def gold() -> list[Part]:
         Part(STRINGS, 105, 50, 85, chord(0, [51, 58, 63, 67], 82, 0.52) + chord(0.55, [53, 60, 65, 69], 92, 0.5)
              + chord(b.hit, [55, 62, 67, 71, 74, 79], 115, 1.9), (0, b.hit, 45)),
         Part(HORN, 112, 80, 80, chord(0, [63, 67], 78, 0.5) + chord(0.55, [65, 69], 90, 0.5)
-             + chord(b.hit, [55, 62, 67, 71], 116, 1.7) + chord(b.burst, [55, 62, 67], 118, 1.8)),
-        Part(BRASS, 102, 64, 70, chord(b.hit, [67, 71, 74], 118, 1.2) + chord(b.burst, [67, 71, 74, 79], 120, 1.6)),
+             + chord(b.hit, [55, 62, 67, 71], 116, 1.7)),
+        Part(BRASS, 102, 64, 70, chord(b.hit, [67, 71, 74], 118, 1.2)),
         Part(HARP, 96, 40, 90, run(0.55, 0.06, [60, 65, 69, 72, 77, 81, 84, 89], 70, 3)
              + chord(b.hit, [79, 83, 86, 91], 84, 2.0, 0.03)),
         Part(TUBULAR_BELLS, 78, 90, 100, [(b.hit, 79, 88, 2.4), (b.hit, 67, 70, 2.4)]),
-        Part(TREMOLO, 112, 64, 80, chord(b.charge, [53, 60, 65, 69], 84, b.burst - b.charge), (b.charge, b.burst, 25)),
         Part(TIMPANI, 122, 64, 52, [(0.55, 41, 70, 0.4), (0.8, 41, 76, 0.2), (0.9, 41, 84, 0.2), (1.0, 41, 94, 0.2),
-                                    (b.hit, 43, 120, 1.8), *drum_roll(b.charge, b.burst, 34, 103), (b.burst, 43, 124, 1.8)]),
-        Part(DRUMS, 92, 64, 85, [(b.hit, CRASH, 80, 2.0), (b.hit, KICK, 100, 0.5), (b.burst, CRASH, 112, 2.5),
-                                 (b.burst, CRASH_2, 90, 2.5), (b.burst, KICK, 124, 0.5)]),
+                                    (b.hit, 43, 120, 1.8)]),
+        Part(DRUMS, 92, 64, 85, [(b.hit, CRASH, 80, 2.0), (b.hit, KICK, 100, 0.5)]),
     ]
 
 
-# score, loudness of the orchestra (LUFS), level of the chime that gives the burst its edge
+# score, loudness of the orchestra (LUFS), level of the chime that gives the landing its edge
 TROPHIES = {Tier.BRONZE: (bronze, -23.5, 0.42), Tier.SILVER: (silver, -21.0, 0.68), Tier.GOLD: (gold, -18.5, 1.0)}
+LENGTH = {Tier.BRONZE: 2.2, Tier.SILVER: 2.8, Tier.GOLD: 3.6}  # seconds after the card opens
 
 
 def _varlen(n: int) -> bytes:
@@ -141,8 +131,8 @@ def midi(parts: list[Part]) -> bytes:
 
 def render(tier: Tier) -> None:
     score, loudness, edge = TROPHIES[tier]
-    burst = BEATS[tier].burst
-    total = burst + 2.4
+    hit = BEATS[tier].hit
+    total = hit + LENGTH[tier]
     with tempfile.TemporaryDirectory() as tmp:
         mid, raw, chime_wav = Path(tmp, "score.mid"), Path(tmp, "raw.wav"), Path(tmp, "chime.wav")
         mid.write_bytes(midi(score()))
@@ -155,7 +145,7 @@ def render(tier: Tier) -> None:
         report = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(raw), "-af", "ebur128", "-f", "null", "-"],
                                 check=True, capture_output=True, text=True).stderr
         gain = loudness - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
-        ms = round(burst * 1000)
+        ms = round(hit * 1000)
         graph = (f"[1:a]aformat=channel_layouts=stereo,adelay={ms}|{ms},apad=whole_dur={total}[ring];"
                  f"[0:a]volume={gain}dB,apad=whole_dur={total}[band];"
                  "[band][ring]amix=inputs=2:normalize=0:duration=first,"

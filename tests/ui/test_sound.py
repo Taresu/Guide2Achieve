@@ -27,15 +27,10 @@ def seconds(name):
     return len(data) / rate
 
 
-TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
-
-
-@pytest.mark.parametrize("tier", TIERS)
-def test_sound_lands_with_the_card_and_bursts_with_it(tier):
-    b, name = BEATS[tier], tier.value
-    assert rms(name, b.hit, b.hit + 0.2) > rms(name, b.hit - 0.2, b.hit)
-    assert rms(name, b.burst, b.burst + 0.1) > 2 * rms(name, b.burst - 0.1, b.burst)
-    assert rms(name, b.burst, b.burst + 0.3) > 1.5 * rms(name, b.hit, b.hit + 0.3)
+@pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER, Tier.GOLD))
+def test_second_hit_lands_on_the_open_box(tier):
+    hit = BEATS[tier].hit
+    assert rms(tier.value, hit, hit + 0.05) > 2 * rms(tier.value, hit - 0.05, hit)
 
 
 def test_higher_tiers_ring_longer():
@@ -67,9 +62,9 @@ def test_volume_clamped(qtbot):
     assert sp.volume == 0.0
 
 
-def test_higher_tiers_burst_louder():
-    blows = [rms(t.value, BEATS[t].burst, BEATS[t].burst + 0.3) for t in TIERS]
-    assert blows[0] * 1.15 < blows[1] and blows[1] * 1.15 < blows[2]
+def test_higher_tiers_hit_harder():
+    hits = [rms(t.value, BEATS[t].hit, BEATS[t].hit + 0.3) for t in (Tier.BRONZE, Tier.SILVER, Tier.GOLD)]
+    assert hits[0] < hits[1] < hits[2]
 
 
 def test_gold_is_stereo_and_wide():
