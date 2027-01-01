@@ -124,3 +124,21 @@ def test_secret_goal_stays_concealed(qtbot):
     assert "Nome f" not in card.texts() and "desc f" not in card.accessibleName()
     v.set_reveal_all(True)
     assert "Nome f" in card.texts() and "Nome f" in card.accessibleName()
+
+
+def test_counts_are_buttons_for_mouse_and_controller(qtbot):
+    from guide2achieve.core.tiers import Tier
+
+    v, asked = make(qtbot), []
+    v.see_tier.connect(asked.append)
+    chips = {c.tier: c for c in v.count_chips()}
+    assert [c.tier for c in v.count_chips()] == [Tier.PLATINUM, Tier.GOLD, Tier.SILVER, Tier.BRONZE]
+    assert all(a.geometry().right() < b.geometry().left() for a, b in zip(v.count_chips(), v.count_chips()[1:]))
+    qtbot.mouseClick(chips[Tier.BRONZE], Qt.LeftButton)
+    assert asked == [Tier.BRONZE]
+    v.handle_nav(NavAction.DOWN)
+    assert v.selected_card() is v.section("continue").cards()[0]  # the arrows still start at the game
+    v.handle_nav(NavAction.UP)
+    assert v.selected_card() in v.count_chips()
+    v.handle_nav(NavAction.CONFIRM)
+    assert len(asked) == 2

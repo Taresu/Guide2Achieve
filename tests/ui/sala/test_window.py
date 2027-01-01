@@ -242,3 +242,63 @@ def test_unlock_refreshes_the_open_game_page(qtbot, tmp_path, make_schema, make_
     w.refresh_local()
     qtbot.waitUntil(lambda: "2/3" in panel.header_text(), timeout=3000)
     assert w.games.showing_game() and panel.query == "a"
+
+
+def _with_trophies(qtbot, tmp_path, make_schema, make_userstats):
+    make_schema(10, [{"stat": 1, "bit": 0, "name": "A"}])
+    make_userstats(5, 10, {1: {"data": 1, "times": {0: 7}}})
+    w = SalaWindow(ctx(tmp_path)[0])
+    qtbot.addWidget(w)
+    w.open()
+    w.skip_key()
+    qtbot.waitUntil(lambda: len(w.games.names()) == 1, timeout=3000)
+    return w
+
+
+def test_counts_lead_to_the_trophies_and_back(qtbot, tmp_path, make_schema, make_userstats):
+    from guide2achieve.core.tiers import Tier
+
+    w = _with_trophies(qtbot, tmp_path, make_schema, make_userstats)
+    w.overview.see_tier.emit(Tier.BRONZE)
+    assert w._pages.currentWidget() is w.trophies and w.section() == 0
+    w.handle_nav(NavAction.CONFIRM)
+    w.handle_nav(NavAction.DOWN)
+    w.handle_nav(NavAction.CONFIRM)
+    assert w.games.showing_game() and w.games.panel.card_row.api_name == "A"
+    w.handle_nav(NavAction.BACK)   # closes the details
+    w.handle_nav(NavAction.BACK)   # leaves the game: back to the list, as it was
+    assert w._pages.currentWidget() is w.trophies and len(w.trophies.items()) == 2
+    w.handle_nav(NavAction.BACK)
+    assert w._pages.currentWidget() is w.overview and not w.in_menu()
+
+
+def test_game_opened_elsewhere_goes_back_to_the_games(qtbot, tmp_path, make_schema, make_userstats):
+    from guide2achieve.core.tiers import Tier
+
+    w = _with_trophies(qtbot, tmp_path, make_schema, make_userstats)
+    w.overview.see_tier.emit(Tier.BRONZE)
+    w.trophies.open_achievement.emit(10, "A")
+    w.handle_nav(NavAction.PREV_TAB)
+    w.open_game(10)
+    w.handle_nav(NavAction.BACK)
+    assert w._pages.currentWidget() is w.games and not w.games.showing_game()
+
+
+def test_sidebar_leaves_the_trophies(qtbot, tmp_path, make_schema, make_userstats):
+    from guide2achieve.core.tiers import Tier
+
+    w = _with_trophies(qtbot, tmp_path, make_schema, make_userstats)
+    w.overview.see_tier.emit(Tier.BRONZE)
+    w._sidebar.itemClicked.emit(w._sidebar.item(0))  # the row is already the current one
+    assert w._pages.currentWidget() is w.overview
+    w.overview.see_tier.emit(Tier.BRONZE)
+    w.handle_nav(NavAction.NEXT_TAB)
+    assert w._pages.currentWidget() is w.recent
+
+
+def test_platinum_count_shows_the_finished_games(qtbot, tmp_path, make_schema, make_userstats):
+    from guide2achieve.core.tiers import Tier
+
+    w = _with_trophies(qtbot, tmp_path, make_schema, make_userstats)
+    w.overview.see_tier.emit(Tier.PLATINUM)
+    assert w._pages.currentWidget() is w.games and w.games.filt == "complete" and w.games.names()

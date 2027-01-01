@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from datetime import datetime
 
-from PySide6.QtCore import QRect, Qt
+from PySide6.QtCore import QRect, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import QWidget
 
@@ -17,6 +17,7 @@ from guide2achieve.core.collection import (
 from guide2achieve.core.panel_model import format_ago
 from guide2achieve.core.tiers import Tier, format_percent
 from guide2achieve.services.library_db import AchRow, GameRow
+from guide2achieve.ui.gamepad import NavAction
 from guide2achieve.ui.icon_loader import IconLoader
 from guide2achieve.ui.sala.cards import ACCENT, COVER_RATIO, MUTED, TEXT, Card, CardPage, Section, font
 from guide2achieve.ui.sala.common import shown_description, shown_name
@@ -25,6 +26,7 @@ from guide2achieve.ui.trophies import trophy_pixmap
 
 CARDS = 6  # per section: fills whole rows with 1, 2, 3 or 6 columns
 RECENT_DAYS = 30
+CHIP_PAD = 8
 
 
 def missing_text(n: int) -> str:
@@ -41,9 +43,40 @@ def _played_text(g: GameRow) -> str:
     return strings.OV_PLAYED.format(date=datetime.fromtimestamp(g.last_played).strftime(strings.DATE_FORMAT))
 
 
+class _CountChip(Card):
+    """How many trophies of a tier there are; opens them."""
+
+    def __init__(self, view: "OverviewView", tier: Tier) -> None:
+        super().__init__(view)
+        self.tier = tier
+        self.setToolTip(strings.OV_TIER_TIP.format(tier=tier.label))
+
+    def appid(self) -> int:
+        return 0
+
+    def key(self) -> str:
+        return self.tier.value
+
+    def texts(self) -> list[str]:
+        return [self.tier.label, str(self.item)]
+
+    def activate(self) -> None:
+        if self.item:
+            self._v.see_tier.emit(self.tier)
+
+    def _draw(self, p: QPainter) -> None:
+        p.drawPixmap(QRect(CHIP_PAD, 4, 22, 22), trophy_pixmap(self.tier, 44))
+        self._text(p, QRect(CHIP_PAD + 26, 4, self.width() - CHIP_PAD - 26, 22), str(self.item), font(14), TEXT)
+
+
 class _Header(QWidget):
-    def __init__(self) -> None:
+    def __init__(self, view: "OverviewView | None" = None) -> None:
         super().__init__()
+        self.chips: list[_CountChip] = []
+        for tier in (Tier.PLATINUM, Tier.GOLD, Tier.SILVER, Tier.BRONZE) if view is not None else ():
+            chip = _CountChip(view, tier)
+            chip.setParent(self)
+            self.chips.append(chip)
         self.setFixedHeight(96)
         self.name = ""
         self.avatar: QPixmap | None = None
@@ -53,6 +86,15 @@ class _Header(QWidget):
     def _counts(self):
         return ((Tier.PLATINUM, self.stats.platinums), (Tier.GOLD, self.stats.by_tier[Tier.GOLD]),
                 (Tier.SILVER, self.stats.by_tier[Tier.SILVER]), (Tier.BRONZE, self.stats.by_tier[Tier.BRONZE]))
+
+    def place_chips(self) -> None:
+        x = 96
+        for chip, (_tier, n) in zip(self.chips, self._counts()):
+            chip.set_item(n)
+            w = 26 + QFontMetrics(font(14)).horizontalAdvance(str(n))
+            chip.setGeometry(x - CHIP_PAD, 42, w + 2 * CHIP_PAD + 2, 30)
+            chip.show()
+            x += w + 22
 
     def counts_right(self) -> int:
         f = QFont()
@@ -99,11 +141,6 @@ class _Header(QWidget):
         f.setPixelSize(14)
         f.setWeight(QFont.Normal)
         p.setFont(f)
-        x = 96
-        for tier, n in self._counts():
-            p.drawPixmap(QRect(x, 46, 22, 22), trophy_pixmap(tier, 44))
-            p.drawText(QRect(x + 26, 46, 60, 22), Qt.AlignLeft | Qt.AlignVCenter, str(n))
-            x += 26 + p.fontMetrics().horizontalAdvance(str(n)) + 22
         f.setPixelSize(12)
         p.setFont(f)
         p.setPen(MUTED)
@@ -245,12 +282,14 @@ class _AchCard(Card):
 
 
 class OverviewView(CardPage):
+    see_tier = Signal(object)  # Tier
+
     def __init__(self, icons, covers, avatars=None) -> None:
         super().__init__(icons, covers)
         self.reveal_all = False
         self._avatars = IconLoader(avatars, 160) if avatars is not None else None
         self._avatar_url = ""
-        self._header = _Header()
+        self._header = _Header(self)
         self._header_text = ""
         self._build(self._header, {
             "continue": Section(strings.OV_CONTINUE, lambda: _ContinueCard(self), self),
@@ -273,6 +312,34 @@ class OverviewView(CardPage):
     def section(self, key: str) -> _Section:
         return self._sections[key]
 
+    # ---------- navigation ----------
+    def count_chips(self) -> list[_CountChip]:
+        return self._header.chips
+
+    def _first(self) -> Card | None:
+        """Where the arrows start: the game to continue, not the counts above it."""
+        return next((row[0] for row in super()._rows()), None)
+
+    def _rows(self) -> list[list[Card]]:
+        rows = super()._rows()
+        return [list(self._header.chips), *rows] if rows else []
+
+    def _select(self, card: Card) -> None:
+        super()._select(card)
+        if card is self._first():
+            self._scroll.verticalScrollBar().setValue(0)
+
+    def nav_enter(self) -> None:
+        if self._selected is None and self._first() is not None:
+            self._select(self._first())
+
+    def handle_nav(self, action: NavAction) -> bool:
+        if (self._selected is None and self._first() is not None
+                and action in (NavAction.LEFT, NavAction.RIGHT, NavAction.UP, NavAction.DOWN)):
+            self._select(self._first())
+            return True
+        return super().handle_nav(action)
+
     # ---------- data ----------
     def set_data(self, profile: tuple[str, QPixmap | str | None], games, achs) -> None:
         """`profile` = (name, photo): the photo may be ready (QPixmap) or a URL to download."""
@@ -281,6 +348,7 @@ class OverviewView(CardPage):
         if isinstance(avatar, str):
             self._avatar_url, avatar = avatar, None
         self._header.name, self._header.stats = name, stats
+        self._header.place_chips()
         if avatar is not None or not self._avatar_url:
             self._header.avatar = avatar
         self._refresh_avatar()

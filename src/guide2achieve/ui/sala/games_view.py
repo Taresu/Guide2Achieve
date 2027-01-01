@@ -103,6 +103,7 @@ class _Delegate(QStyledItemDelegate):
 
 class GamesView(QWidget):
     view_changed = Signal()  # a game was opened or closed
+    left = Signal()  # the player went back from a game
 
     def __init__(self, icons, covers, seen=None, replay=None, busy: Callable[[], bool] = lambda: False) -> None:
         """`replay`: shows a finished game's Platinum; `busy`: one is on screen, and the keys that close it arrive here too."""
@@ -148,7 +149,7 @@ class GamesView(QWidget):
         self._grid.clicked.connect(self._on_click)
         gl.addWidget(self._grid, 1)
         self.panel = PanelWindow(icons, embedded=True, seen=seen)
-        self.panel.back_requested.connect(lambda: None if self._busy() else self.show_grid())
+        self.panel.back_requested.connect(self._on_back)
         if replay is not None:
             self.panel.replay_requested.connect(replay)
         self._stack.addWidget(grid_page)
@@ -226,6 +227,11 @@ class GamesView(QWidget):
 
     def show_grid(self) -> None:
         self._stack.setCurrentIndex(0)
+
+    def _on_back(self) -> None:
+        if not self._busy():
+            self.show_grid()
+            self.left.emit()
 
     def showing_game(self) -> bool:
         return self._stack.currentWidget() is self.panel

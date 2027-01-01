@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Literal
 
+from guide2achieve.core.panel_model import fold
 from guide2achieve.core.tiers import Tier
 from guide2achieve.services.library_db import AchRow, GameRow
 
@@ -157,3 +159,38 @@ def in_bands(a: AchRow, selected: set[str]) -> bool:
     if a.percent is None:
         return False
     return any(lo <= a.percent < hi for label, lo, hi in BANDS if label in selected)
+
+
+TrophyOrder = Literal["count", "name", "date"]
+
+
+@dataclass(frozen=True)
+class GameTrophies:
+    appid: int
+    game: str
+    rows: tuple[AchRow, ...]
+
+
+def trophies_by_game(achs: list[AchRow], tier: Tier, order: TrophyOrder = "count", query: str = "") -> list[GameTrophies]:
+    """Trophies of `tier` already won, by game, the rarest first; `date` puts the newest first instead."""
+    q = fold(query.strip())
+    found: dict[int, list[AchRow]] = {}
+    for a in achs:
+        if a.unlocked_at is not None and a.tier is tier and (
+                not q or q in fold(a.game) or q in fold(a.name) or q in fold(a.description)):
+            found.setdefault(a.appid, []).append(a)
+
+    def newest(a: AchRow) -> int:
+        return -(a.unlocked_at or 0)
+
+    def rarest(a: AchRow) -> tuple:
+        return a.percent is None, a.percent or 0.0, a.name.casefold()
+
+    groups = [GameTrophies(appid, rows[0].game, tuple(sorted(rows, key=newest if order == "date" else rarest)))
+              for appid, rows in found.items()]
+    groups.sort(key=lambda g: g.game.casefold())
+    if order == "count":
+        groups.sort(key=lambda g: -len(g.rows))
+    elif order == "date":
+        groups.sort(key=lambda g: newest(g.rows[0]))
+    return groups

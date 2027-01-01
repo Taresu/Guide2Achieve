@@ -215,7 +215,7 @@ Your whole library, outside the game, to decide what to hunt next. Open it from 
 
 | Section | What you get |
 |---|---|
-| **Overview** | Hunter level, trophy count, the game to keep playing and its most common missing achievements, Platinums within reach (how many are left and the hardest one), recent unlocks and your rarest achievements |
+| **Overview** | Hunter level, trophy count, the game to keep playing and its most common missing achievements, Platinums within reach (how many are left and the hardest one), recent unlocks and your rarest achievements. Click a trophy count to see those trophies separated by game |
 | **Recent** | Unlocked achievements of every game, newest first |
 | **What to unlock next** | The next easy achievement in each game, or the easiest ones across your library |
 | **All missing achievements** | Every locked achievement, filtered by global % range |

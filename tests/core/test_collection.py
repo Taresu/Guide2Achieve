@@ -85,3 +85,37 @@ def test_recent_and_varied_rarest():
     assert [a.api_name for a in rarest_varied(achs, 3)] == ["a", "b", "d"]
     assert [a.api_name for a in latest_unlocked(achs, 2)] == ["c", "b"]
     assert unlocked_since(achs, 20) == 2
+
+
+def _won():
+    from tests.ui.sala.helpers import ach
+
+    return [ach(1, "a", 3.0, 100, "Zeta"), ach(1, "b", 0.5, 200, "Zeta"), ach(2, "c", 1.0, 900, "Alpha"),
+            ach(2, "d", 2.0, None, "Alpha"), ach(3, "e", 20.0, 950, "Beta"), ach(4, "f", None, 5, "Nodata")]
+
+
+def test_trophies_are_grouped_by_game_with_the_rarest_first():
+    from guide2achieve.core.collection import trophies_by_game
+    from guide2achieve.core.tiers import Tier
+
+    got = trophies_by_game(_won(), Tier.GOLD)
+    assert [(g.appid, g.game, [a.api_name for a in g.rows]) for g in got] == [(1, "Zeta", ["b", "a"]), (2, "Alpha", ["c"])]
+    assert [a.api_name for g in trophies_by_game(_won(), Tier.BRONZE) for a in g.rows] == ["f"]  # unknown rarity
+
+
+def test_trophies_by_game_orders():
+    from guide2achieve.core.collection import trophies_by_game
+    from guide2achieve.core.tiers import Tier
+
+    assert [g.game for g in trophies_by_game(_won(), Tier.GOLD, "name")] == ["Alpha", "Zeta"]
+    assert [g.game for g in trophies_by_game(_won(), Tier.GOLD, "date")] == ["Alpha", "Zeta"]
+    assert [a.api_name for a in trophies_by_game(_won(), Tier.GOLD, "date")[1].rows] == ["b", "a"]
+
+
+def test_trophies_by_game_search_finds_games_and_achievements():
+    from guide2achieve.core.collection import trophies_by_game
+    from guide2achieve.core.tiers import Tier
+
+    assert [len(g.rows) for g in trophies_by_game(_won(), Tier.GOLD, query="zét")] == [2]   # the whole game
+    assert [[a.api_name for a in g.rows] for g in trophies_by_game(_won(), Tier.GOLD, query="nome a")] == [["a"]]
+    assert trophies_by_game(_won(), Tier.GOLD, query="nothing") == []

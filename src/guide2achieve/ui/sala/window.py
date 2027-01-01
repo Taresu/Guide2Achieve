@@ -21,6 +21,7 @@ from guide2achieve.app.compare import CompareFeed
 from guide2achieve.app.friends import FriendsFeed
 from guide2achieve.app.library_sync import LibrarySync, SyncWorker
 from guide2achieve.app.version import version_text
+from guide2achieve.core.tiers import Tier
 from guide2achieve.services.library_db import LibraryDb, db_path
 from guide2achieve.services.ratelimit import RateLimiter
 from guide2achieve.services.steam_api import SteamApi, SteamApiError
@@ -36,6 +37,7 @@ from guide2achieve.ui.sala.next_view import NextView
 from guide2achieve.ui.sala.overview import OverviewView
 from guide2achieve.ui.sala.recent_view import RecentView
 from guide2achieve.ui.sala.sidebar import Sidebar
+from guide2achieve.ui.sala.trophies_view import TrophiesView
 
 SYNC_EVERY_S = 6 * 3600
 PAGE_STEP = 8
@@ -181,7 +183,10 @@ class SalaWindow(QMainWindow):
         self.games = GamesView(ctx.icons, ctx.covers, seen=ctx.seen, replay=ctx.replay, busy=ctx.platinum_on)
         self.friends = FriendsView(ctx.icons, ctx.covers, ctx.avatars, self._friends_feed)
         self.compare = CompareView(ctx.icons, ctx.covers, ctx.avatars, self._compare_feed)
-        for page in (self.overview, self.recent, self.next, self.missing, self.games, self.friends, self.compare):
+        self.trophies = TrophiesView(ctx.icons, ctx.covers)  # part of the overview: not in the menu, so it goes last
+        self._from_trophies = False  # the open game was reached from there
+        for page in (self.overview, self.recent, self.next, self.missing, self.games, self.friends, self.compare,
+                     self.trophies):
             self._pages.addWidget(page)
         self._outer_stack.addWidget(self._key_page)
         self._outer_stack.addWidget(self._pages)
@@ -199,6 +204,11 @@ class SalaWindow(QMainWindow):
         self._outer_stack.currentChanged.connect(lambda _i: self._focus_page())
         self._sidebar.setCurrentRow(0)
         self.overview.see_all.connect(self._see_all)
+        self.overview.see_tier.connect(self._see_tier)
+        self.trophies.platinums_requested.connect(lambda: self._see_tier(Tier.PLATINUM))
+        self.trophies.back_requested.connect(self._leave_trophies)
+        self.trophies.open_achievement.connect(self._open_trophy)
+        self.games.left.connect(self._on_game_left)
         for v in (self.overview, self.recent, self.next, self.missing, self.friends, self.compare):
             v.open_game.connect(self.open_game)
         self.friends.compare.connect(self._compare_with)
@@ -243,6 +253,7 @@ class SalaWindow(QMainWindow):
         self.next.set_data(with_ach, achs, self.db.hidden_next())
         self.recent.set_rows([a for a in achs if a.unlocked_at is not None])
         self.missing.set_rows(achs)
+        self.trophies.set_rows(achs)
         self.games.set_data(games, achs)
         self.friends.set_library(games)
         self.compare.set_library(self.db.get_meta("persona") or self.ctx.user.persona,
@@ -400,11 +411,41 @@ class SalaWindow(QMainWindow):
         self._sidebar.setCurrentRow(self._pages.indexOf(page))
 
     def open_game(self, appid: int) -> None:
+        self._from_trophies = False
         if appid not in {g.appid for g in self.games._all}:
             self.refresh_from_db()  # sync just finished: the grid doesn't have the game yet
         self._show_page(self.games)
         self.games.open_game(appid)
         self._focus_page()
+
+    # ---------- trophies of a tier ----------
+    def _see_tier(self, tier: Tier) -> None:
+        if tier is Tier.PLATINUM:
+            self.games.set_filter("complete")
+            self._show_page(self.games)
+            return
+        self.trophies.show_tier(tier)
+        self._show_trophies()
+
+    def _show_trophies(self) -> None:
+        self._from_trophies = False
+        self._sidebar.setCurrentRow(self._pages.indexOf(self.overview))
+        self._pages.setCurrentWidget(self.trophies)
+        self._set_in_menu(False)
+        self._focus_page()
+
+    def _leave_trophies(self) -> None:
+        self._pages.setCurrentWidget(self.overview)
+        self._focus_page()
+
+    def _open_trophy(self, appid: int, api_name: str) -> None:
+        self.open_game(appid)
+        self.games.panel.show_achievement(api_name)
+        self._from_trophies = True
+
+    def _on_game_left(self) -> None:
+        if self._from_trophies:
+            self._show_trophies()
 
     def _friends_feed(self) -> FriendsFeed | None:
         """None without a key. The same feed is kept while the key is: coming back to the page is instant."""
@@ -465,8 +506,12 @@ class SalaWindow(QMainWindow):
             elif action is NavAction.REVERSE and self.ctx.about is not None:
                 self.ctx.about()
             return
-        if not self._pages.currentWidget().handle_nav(action) and action in (NavAction.LEFT, NavAction.BACK):
-            self._set_in_menu(True)
+        page = self._pages.currentWidget()
+        if not page.handle_nav(action) and action in (NavAction.LEFT, NavAction.BACK):
+            if page is self.trophies:
+                self._leave_trophies()
+            else:
+                self._set_in_menu(True)
         self._update_hints()
 
     def in_menu(self) -> bool:
@@ -485,9 +530,12 @@ class SalaWindow(QMainWindow):
     def _on_page_clicked(self) -> None:
         if self._pages.currentWidget() is self.games:
             self.games.show_grid()
+        elif self._pages.currentWidget() is self.trophies:  # the overview's row is already the current one
+            self._pages.setCurrentIndex(self.section())
         self._set_in_menu(False)
 
     def _on_section(self, row: int) -> None:
+        self._from_trophies = False
         self._pages.setCurrentIndex(row)
         page = self._pages.currentWidget()
         if page is not self.games:
@@ -513,7 +561,7 @@ class SalaWindow(QMainWindow):
                 hints.append(((NavAction.REVERSE,), strings.NAV_ABOUT))
         else:
             page = self._pages.currentWidget()
-            game = page in (self.games, self.compare) and page.showing_game()
+            game = page is self.trophies or (page in (self.games, self.compare) and page.showing_game())
             hints = [*self._pages.currentWidget().nav_hints(),
                      ((NavAction.BACK,), strings.NAV_BACK if game else strings.NAV_MENU), (PAGES, strings.NAV_PAGES)]
         self._hints.set_hints(hints, self._pad)

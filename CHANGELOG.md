@@ -4,6 +4,8 @@ Changes are grouped by version. The project follows [SemVer](https://semver.org/
 
 ## Unreleased
 
+- The trophy counts on the Trophy Room's overview are buttons: Gold, Silver and Bronze open those trophies separated by game, with search and three orders; Platinum opens your finished games.
+- Closing a notification with the ✕ plays its ending instead of cutting it.
 - **Replay the Platinum** of a finished game, from the panel or the game's page in the Trophy Room, with the day it was earned.
 - A game finished before you had the app shows its Platinum once, about 30 seconds after you open it, and leaves by itself after 20. It can be turned off in the tray menu.
 
