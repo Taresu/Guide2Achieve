@@ -17,8 +17,10 @@ INTERVAL_MS = {STABLE: 6 * 3600_000,    # releases are rare
                TESTING: 15 * 60_000}    # test builds: near real time, within GitHub's 60 requests/hour
 
 
-# branches merged and deleted on GitHub: whoever followed them now follows their replacement
-RETIRED_BRANCHES = {"feat/windows": "main"}
+TEST_BRANCH = "experimental"  # where every change is tested before it reaches main
+# merged and deleted on GitHub: whoever followed them now follows the test branch
+RETIRED_BRANCHES = {"feat/windows", "feat/recent-unlocks", "feat/show-version", "feat/about", "feat/trophy-reveal",
+                    "fix/my-games-list", "fix/security-0.4.1"}
 
 
 def resolve_channel(settings, installed: Installed) -> bool:
@@ -28,10 +30,11 @@ def resolve_channel(settings, installed: Installed) -> bool:
         settings.update_channel = TESTING if installed.branch or installed.sha else STABLE
         changed = True
     if not settings.update_branch:
-        settings.update_branch = installed.branch or "main"
+        settings.update_branch = installed.branch or TEST_BRANCH
         changed = True
-    if settings.update_branch in RETIRED_BRANCHES:
-        settings.update_branch = RETIRED_BRANCHES[settings.update_branch]
+    unused_main = settings.update_channel == STABLE and settings.update_branch == "main"  # the default until 0.4.1
+    if settings.update_branch in RETIRED_BRANCHES or unused_main:
+        settings.update_branch = TEST_BRANCH
         changed = True
     return changed
 

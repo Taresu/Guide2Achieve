@@ -1,3 +1,5 @@
+import pytest
+
 import json
 
 from guide2achieve.app.settings import Settings
@@ -25,18 +27,27 @@ def test_channel_comes_from_the_install():
     assert (s.update_channel, s.update_branch) == ("testing", "feat/x")
     s = Settings()
     resolve_channel(s, Installed("0.2.0", tag="v0.2.0"))
-    assert (s.update_channel, s.update_branch) == ("stable", "main")
+    assert (s.update_channel, s.update_branch) == ("stable", "experimental")  # what "Test builds" would follow
     assert not resolve_channel(s, Installed("0.2.0", branch="other"))  # the user's choice stays
 
 
-def test_retired_branch_moves_to_main():
-    """feat/windows was merged into main and deleted: its testers would stop getting updates."""
-    s = Settings(update_channel="testing", update_branch="feat/windows")
+@pytest.mark.parametrize("branch", ("feat/windows", "feat/trophy-reveal", "fix/security-0.4.1"))
+def test_retired_branch_moves_to_experimental(branch):
+    """Merged and deleted: its testers would stop getting updates."""
+    s = Settings(update_channel="testing", update_branch=branch)
     assert resolve_channel(s, Installed("0.2.0"))
-    assert (s.update_channel, s.update_branch) == ("testing", "main")
+    assert (s.update_channel, s.update_branch) == ("testing", "experimental")
     s = Settings()
-    resolve_channel(s, Installed("0.2.0", branch="feat/windows"))
-    assert s.update_branch == "main"
+    resolve_channel(s, Installed("0.2.0", branch=branch))
+    assert s.update_branch == "experimental"
+
+
+def test_test_builds_come_from_experimental_unless_main_was_chosen():
+    s = Settings(update_channel="stable", update_branch="main")  # the old default, never used
+    assert resolve_channel(s, Installed("0.4.1", tag="v0.4.1"))
+    assert (s.update_channel, s.update_branch) == ("stable", "experimental")
+    s = Settings(update_channel="testing", update_branch="main")
+    assert not resolve_channel(s, Installed("0.4.1", sha="a" * 40)) and s.update_branch == "main"
 
 
 def test_branch_install_records_head_then_offers_newer_commit(qtbot, tmp_path):
