@@ -9,9 +9,9 @@ TIERS = (Tier.BRONZE, Tier.SILVER, Tier.GOLD)
 
 
 def test_beats_match_the_design():
-    assert BEATS[Tier.BRONZE] == Beats(0.5, 0.8, 3.8, 4.5)
-    assert BEATS[Tier.SILVER] == Beats(0.6, 0.9, 4.1, 4.8)
-    assert BEATS[Tier.GOLD] == Beats(0.8, 1.1, 4.0, 6.1, burst=5.0)
+    assert BEATS[Tier.BRONZE] == Beats(0.5, 0.8, 3.0, 3.5, 4.3)
+    assert BEATS[Tier.SILVER] == Beats(0.6, 0.9, 3.5, 4.2, 5.1)
+    assert BEATS[Tier.GOLD] == Beats(0.8, 1.1, 4.0, 5.0, 6.1)
 
 
 @pytest.mark.parametrize("tier", TIERS)
@@ -22,9 +22,9 @@ def test_reveal_order(tier):
     assert opening.trophy == 1 and opening.entrance == 1 and opening.box == 0 and opening.text == 0
     assert toast_state(tier, b.hit).box == 1  # fully open exactly on the second hit
     assert toast_state(tier, b.hit).text == 0
-    held = toast_state(tier, b.close)
+    held = toast_state(tier, b.charge)
     assert (held.box, held.text, held.icon, held.trophy) == (1, 1, 1, 0)
-    last = toast_state(tier, (b.burst or b.close) + 0.4)  # box gone, trophy back for the last shine
+    last = toast_state(tier, b.burst + 0.4)  # box gone, trophy back for the last shine
     assert last.box == 0 and last.trophy == 1 and last.icon == 0
     assert toast_state(tier, b.end).trophy == 0
 
@@ -63,26 +63,32 @@ def test_fire_grows_with_the_tier_and_with_the_charge():
     calm = [fire(t, BEATS[t].hit + 1) for t in TIERS]
     assert 0 < calm[0] < calm[1] < calm[2]
     b = BEATS[Tier.GOLD]
-    assert fire(Tier.GOLD, b.burst - 0.01) > 2 * fire(Tier.GOLD, b.close)
+    assert fire(Tier.GOLD, b.burst - 0.01) > 2 * fire(Tier.GOLD, b.charge)
     assert all(fire(t, 0) == 0 and fire(t, BEATS[t].end) == 0 for t in TIERS)
 
 
-def test_edge_light_is_short_and_only_for_gold():
+def test_edge_light_is_short_and_grows_with_the_tier():
     hit = BEATS[Tier.GOLD].hit
     assert edge_light(Tier.GOLD, hit) == 0.55  # the burst at the end is the big one
     assert edge_light(Tier.GOLD, hit - 0.2) == 0 and edge_light(Tier.GOLD, hit + 0.8) == 0
     assert edge_light(Tier.GOLD, BEATS[Tier.GOLD].burst) == 1
-    assert edge_light(Tier.BRONZE, BEATS[Tier.BRONZE].hit) == 0
+    assert edge_light(Tier.BRONZE, BEATS[Tier.BRONZE].burst) == 0
+    assert 0 < edge_light(Tier.SILVER, BEATS[Tier.SILVER].burst) < 0.5
 
 
-def test_gold_card_stays_whole_while_it_charges_then_bursts():
-    b = BEATS[Tier.GOLD]
-    levels = [charge(Tier.GOLD, b.close + i / 10) for i in range(10)]
-    assert levels[0] == 0 and levels == sorted(levels) and levels[-1] > 0.7
-    just_before = toast_state(Tier.GOLD, b.burst - 0.01)
+@pytest.mark.parametrize("tier", TIERS)
+def test_card_stays_whole_while_it_charges_then_bursts(tier):
+    b = BEATS[tier]
+    levels = [charge(tier, b.charge + (b.burst - b.charge) * i / 10) for i in range(10)]
+    assert levels[0] == 0 and levels == sorted(levels) and levels[-1] > 0
+    just_before = toast_state(tier, b.burst - 0.001)
     assert (just_before.box, just_before.text, just_before.icon) == (1, 1, 1)
-    after = toast_state(Tier.GOLD, b.burst)
+    after = toast_state(tier, b.burst)
     assert (after.box, after.text, after.icon, after.trophy) == (0, 0, 0, 1)
-    assert charge(Tier.GOLD, b.burst) == 0
-    assert blast(Tier.GOLD, b.burst - 0.01) == 0 and 0 < blast(Tier.GOLD, b.burst + 0.1) < 1
-    assert blast(Tier.BRONZE, 4.0) == charge(Tier.BRONZE, 4.0) == 0
+    assert charge(tier, b.burst) == 0
+    assert blast(tier, b.burst - 0.01) == 0 and 0 < blast(tier, b.burst + 0.1) < 1
+
+
+def test_higher_tiers_charge_harder():
+    peaks = [charge(t, BEATS[t].burst - 0.001) for t in TIERS]
+    assert peaks[0] < peaks[1] < peaks[2]

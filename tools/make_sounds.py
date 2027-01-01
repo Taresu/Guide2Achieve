@@ -1,14 +1,20 @@
-"""Generates Guide2Achieve's original sounds.
+"""Makes Guide2Achieve's sounds from original scores played by recorded instruments.
 
-The notes sit on the beats of core/reveal.py, so sound and animation stay together.
+Every trophy has the same theme: two chords of expectation, the home chord when the card opens, and a
+rise into a burst when it explodes. The notes sit on the beats of core/reveal.py.
+Needs fluidsynth, ffmpeg and the FluidR3 soundfont (`apt install fluidsynth fluid-soundfont-gm ffmpeg`).
 Usage: uv run python tools/make_sounds.py
 """
 
 from __future__ import annotations
 
 import math
+import re
 import struct
+import subprocess
+import tempfile
 import wave
+from dataclasses import dataclass
 from pathlib import Path
 
 from guide2achieve.core.reveal import BEATS
@@ -16,6 +22,148 @@ from guide2achieve.core.tiers import Tier
 
 RATE = 44100
 OUT = Path(__file__).resolve().parent.parent / "src" / "guide2achieve" / "assets" / "sounds"
+SOUNDFONT = "/usr/share/sounds/sf2/FluidR3_GM.sf2"
+
+# General MIDI programs
+TUBULAR_BELLS, HARP, TIMPANI, TREMOLO, STRINGS, BRASS, HORN = 14, 46, 47, 44, 48, 61, 60
+DRUMS = -1
+KICK, CRASH, CRASH_2 = 36, 49, 57
+
+Note = tuple[float, int, int, float]  # start, pitch, velocity, length
+
+
+@dataclass(frozen=True)
+class Part:
+    program: int
+    volume: int
+    pan: int       # 0 left, 64 center, 127 right
+    reverb: int
+    notes: list[Note]
+    swell: tuple[float, float, int] | None = None  # from, to, starting expression
+
+
+def chord(at: float, pitches: list[int], velocity: int, length: float, roll: float = 0.0) -> list[Note]:
+    return [(at + i * roll, n, velocity, length) for i, n in enumerate(pitches)]
+
+
+def run(at: float, step: float, pitches: list[int], velocity: int, grow: int) -> list[Note]:
+    return [(at + i * step, n, velocity + grow * i, 0.5) for i, n in enumerate(pitches)]
+
+
+def drum_roll(start: float, end: float, first: int, last: int) -> list[Note]:
+    n = round((end - start) * 16)
+    return [(start + i * (end - start) / n, 38, round(first + (last - first) * i / (n - 1)), 0.07) for i in range(n)]
+
+
+# E flat, F, G: the home chord arrives with the card. F again under the rise, G on the burst.
+def bronze() -> list[Part]:
+    b = BEATS[Tier.BRONZE]
+    return [
+        Part(STRINGS, 96, 54, 75, chord(0, [51, 58, 63], 70, 0.38) + chord(0.4, [53, 60, 65], 76, 0.38)
+             + chord(b.hit, [55, 62, 67], 96, 1.3), (0, b.hit, 50)),
+        Part(HORN, 104, 80, 70, chord(b.hit, [55, 62], 100, 1.2) + chord(b.burst, [55, 62, 67], 110, 0.9)),
+        Part(HARP, 100, 44, 80, chord(b.hit, [67, 71, 74], 88, 1.5, 0.02) + chord(b.burst, [67, 74, 79], 104, 1.5, 0.012)),
+        Part(TREMOLO, 92, 64, 70, chord(b.charge, [53, 60, 65], 76, b.burst - b.charge), (b.charge, b.burst, 30)),
+        Part(TIMPANI, 112, 64, 45, [(b.hit, 43, 84, 1.0), *drum_roll(b.charge, b.burst, 30, 66), (b.burst, 43, 112, 1.4)]),
+        Part(DRUMS, 76, 64, 60, [(b.burst, KICK, 100, 0.5)]),
+    ]
+
+
+def silver() -> list[Part]:
+    b = BEATS[Tier.SILVER]
+    return [
+        Part(STRINGS, 102, 50, 82, chord(0, [51, 58, 63, 67], 76, 0.43) + chord(0.45, [53, 60, 65, 69], 84, 0.43)
+             + chord(b.hit, [55, 62, 67, 71, 74], 106, 1.7), (0, b.hit, 45)),
+        Part(HORN, 108, 80, 78, chord(0.45, [65, 69], 80, 0.4) + chord(b.hit, [55, 62, 67], 108, 1.5)
+             + chord(b.burst, [55, 62, 67, 71], 114, 1.3)),
+        Part(HARP, 100, 40, 88, run(0.45, 0.055, [60, 65, 69, 72, 77, 81, 84], 66, 3) + chord(b.hit, [79, 83, 86], 86, 1.8, 0.025)
+             + run(b.burst - 0.36, 0.05, [65, 69, 72, 77, 81, 84, 89], 62, 5) + chord(b.burst, [79, 83, 86, 91], 96, 1.8, 0.015)),
+        Part(TUBULAR_BELLS, 84, 88, 100, [(b.hit, 79, 84, 2.0), (b.burst, 79, 92, 2.0)]),
+        Part(TREMOLO, 104, 64, 78, chord(b.charge, [53, 60, 65, 69], 80, b.burst - b.charge), (b.charge, b.burst, 27)),
+        Part(TIMPANI, 118, 64, 50, [(b.hit, 43, 100, 1.4), *drum_roll(b.charge, b.burst, 32, 86), (b.burst, 43, 118, 1.6)]),
+        Part(DRUMS, 84, 64, 75, [(b.burst, CRASH, 84, 2.0), (b.burst, KICK, 112, 0.5)]),
+    ]
+
+
+def gold() -> list[Part]:
+    b = BEATS[Tier.GOLD]
+    return [
+        Part(STRINGS, 105, 50, 85, chord(0, [51, 58, 63, 67], 82, 0.52) + chord(0.55, [53, 60, 65, 69], 92, 0.5)
+             + chord(b.hit, [55, 62, 67, 71, 74, 79], 115, 1.9), (0, b.hit, 45)),
+        Part(HORN, 112, 80, 80, chord(0, [63, 67], 78, 0.5) + chord(0.55, [65, 69], 90, 0.5)
+             + chord(b.hit, [55, 62, 67, 71], 116, 1.7) + chord(b.burst, [55, 62, 67], 118, 1.8)),
+        Part(BRASS, 102, 64, 70, chord(b.hit, [67, 71, 74], 118, 1.2) + chord(b.burst, [67, 71, 74, 79], 120, 1.6)),
+        Part(HARP, 96, 40, 90, run(0.55, 0.06, [60, 65, 69, 72, 77, 81, 84, 89], 70, 3)
+             + chord(b.hit, [79, 83, 86, 91], 84, 2.0, 0.03)),
+        Part(TUBULAR_BELLS, 78, 90, 100, [(b.hit, 79, 88, 2.4), (b.hit, 67, 70, 2.4)]),
+        Part(TREMOLO, 112, 64, 80, chord(b.charge, [53, 60, 65, 69], 84, b.burst - b.charge), (b.charge, b.burst, 25)),
+        Part(TIMPANI, 122, 64, 52, [(0.55, 41, 70, 0.4), (0.8, 41, 76, 0.2), (0.9, 41, 84, 0.2), (1.0, 41, 94, 0.2),
+                                    (b.hit, 43, 120, 1.8), *drum_roll(b.charge, b.burst, 34, 103), (b.burst, 43, 124, 1.8)]),
+        Part(DRUMS, 92, 64, 85, [(b.hit, CRASH, 80, 2.0), (b.hit, KICK, 100, 0.5), (b.burst, CRASH, 112, 2.5),
+                                 (b.burst, CRASH_2, 90, 2.5), (b.burst, KICK, 124, 0.5)]),
+    ]
+
+
+# score, loudness of the orchestra (LUFS), level of the chime that gives the burst its edge
+TROPHIES = {Tier.BRONZE: (bronze, -23.5, 0.42), Tier.SILVER: (silver, -21.0, 0.68), Tier.GOLD: (gold, -18.5, 1.0)}
+
+
+def _varlen(n: int) -> bytes:
+    out = [n & 127]
+    while n := n >> 7:
+        out.append(n & 127 | 128)
+    return bytes(reversed(out))
+
+
+def midi(parts: list[Part]) -> bytes:
+    """A one-track MIDI file in which a tick is a millisecond."""
+    events: list[tuple[int, int, bytes]] = []
+    for i, part in enumerate(parts):
+        ch = 9 if part.program == DRUMS else i if i < 9 else i + 1
+        if part.program != DRUMS:
+            events.append((0, 0, bytes([0xC0 | ch, part.program])))
+        events += [(0, 1, bytes([0xB0 | ch, cc, v]))
+                   for cc, v in ((7, part.volume), (10, part.pan), (91, part.reverb), (11, 127))]
+        if part.swell:
+            start, end, low = part.swell
+            events += [(round((start + (end - start) * k / 20) * 1000), 1,
+                        bytes([0xB0 | ch, 11, round(low + (127 - low) * (k / 20) ** 2)])) for k in range(21)]
+        for at, pitch, velocity, length in part.notes:
+            events.append((round(at * 1000), 3, bytes([0x90 | ch, pitch, velocity])))
+            events.append((round((at + length) * 1000), 2, bytes([0x80 | ch, pitch, 0])))
+    track, last = b"\0\xff\x51\x03" + (500000).to_bytes(3, "big"), 0
+    for at, _order, message in sorted(events, key=lambda e: e[:2]):
+        track += _varlen(at - last) + message
+        last = at
+    track += _varlen(2000) + b"\xff\x2f\0"
+    return b"MThd" + struct.pack(">IHHH", 6, 0, 1, 500) + b"MTrk" + struct.pack(">I", len(track)) + track
+
+
+def render(tier: Tier) -> None:
+    score, loudness, edge = TROPHIES[tier]
+    burst = BEATS[tier].burst
+    total = burst + 2.4
+    with tempfile.TemporaryDirectory() as tmp:
+        mid, raw, chime_wav = Path(tmp, "score.mid"), Path(tmp, "raw.wav"), Path(tmp, "chime.wav")
+        mid.write_bytes(midi(score()))
+        subprocess.run(["fluidsynth", "-ni", "-g", "0.5", "-r", str(RATE), "-o", "synth.reverb.room-size=0.75",
+                        "-o", "synth.reverb.level=0.7", "-o", "synth.reverb.width=60", "-F", str(raw), SOUNDFONT, str(mid)],
+                       check=True, capture_output=True)
+        ring = [chime(f, 0.0, 2.2, a, 2.6) for f, a in
+                ((392.0, 0.45), (587.33, 0.3), (783.99, 0.45), (987.77, 0.3), (1174.66, 0.3), (1567.98, 0.25))]
+        save(chime_wav, mix(*ring, level=0.9 * edge))
+        report = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(raw), "-af", "ebur128", "-f", "null", "-"],
+                                check=True, capture_output=True, text=True).stderr
+        gain = loudness - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
+        ms = round(burst * 1000)
+        graph = (f"[1:a]aformat=channel_layouts=stereo,adelay={ms}|{ms},apad=whole_dur={total}[ring];"
+                 f"[0:a]volume={gain}dB,apad=whole_dur={total}[band];"
+                 "[band][ring]amix=inputs=2:normalize=0:duration=first,"
+                 "alimiter=limit=0.89:attack=2:release=80:level=false,"
+                 f"afade=t=out:st={total - 1}:d=1")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-i", str(chime_wav), "-t", str(total),
+                        "-filter_complex", graph, "-ar", str(RATE), "-c:a", "pcm_s16le", "-bitexact",
+                        str(OUT / f"{tier.value}.wav")], check=True)
 
 
 BELL = ((1.0, 1.0), (2.0, 0.35), (2.76, 0.18), (5.4, 0.06))
@@ -64,110 +212,25 @@ def save(name: str, samples) -> None:
         w.writeframes(b"".join(struct.pack("<h", int(v * 32767)) for frame in zip(*sides) for v in frame))
 
 
-# Every tier is in G and goes from the dominant (D) home to G, so each one sounds finished.
-G2, D4, G4, D5, G5, B5, D6, G6 = 98.0, 293.66, 392.0, 587.33, 783.99, 987.77, 1174.66, 1567.98
-
-
-def bronze() -> list[float]:
-    """Short and dry, in a low register."""
-    hit = BEATS[Tier.BRONZE].hit
-    total = hit + 0.7
-    return mix(chime(D4, 0.0, total, 0.3, 11.0), chime(G4, hit, total, 0.6, 8.0),
-               chime(G5, hit, total, 0.25, 10.0), level=0.5)
-
-
-def silver() -> list[float]:
-    """Brighter, with one quiet echo."""
-    hit = BEATS[Tier.SILVER].hit
-    total = hit + 1.2
-    return mix(chime(D5, 0.0, total, 0.3, 9.0), chime(G5, hit, total, 0.6, 5.5), chime(D6, hit, total, 0.3, 6.5),
-               chime(G4, hit, total, 0.2, 6.0), chime(G5, hit + 0.24, total, 0.14, 6.0), level=0.68)
-
-
-def pan(track: list[float], where: float) -> tuple[list[float], list[float]]:
-    """Places a track between left (-1) and right (1)."""
-    angle = (where + 1) * math.pi / 4
-    left, right = math.cos(angle), math.sin(angle)
-    return [v * left for v in track], [v * right for v in track]
-
-
-def add(*tracks: list[float]) -> list[float]:
-    return [sum(vs) for vs in zip(*tracks)]
-
-
-def room(dry: list[float], wet: float, offset: int, feedback: float = 0.8) -> list[float]:
-    """Schroeder reverb; a different `offset` on each side makes the room wide."""
-    tail = [0.0] * len(dry)
-    for delay in (1116, 1277, 1422, 1617):
-        d, buf, low = delay + offset, [0.0] * (delay + offset), 0.0
-        for i, v in enumerate(dry):
-            out = buf[i % d]
-            low = out * 0.65 + low * 0.35  # the highs die first, as in a real room
-            buf[i % d] = v + low * feedback
-            tail[i] += out / 4
-    for delay in (556, 225):
-        d, buf = delay + offset, [0.0] * (delay + offset)
-        for i, v in enumerate(tail):
-            out = buf[i % d]
-            buf[i % d] = v + out * 0.5
-            tail[i] = out - v * 0.5
-    return [v + wet * t for v, t in zip(dry, tail)]
-
-
-def boom(freq: float, start: float, total: float, amp: float, decay: float) -> list[float]:
-    """A low body under the impact, which falls slightly into its note."""
-    buf, s0, phase = [0.0] * int(total * RATE), int(start * RATE), 0.0
-    for i in range(len(buf) - s0):
-        t = i / RATE
-        phase += 2 * math.pi * freq * (1 + 0.6 * math.exp(-28 * t)) / RATE
-        buf[s0 + i] = amp * math.exp(-decay * t) * min(1.0, t / 0.005) * math.sin(phase)
-    return buf
-
-
-def swell(freq: float, start: float, end: float, total: float, amp: float) -> list[float]:
-    """A note that grows out of nothing and lets go at `end`: expectation."""
-    buf = [0.0] * int(total * RATE)
-    for i in range(int(start * RATE), int(end * RATE)):
-        t = i / RATE
-        k = (t - start) / (end - start)
-        release = min(1.0, (end - t) / 0.05)
-        buf[i] = amp * k ** 2.5 * release * (math.sin(2 * math.pi * freq * t) + 0.5 * math.sin(2 * math.pi * freq * 1.004 * t))
-    return buf
-
-
-def stereo(sides: tuple[list[float], list[float]], level: float) -> tuple[list[float], list[float]]:
-    """Fades the very end and brings both sides to the same peak."""
-    peak = max(max(map(abs, side)) for side in sides) or 1.0
-    n, fade = len(sides[0]), int(0.3 * RATE)
-    return tuple([v / peak * level * min(1.0, (n - i) / fade) for i, v in enumerate(side)] for side in sides)
-
-
-def gold() -> tuple[list[float], list[float]]:
-    """A call, a run that climbs across the room while the card opens, and a full chord with a deep body."""
-    beat = BEATS[Tier.GOLD]
-    total = beat.hit + 3.0
-    step = (beat.hit - beat.open) / 3
-    parts = [(chime(D5, 0.0, total, 0.3, 5.0), -0.3), (chime(G4, 0.0, total, 0.22, 5.0), 0.2),
-             (swell(G4, 0.15, beat.hit - 0.03, total, 0.07), -0.5), (swell(D5, 0.15, beat.hit - 0.03, total, 0.05), 0.5)]
-    parts += [(chime(f, beat.open + step * k, total, 0.1 + 0.03 * k, 9.0), x)
-              for k, (f, x) in enumerate(((G5, -0.7), (B5, 0.0), (D6, 0.7)))]
-    parts += [(chime(f, beat.hit, total, a, 2.4), x) for f, a, x in (
-        (G4, 0.42, 0.0), (D5, 0.3, -0.5), (G5, 0.45, 0.25), (B5, 0.3, -0.35), (D6, 0.3, 0.6), (G6, 0.22, -0.7))]
-    parts.append((boom(G2, beat.hit, total, 0.75, 4.5), 0.0))
-    panned = [pan(track, where) for track, where in parts]
-    return stereo((room(add(*(p[0] for p in panned)), 0.5, 0), room(add(*(p[1] for p in panned)), 0.5, 23)), 0.92)
+def save(path: Path, samples: list[float]) -> None:
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(b"".join(struct.pack("<h", int(v * 32767)) for v in samples))
 
 
 def main() -> None:
-    save("bronze.wav", bronze())
-    save("silver.wav", silver())
-    save("gold.wav", gold())
+    OUT.mkdir(parents=True, exist_ok=True)
+    for tier in TROPHIES:
+        render(tier)
 
     total = 2.2
     notes = (783.99, 987.77, 1174.66, 1567.98)  # ascending G-B-D-G
     arp = [bell(f, 1.6, 0.09 * k, total, 0.45, 5.0) for k, f in enumerate(notes)]
     chord = [bell(f, 1.9, 0.45, total, 0.35, 2.2) for f in (783.99, 1174.66, 1567.98, 1975.53)]
-    save("platinum.wav", mix(*arp, *chord))
+    save(OUT / "platinum.wav", mix(*arp, *chord))
+
 
 
 if __name__ == "__main__":

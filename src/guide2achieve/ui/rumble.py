@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from guide2achieve.core.reveal import BEATS
+from guide2achieve.core.reveal import BEATS, POWER
 from guide2achieve.core.tiers import Tier
 
 log = logging.getLogger(__name__)
@@ -30,17 +30,21 @@ class Force:
     ms: int
 
 
-def _rise(ms: int, steps: int = 8) -> tuple[Force, ...]:
-    """A tremble that grows step by step."""
-    ks = [(i + 1) / steps for i in range(steps)]
-    return tuple(Force(round(0.05 + 0.4 * k ** 2, 3), round(0.15 + 0.5 * k, 3), ms // steps) for k in ks)
+def _finale(tier: Tier, ms: int) -> tuple[Force, ...]:
+    """A tremble that grows while the card charges, and a blow exactly when it bursts."""
+    power, b, steps = POWER[tier], BEATS[tier], 8
+    step = round((b.burst - b.charge) * 1000 / steps)
+    rise = (Force((0.05 + 0.4 * (i / steps) ** 2) * power, (0.15 + 0.5 * i / steps) * power, step)
+            for i in range(1, steps + 1))
+    return (*rise, Force(power, power, ms))
 
 
-_GOLD = BEATS[Tier.GOLD]
 PATTERNS: dict[tuple[Tier, str], tuple[Force, ...]] = {
+    (Tier.SILVER, "hit"): (Force(0.3, 0.25, 120),),
     (Tier.GOLD, "hit"): (Force(0.6, 0.4, 180),),
-    # the card charges, then bursts: the last blow lands exactly on the explosion
-    (Tier.GOLD, "finale"): (*_rise(round((_GOLD.burst - _GOLD.close) * 1000)), Force(1.0, 1.0, 420)),
+    (Tier.BRONZE, "finale"): _finale(Tier.BRONZE, 160),
+    (Tier.SILVER, "finale"): _finale(Tier.SILVER, 260),
+    (Tier.GOLD, "finale"): _finale(Tier.GOLD, 420),
 }
 
 

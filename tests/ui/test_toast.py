@@ -90,8 +90,9 @@ def test_each_moment_is_announced_once_even_after_a_stall(make, monkeypatch):
     assert heard == ["hit", "finale"]
 
 
-def test_burst_throws_sparks_outside_the_card(make):
-    w, b = make(), BEATS[Tier.GOLD]
+@pytest.mark.parametrize("tier", (Tier.BRONZE, Tier.SILVER, Tier.GOLD))
+def test_burst_throws_sparks_outside_the_card(make, tier):
+    w, b = make(tier=tier), BEATS[tier]
     w.seek(b.burst - 0.01)
     card = w.box_rect()
     img = pixels(w, b.burst + 0.25)

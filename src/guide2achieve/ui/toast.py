@@ -8,7 +8,7 @@ from PySide6.QtCore import QPoint, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
-from guide2achieve.core.reveal import BEATS, SIZE, arrival, blast, charge, edge_light, fire, ramp, toast_state
+from guide2achieve.core.reveal import BEATS, EDGE, POWER, SIZE, arrival, blast, charge, edge_light, fire, ramp, toast_state
 from guide2achieve.core.tiers import Tier
 from guide2achieve.ui.edge_light import EdgeLight
 from guide2achieve.ui.effects import paint_blast, paint_ember, paint_fire, paint_flash, paint_glow, paint_pixmap, paint_sparks, paint_turned, sheen
@@ -39,8 +39,8 @@ class TrophyToast(Overlay):
         super().__init__(n, BOX_MAX + 2 * GLOW + ROOM_LEFT, TOP + BOX_H + GLOW + ROOM_BELOW, speed)
         beat = BEATS[n.tier]
         self.length = beat.end
-        self.moments = ((beat.hit, "hit"),) + (((beat.close, "finale"),) if beat.burst is not None else ())
-        self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier is Tier.GOLD else None
+        self.moments = ((beat.hit, "hit"), (beat.charge, "finale"))
+        self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier in EDGE else None
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
         self._title_font, self._detail_font = font(15, QFont.DemiBold), font(11)
         title, detail = QFontMetrics(self._title_font), QFontMetrics(self._detail_font)
@@ -119,7 +119,7 @@ class TrophyToast(Overlay):
             p.drawText(detail, Qt.AlignLeft | Qt.AlignVCenter, self._detail)
         p.restore()
         full = QRectF(self.width() - GLOW - self._box_w, TOP, self._box_w, BOX_H)
-        paint_blast(p, full, light, blast(self.n.tier, self.t))
+        paint_blast(p, full, light, blast(self.n.tier, self.t), POWER[self.n.tier])
         p.end()
 
     def _paint_emblem(self, p: QPainter, rect: QRectF, trophy: float, icon: float, turn: float) -> None:
