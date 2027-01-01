@@ -178,3 +178,34 @@ def test_card_leaves_early_when_others_wait(make, monkeypatch):
     now[0] += 0.5
     w._tick()
     assert w.t == pytest.approx(b.close + 0.5)  # and then goes on normally
+
+
+@pytest.mark.parametrize("opens", (True, False))
+def test_x_closes_without_opening(qtbot, make, opens):
+    w, clicks = make(), []
+    w.accept_clicks(opens)
+    w.clicked.connect(lambda: clicks.append(1))
+    w.start()
+    w.seek(BEATS[Tier.GOLD].hit)
+    zone = w.close_zone()
+    assert zone.width() >= 32 and zone.height() >= 32  # easy to hit with a finger
+    at = zone.center().toPoint() + w.pos() - w.click_area.pos()
+    with qtbot.waitSignal(w.finished, timeout=500):
+        qtbot.mouseClick(w.click_area, Qt.LeftButton, pos=at)
+    assert clicks == []
+
+
+def test_with_nothing_to_open_only_the_x_takes_clicks(make):
+    w = make()
+    w.accept_clicks(False)
+    w.start()
+    w.seek(BEATS[Tier.GOLD].hit)
+    assert w.click_area.geometry() == w.close_zone().toRect().translated(w.pos())
+
+
+def test_x_shows_only_when_it_works_and_never_over_the_title(make):
+    t, plain, w = BEATS[Tier.GOLD].hit + 2, make(title="W" * 300), make(title="W" * 300)
+    w.accept_clicks()
+    assert pixels(w, t) != pixels(plain, t)
+    assert not w.text_rects()[0].intersects(w.close_mark())
+    assert w.box_rect().contains(w.close_zone())

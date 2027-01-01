@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen, QPixmap
 
 from guide2achieve.core.presenter import TrophyNotification
 from guide2achieve.core.reveal import BEATS, SIZE, arrival, ease_out, edge_light, ramp, toast_state
@@ -24,6 +24,7 @@ PAD = (BOX_H - EMBLEM) // 2
 TEXT_LEFT = PAD + EMBLEM + 14
 TEXT_RIGHT = 18
 MARK, MARK_GAP = 20, 6  # the small trophy beside the title
+CLOSE, CLOSE_ZONE = 8, 34  # the x, and the corner that takes its clicks
 BAR = 4
 BAR_FILL = 0.7  # seconds
 CROWDED = 5.0   # seconds a card stays open when others wait
@@ -40,19 +41,22 @@ class TrophyToast(Overlay):
         self.hold = (BEATS[n.tier].hit + CROWDED, BEATS[n.tier].close)
         self.light = EdgeLight(self._geo(), LIGHT[n.tier]) if n.tier is Tier.GOLD else None
         self.click_area: ClickArea | None = None
+        self.opens = False  # a click on the card opens the achievement
         self._icon = QPixmap(str(n.icon_path)) if n.icon_path else QPixmap()
         self._title_font, self._detail_font = font(15, QFont.DemiBold), font(11)
         title, detail = QFontMetrics(self._title_font), QFontMetrics(self._detail_font)
-        wanted = TEXT_LEFT + max(MARK + MARK_GAP + title.horizontalAdvance(n.title),
+        wanted = TEXT_LEFT + max(MARK + MARK_GAP + title.horizontalAdvance(n.title) + CLOSE + 6,
                                  detail.horizontalAdvance(n.detail)) + 2 + TEXT_RIGHT
         self._box_w = max(BOX_MIN, min(BOX_MAX, wanted))
         room = self._box_w - TEXT_LEFT - TEXT_RIGHT
-        self._title = title.elidedText(n.title, Qt.ElideRight, room - MARK - MARK_GAP)
+        self._title = title.elidedText(n.title, Qt.ElideRight, room - MARK - MARK_GAP - CLOSE - 6)
         self._detail = detail.elidedText(n.detail, Qt.ElideRight, room)
         self._mark = trophy_pixmap(n.tier, MARK * 3)
 
-    def accept_clicks(self) -> None:
+    def accept_clicks(self, opens: bool = True) -> None:
+        self.opens = opens
         self.click_area = ClickArea()
+        self.click_area.closed.connect(self.dismiss)
         self.click_area.clicked.connect(self._on_click)
 
     def _on_click(self) -> None:
@@ -75,7 +79,10 @@ class TrophyToast(Overlay):
             beat = BEATS[self.n.tier]
             opened = beat.hit <= t < beat.close
             if opened and not self.click_area.isVisible():
-                self.click_area.setGeometry(self.box_rect().toRect().translated(self.pos()))
+                corner = self.close_zone().toRect()
+                area = self.box_rect().toRect() if self.opens else corner
+                self.click_area.setGeometry(area.translated(self.pos()))
+                self.click_area.close_zone = corner.translated(-area.topLeft())
                 self.click_area.show()
                 self.click_area.raise_()
             elif not opened:
@@ -100,7 +107,13 @@ class TrophyToast(Overlay):
         x, w = self.width() - GLOW - self._box_w + TEXT_LEFT, self._box_w - TEXT_LEFT - TEXT_RIGHT
         indent = MARK + MARK_GAP
         top = GLOW + (16 if self.n.percent is None else 11)
-        return [QRectF(x + indent, top, w - indent, 22), QRectF(x, top + 23, w, 16)]
+        return [QRectF(x + indent, top, w - indent - CLOSE - 6, 22), QRectF(x, top + 23, w, 16)]
+
+    def close_zone(self) -> QRectF:
+        return QRectF(self.width() - GLOW - CLOSE_ZONE, GLOW, CLOSE_ZONE, CLOSE_ZONE)
+
+    def close_mark(self) -> QRectF:
+        return QRectF(self.width() - GLOW - CLOSE - 12, GLOW + 12, CLOSE, CLOSE)
 
     def bar_rect(self) -> QRectF | None:
         """How many players have it; none when nobody knows."""
@@ -143,6 +156,11 @@ class TrophyToast(Overlay):
             p.setFont(self._detail_font)
             p.drawText(detail, Qt.AlignLeft | Qt.AlignVCenter, self._detail)
             self._paint_bar(p, s.text)
+            if self.click_area is not None:
+                x = self.close_mark()
+                p.setPen(QPen(QColor(244, 245, 250, round(170 * s.text)), 1.6, Qt.SolidLine, Qt.RoundCap))
+                p.drawLine(x.topLeft(), x.bottomRight())
+                p.drawLine(x.topRight(), x.bottomLeft())
         p.end()
 
     def _paint_bar(self, p: QPainter, opacity: float) -> None:

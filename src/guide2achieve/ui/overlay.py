@@ -118,8 +118,8 @@ class NotificationQueue(QObject):
             w: Overlay = PlatinumBanner(n, self._speed)
         else:
             w = TrophyToast(n, self._speed)
-            if self.clickable and n.appid:
-                w.accept_clicks()
+            if self.clickable:
+                w.accept_clicks(opens=bool(n.appid))
                 w.clicked.connect(lambda: self.opened.emit(n.appid, n.key))
         self.current = w
         w.crowded = bool(self._items)

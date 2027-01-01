@@ -102,10 +102,10 @@ def test_click_asks_for_the_achievement(qtbot):
     assert asked == [(10, "A")]
 
 
-def test_clicks_can_be_turned_off_and_need_an_achievement(qtbot):
+def test_clicks_can_be_turned_off(qtbot):
     q = NotificationQueue(None)
-    q.enqueue(n())  # a test without a picture: nothing to open
-    assert q.current.click_area is None
+    q.enqueue(n())  # a test without a picture: nothing to open, but the x closes it
+    assert q.current.click_area is not None and not q.current.opens
     off = NotificationQueue(None)
     off.clickable = False
     off.enqueue(about(10, "A"))
